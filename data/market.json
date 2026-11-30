@@ -1,6 +1,6 @@
 {
- "updated": "2026-11-23",
- "version": "2026-11-23",
+ "updated": "2026-11-30",
+ "version": "2026-11-30",
  "items": {
   "exit_multiple": {
    "us": {
@@ -12,18 +12,37 @@
     "note": "Median EV ÷ next-12-month revenue. By projected growth: above 22%: 13.4x, 15 to 22%: 5.9x, below 15%: 3.3x."
    },
    "eu": {
-    "value": null,
-    "note": "No verified European public-software index yet: the built-in exit multiple is used. The US index is 4.7x for reference."
+    "value": 2.1,
+    "date": "2026-11-19",
+    "src": "Multiples.vc European B2B SaaS Index (50 largest listed European B2B SaaS companies)",
+    "kind": "vc",
+    "url": "https://multiples.vc/sector-indexes/multiples-european-b2b-saas-index",
+    "feeds": false,
+    "note": "Median EV ÷ next-12-month revenue. Shown for reference only: this index is not yet on VCR2’s list of trusted VC sources, so the built-in exit multiple is used."
    }
   },
   "round_pre_a": {
    "us": {
     "value": null,
-    "note": "No verified source yet: Carta and PitchBook-NVCA publish it, but their reports could not be read at the source. Add the figure each quarter from the report."
+    "note": "No verified source yet: Carta and PitchBook-NVCA give it only in their full reports, behind a download form. Add the figure each quarter from the report."
    },
    "eu": {
     "value": null,
-    "note": "No verified source yet: PitchBook European venture reports are not public. Add the figure each quarter from the report."
+    "note": "No verified source yet: PitchBook gives it only in the full European report, behind a download form. Add the figure each quarter from the report."
+   }
+  },
+  "round_pre_seed": {
+   "us": {
+    "value": null,
+    "note": "No verified source yet: Carta and PitchBook-NVCA give it only in their full reports, behind a download form. Add the figure each quarter from the report."
+   },
+   "eu": {
+    "value": 4800000,
+    "date": "2026-11-17",
+    "src": "PitchBook, Q3 2026 European VC Valuations Report",
+    "kind": "vc",
+    "url": "https://pitchbook.com/news/reports/q3-2026-european-vc-valuations-report",
+    "note": "In euros. The only stage whose median valuation fell year on year."
    }
   },
   "firms_large": {
@@ -76,8 +95,8 @@
   },
   "fx_usd": {
    "eu": {
-    "value": 1.0939,
-    "date": "2026-11-23",
+    "value": 1.0894,
+    "date": "2026-11-30",
     "src": "European Central Bank reference rate",
     "kind": "official",
     "url": "https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A"
@@ -85,15 +104,15 @@
   },
   "risk_free_10y": {
    "eu": {
-    "value": 3.3608,
-    "date": "2026-11-20",
+    "value": 3.3051,
+    "date": "2026-11-27",
     "src": "ECB euro area yield curve (AAA), 10-year spot",
     "kind": "official",
     "url": "https://data.ecb.europa.eu/data/datasets/YC/YC.B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y"
    },
    "us": {
-    "value": 4.92,
-    "date": "2026-11-20",
+    "value": 4.94,
+    "date": "2026-11-27",
     "src": "US Treasury daily par yield curve, 10-year",
     "kind": "official",
     "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
