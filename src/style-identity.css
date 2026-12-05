@@ -659,6 +659,14 @@ select.st-num, select.form-inp, .field-select, .ev-sel { max-width: 100%; text-o
   .p-chart { margin: 8px 0; break-inside: avoid; max-width: 560px; }
   .p-chart .chart { overflow: hidden; } .p-chart .chart .ax { fill: var(--p-ink-2); } .p-chart .chart .hit { display: none; }
   .p-narr p { margin-bottom: 8px; }
+  .p-lead { font-family: var(--font-ui); font-size: 10pt; margin: 0 0 6px; color: var(--p-ink); }
+  .p-bline { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin: 6px 0 4px; font-family: var(--font-ui); font-size: 9.75pt; }
+  .p-bline dt { color: var(--p-accent); font-weight: 600; } .p-bline dd { margin: 0; }
+  .p-first { font-family: var(--font-ui); font-size: 9.75pt; } .p-first li { margin-bottom: 4px; }
+  .p-k { font-size: 8.5pt; letter-spacing: .04em; text-transform: uppercase; color: var(--p-accent); } .p-k.red { color: var(--p-risk); }
+  table.p-cols2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; } table.p-cols2 tbody { display: contents; } table.p-cols2 tr { display: grid; grid-template-columns: 46% 54%; }
+  table.p-cols2 td:first-child { width: auto; }
+  section#pm-1 { break-after: page; }
   .p-foot { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--p-line); font-family: var(--font-ui); font-size: 7.5pt; text-transform: uppercase; letter-spacing: .18em; text-align: center; color: var(--p-ink-2); }
 }
 

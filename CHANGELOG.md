@@ -1,5 +1,11 @@
 # Changelog
 
+## v6.2.1: 2026-12-04
+
+- **A shorter IC memo that says where to look.** The printed memo opens on one page: the score and the gates, the bottom line (the numbers, the price, the cash, the next step), "Look at these first" with the section where each item is explained, and the key figures. Every section starts with one sentence that says what to take from it. The long explanations of each pattern moved to an appendix, the risks by type fit in a short table, and the questions, documents and checklist show the first items with a pointer to the rest in the report. On the Northwind example the main sections went from about 2,300 to 1,600 words.
+- **Rule of 40 reads like the other figures**: "-35.6" and "25", not "-35.60" and "25.00".
+- "What would need to be true for 70+": the closing sentence no longer joins two sentences with a comma.
+
 ## v6.2.0: 2026-12-04
 
 - **The report reads summary first.** Under the score, "Look at these first" (or "Then look at these" under open gates) lists the 3 to 5 things that matter most, taken in turn from contradictions, risk patterns and forensic flags; each is a button that opens its card in the right view and puts the focus on it.

@@ -821,6 +821,7 @@ function dfmt(k, v) {
   if (u === 'y') return Math.round(v) + ' y';
   if (u === 'pts') return (v > 0 ? '+' : '') + v.toFixed(1) + ' pts';
   if (u === 'n') return String(Math.round(v));
+  if (k === 'rule40') return String(Math.round(v * 10) / 10);
   return v.toFixed(2);
 }
 

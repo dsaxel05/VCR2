@@ -205,15 +205,16 @@ function attnPick(pools, n) {
   for (let i = 0; out.length < n && pools.some(p => p.length > i); i++) pools.forEach(p => { if (p[i] && out.length < n) out.push(p[i]); });
   return out;
 }
-function attnHTML(R) {
+function attnItems(R) {
   const { checks, patterns, forensics, sc } = R;
   const C = (sev, k, cls) => checks.filter(c => c.sev === sev).map(c => ({ k, cls, t:c.title, d:c.delta, tab:'findings', id:'f-' + c.id, go:'Open in Findings' }));
   const P = (sev, k, cls) => patterns.filter(p => p.sev === sev).map(p => ({ k, cls, t:p.title, d:p.evidence[0], tab:'overview', id:'p-' + p.id, go:'Open the pattern' }));
   const items = attnPick([C('major', 'Contradiction', 'red'), P('red', 'Risk', 'red'),
     forensics.filter(f => f.status === 'fail' || f.status === 'warn').map(f => ({ k:'Forensic flag', cls:f.status === 'fail' ? 'red' : 'amber', t:f.title, d:f.stat, tab:'forensics', id:'x-' + f.id, go:'Open in Forensics' })),
     C('minor', 'Inconsistency', 'amber'), P('amber', 'Watch', 'amber')], Math.max(3, 5 - sc.gates.length));
-  return attnList(items, 'h2', sc.gates.length ? 'Then look at these' : 'Look at these first');
+  return items;
 }
+function attnHTML(R) { return attnList(attnItems(R), 'h2', R.sc.gates.length ? 'Then look at these' : 'Look at these first'); }
 /* "On this view": a row of jump links built from the view's own section titles (three or more). */
 function paneIndex(root) {
   root.querySelectorAll('.rpane').forEach(p => {
@@ -264,7 +265,7 @@ function paneOverview(R) {
     <div class="tbl-wrap"><table class="ledger"><thead><tr><th>Metric</th><th>Today</th><th>Needs to be</th><th style="text-align:right">Score after</th></tr></thead>
     <tbody>${sens.path.slice(0, 6).map(p => `<tr><td>${esc(p.label)}</td><td class="m">${esc(p.from)}</td><td class="m">${esc(p.to)}</td><td class="m" style="text-align:right">${Math.round(p.cum)}</td></tr>`).join('')}
       ${sens.path.length > 6 ? `<tr><td colspan="4" style="color:var(--t2)">…and ${sens.path.length - 6} more metric${sens.path.length - 6 === 1 ? '' : 's'} to reach ${Math.round(sens.path[sens.path.length - 1].cum)}</td></tr>` : ''}</tbody></table></div>
-    <p class="field-hint" style="margin-top:4px">${sens.reaches70 ? 'Moving these metrics to the “good” bar, in this order, lifts the score past 70.' : 'Even with these metrics at the “good” bar the score stays below 70, the gap is spread across the whole profile.'}</p></details>` : '';
+    <p class="field-hint" style="margin-top:4px">${sens.reaches70 ? 'Moving these metrics to the “good” bar, in this order, lifts the score past 70.' : 'Even with these metrics at the “good” bar the score stays below 70: the gap is spread across the whole profile.'}</p></details>` : '';
   return `
     ${bottomLineHTML(R)}
     <div class="kpi-grid">${tiles.join('')}</div>
@@ -281,7 +282,7 @@ function paneOverview(R) {
 
 /* ── Bottom line: what a partner reads first. The numbers, the price, the cash and the next step, each from figures shown
    elsewhere in the report (nothing new is computed and nothing here is scored). ── */
-function bottomLineHTML(R) {
+function bottomLines(R) {
   const { checks, deal:X, proj, LED, sc, D } = R, sim = proj && proj.sim, Rt = X && X.returns;
   const major = checks.filter(c => c.sev === 'major').length, minor = checks.filter(c => c.sev === 'minor').length, lines = [];
   const arrL = LED ? LED.arrNow : null, arrF = gv('arr_now'), arrD = gv('stated_arr'), ref = arrL != null ? arrL : arrF;
@@ -299,7 +300,10 @@ function bottomLineHTML(R) {
   lines.push(['Next step', gates
     ? `Resolve the ${gates} gate item${gates === 1 ? '' : 's'} before terms${major ? ', starting with a corrected data pack' : ''}${dear ? ', then the price, which the returns case does not support' : ''}.`
     : dear ? 'The numbers hold; the price does not. Negotiate towards the returns case, or pass.' : 'Confirmatory diligence on the open questions below.']);
-  return `<div class="bline"><div class="bline-t">Bottom line</div><dl>${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
+  return lines;
+}
+function bottomLineHTML(R) {
+  return `<div class="bline"><div class="bline-t">Bottom line</div><dl>${bottomLines(R).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
 }
 
 /* ── Risk map: every red and amber signal by type ── */
