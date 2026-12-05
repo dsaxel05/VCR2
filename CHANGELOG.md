@@ -1,5 +1,12 @@
 # Changelog
 
+## v6.3.0: 2026-12-04
+
+- **One clear panel under the score.** "Before you go further" replaces the separate gate box and list: step 1, "Resolve before terms", holds the gates with their correction buttons; step 2, "Then look into these", holds the 3 items to read next, each a button that opens it where it is explained. Without gates the panel is "Where to look first".
+- **Every section says what it holds.** Each view opens with its name and one line on what is in it (for example Findings: where the stated figures disagree with what the company's own numbers add up to, the serious ones first). The jump links under it are now called "Jump to".
+- **Sections in named groups.** "More views" is now "More sections", grouped as The analysis (Revenue, Forensics, Runway and odds, Deal and returns, Benchmarks, Market intel) and Reference (Scoring, All metrics, Consistency ledger, Diligence checklist).
+- **Overview in reading order.** The bottom line, then Key figures, the risk map, risks, watch points and strengths (was "Pattern read-out"), what would need to be true for 70+, the first five questions, and the optional live market research at the end. The "every discrepancy points the same way" box moved out of the overview: the bottom line and Findings already say it.
+
 ## v6.2.1: 2026-12-04
 
 - **A shorter IC memo that says where to look.** The printed memo opens on one page: the score and the gates, the bottom line (the numbers, the price, the cash, the next step), "Look at these first" with the section where each item is explained, and the key figures. Every section starts with one sentence that says what to take from it. The long explanations of each pattern moved to an appendix, the risks by type fit in a short table, and the questions, documents and checklist show the first items with a pointer to the rest in the report. On the Northwind example the main sections went from about 2,300 to 1,600 words.

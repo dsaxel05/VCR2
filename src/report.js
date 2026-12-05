@@ -8,6 +8,25 @@ const sColor = v => v == null ? 'var(--text-2)' : v >= sx('displayStrong') ? 'va
 const sWord = v => v == null ? null : v >= sx('displayStrong') ? ['strong', 'Strong'] : v >= sx('displayMixed') ? ['mixed', 'Mixed'] : ['weak', 'Weak'];
 const STATUS_ICON = { pass:'✓', info:'i', warn:'!', fail:'✕', na:'n/a' };
 const STATUS_LABEL = { pass:'pass', info:'note', warn:'flag', fail:'strong flag', na:'not applicable' };
+/* The report's sections in three groups, and one line on what each holds (shown at the top of the section). */
+const REPORT_GROUPS = [['The summary', ['overview', 'findings', 'questions']], ['The analysis', ['revenue', 'forensics', 'runway', 'deal', 'bench', 'intel']],
+  ['Reference', ['scoring', 'metrics', 'ledger', 'checklist', 'memo']]];
+const REPORT_ABOUT = {
+  overview:'The short version: the verdict in four lines, the key figures, where the risks sit and what to ask first.',
+  findings:'Where the figures the company states disagree with what its own numbers add up to, the serious ones first.',
+  revenue:'What the customer-by-customer billing shows: growth, retention by cohort, and how much rests on a few customers.',
+  forensics:'The tests an auditor would run on the billing data. None proves anything alone: each shows where to look and says what it cannot tell you.',
+  runway:'How long the cash lasts, and the odds of reaching the next funding milestone, from thousands of simulated paths.',
+  deal:'What this round costs, who owns what afterwards, what each exit pays you, and how the terms compare with market standard.',
+  intel:'Public information on the company, its competitors and comparable deals, each line with its source.',
+  bench:'How this company compares with published benchmarks and with the deals in your own library.',
+  scoring:'How the score was built, what pushed it up or down, and which inputs would move it most.',
+  questions:'Every question for the founders, the ones that would change the decision most first.',
+  metrics:'Every figure VCR2 computed, the bar it was scored against and the formula behind it.',
+  ledger:'Every consistency check in one table: what was stated, what VCR2 computed, and the result.',
+  checklist:'The documents and confirmations a full diligence needs, and which are still missing.',
+  memo:'A written draft built from the figures in this report.',
+};
 
 function renderResult(R) {
   const { sc, questions, memo, checks, patterns } = R;
@@ -45,33 +64,33 @@ function renderResult(R) {
       <div class="score-card">${bandHTML(sc)}${blocked
         ? `<div class="verdict-pill vp-avoid gate-pill">${icon('stop')}${sc.gates.length} gate${sc.gates.length === 1 ? '' : 's'} open: resolve before terms</div>` : ''}</div>
     </div>
-    ${blocked ? `<div class="gate"><h2>${sc.gates.length === 1 ? 'One item must be resolved before terms' : sc.gates.length + ' items must be resolved before terms'}</h2>
-      <ul>${sc.gates.map(g => `<li><b>${esc(g.title)}.</b> ${esc(g.why)}${fixLinksHTML([g.id])}</li>`).join('')}</ul></div>` : ''}
-    ${attnHTML(R)}
+    ${nextStepsHTML(R)}
 
     ${(() => {
       const MAIN = ((CFG && CFG.look && CFG.look.views) || REPORT_VIEWS_DEFAULT).filter(id => tabs.some(x => x[0] === id));
       const btn = ([id, l]) => `<button type="button" class="rtab${_rtab === id ? ' active' : ''}" role="tab" id="rt-${id}" aria-controls="rp-${id}" aria-selected="${_rtab === id}" tabindex="${_rtab === id ? 0 : -1}" data-click="rtab" data-a="${esc(id)}" data-keydown="rtabKey">${esc(l)}</button>`;
       const main = MAIN.map(id => tabs.find(x => x[0] === id)), rest = tabs.filter(x => !MAIN.includes(x[0]));
+      const groups = REPORT_GROUPS.map(([g, ids]) => [g, rest.filter(x => ids.includes(x[0]))]), loose = rest.filter(x => !REPORT_GROUPS.some(g => g[1].includes(x[0])));
+      if (loose.length) groups.push(['Other', loose]);
       return `<div class="rtabs rtabs-main" role="tablist" aria-label="Report sections">${main.map(btn).join('')}</div>
-    <details class="rtabs-more"${rest.some(x => x[0] === _rtab) ? ' open' : ''}><summary>More views <span class="more-count">${rest.length} more</span></summary>
-      <div class="rtabs" role="tablist" aria-label="More report sections">${rest.map(btn).join('')}</div></details>`;
+    ${rest.length ? `<details class="rtabs-more"${rest.some(x => x[0] === _rtab) ? ' open' : ''}><summary>More sections <span class="more-count">${rest.length}, by group</span></summary>
+      <div class="rgroups">${groups.filter(g => g[1].length).map(([g, xs]) => `<div class="rgroup"><span class="rgroup-l">${esc(g)}</span><div class="rtabs" role="tablist" aria-label="${esc(g)}">${xs.map(btn).join('')}</div></div>`).join('')}</div></details>` : ''}`;
     })()}
 
-    <div class="rpane${_rtab === 'overview' ? ' active' : ''}" id="rp-overview" role="tabpanel" aria-labelledby="rt-overview">${paneOverview(R)}</div>
-    <div class="rpane${_rtab === 'findings' ? ' active' : ''}" id="rp-findings">${paneFindings(R)}</div>
-    <div class="rpane${_rtab === 'revenue' ? ' active' : ''}" id="rp-revenue">${paneRevenue(R)}</div>
-    <div class="rpane${_rtab === 'forensics' ? ' active' : ''}" id="rp-forensics">${paneForensics(R)}</div>
-    <div class="rpane${_rtab === 'runway' ? ' active' : ''}" id="rp-runway">${paneRunway(R)}</div>
-    <div class="rpane${_rtab === 'deal' ? ' active' : ''}" id="rp-deal">${paneDeal(R)}</div>
-    <div class="rpane${_rtab === 'intel' ? ' active' : ''}" id="rp-intel" role="tabpanel" aria-labelledby="rt-intel">${paneIntel(R)}</div>
-    <div class="rpane${_rtab === 'bench' ? ' active' : ''}" id="rp-bench">${marketDataHTML()}${marketRulesHTML()}${paneBench(R)}</div>
-    <div class="rpane${_rtab === 'scoring' ? ' active' : ''}" id="rp-scoring">${paneScoring(R)}</div>
-    <div class="rpane${_rtab === 'questions' ? ' active' : ''}" id="rp-questions">${paneQuestions(R)}</div>
-    <div class="rpane${_rtab === 'metrics' ? ' active' : ''}" id="rp-metrics">${paneMetrics(R)}</div>
-    <div class="rpane${_rtab === 'ledger' ? ' active' : ''}" id="rp-ledger">${paneLedger(R)}</div>
-    <div class="rpane${_rtab === 'checklist' ? ' active' : ''}" id="rp-checklist">${paneChecklist()}</div>
-    ${memo ? `<div class="rpane${_rtab === 'memo' ? ' active' : ''}" id="rp-memo">
+    <div class="rpane${_rtab === 'overview' ? ' active' : ''}" id="rp-overview" role="tabpanel" aria-labelledby="rt-overview">${paneHead(tabs, 'overview')}${paneOverview(R)}</div>
+    <div class="rpane${_rtab === 'findings' ? ' active' : ''}" id="rp-findings">${paneHead(tabs, 'findings')}${paneFindings(R)}</div>
+    <div class="rpane${_rtab === 'revenue' ? ' active' : ''}" id="rp-revenue">${paneHead(tabs, 'revenue')}${paneRevenue(R)}</div>
+    <div class="rpane${_rtab === 'forensics' ? ' active' : ''}" id="rp-forensics">${paneHead(tabs, 'forensics')}${paneForensics(R)}</div>
+    <div class="rpane${_rtab === 'runway' ? ' active' : ''}" id="rp-runway">${paneHead(tabs, 'runway')}${paneRunway(R)}</div>
+    <div class="rpane${_rtab === 'deal' ? ' active' : ''}" id="rp-deal">${paneHead(tabs, 'deal')}${paneDeal(R)}</div>
+    <div class="rpane${_rtab === 'intel' ? ' active' : ''}" id="rp-intel" role="tabpanel" aria-labelledby="rt-intel">${paneHead(tabs, 'intel')}${paneIntel(R)}</div>
+    <div class="rpane${_rtab === 'bench' ? ' active' : ''}" id="rp-bench">${paneHead(tabs, 'bench')}${marketDataHTML()}${marketRulesHTML()}${paneBench(R)}</div>
+    <div class="rpane${_rtab === 'scoring' ? ' active' : ''}" id="rp-scoring">${paneHead(tabs, 'scoring')}${paneScoring(R)}</div>
+    <div class="rpane${_rtab === 'questions' ? ' active' : ''}" id="rp-questions">${paneHead(tabs, 'questions')}${paneQuestions(R)}</div>
+    <div class="rpane${_rtab === 'metrics' ? ' active' : ''}" id="rp-metrics">${paneHead(tabs, 'metrics')}${paneMetrics(R)}</div>
+    <div class="rpane${_rtab === 'ledger' ? ' active' : ''}" id="rp-ledger">${paneHead(tabs, 'ledger')}${paneLedger(R)}</div>
+    <div class="rpane${_rtab === 'checklist' ? ' active' : ''}" id="rp-checklist">${paneHead(tabs, 'checklist')}${paneChecklist()}</div>
+    ${memo ? `<div class="rpane${_rtab === 'memo' ? ' active' : ''}" id="rp-memo">${paneHead(tabs, 'memo')}
       <div class="warnstrip"><span>ℹ</span><div>Drafted by a language model from the computed figures above. It did not produce and cannot change the score. Check every sentence against the metrics tab before it goes near an IC.</div></div>
       <div class="analysis-blk">${esc(memo).split(/\n\n+/).map(p => `<p style="margin-bottom:10px">${p.replace(/\n/g, '<br>')}</p>`).join('')}</div>
     </div>` : ''}
@@ -195,8 +214,8 @@ function fJump(tab, id) {
   (d.querySelector('summary') || d).focus({ preventScroll:true });
 }
 /* The short list a reader looks at first: one button per item, which opens it where it is explained. */
-function attnList(items, h, title) {
-  return items.length ? `<div class="attn"><${h} class="attn-t">${esc(title)}</${h}><ol>${items.map(x => `<li><button type="button" class="attn-b ${x.cls}" data-click="fJump" data-a="${esc(x.tab || '')}" data-b="${esc(x.id)}">
+function attnList(items, h, title, num) {
+  return items.length ? `<div class="attn">${title ? `<${h} class="attn-t">${num ? `<span class="ns-n" aria-hidden="true">${num}</span>` : ''}${esc(title)}</${h}>` : ''}<ol>${items.map(x => `<li><button type="button" class="attn-b ${x.cls}" data-click="fJump" data-a="${esc(x.tab || '')}" data-b="${esc(x.id)}">
     <span class="attn-k">${esc(x.k)}</span><span class="attn-x"><b>${esc(x.t)}</b>${x.d ? ` <span class="sev">${esc(x.d)}</span>` : ''}</span><span class="attn-go">${esc(x.go)}</span></button></li>`).join('')}</ol></div>` : '';
 }
 /* Taken in turn from each kind (contradiction, risk pattern, forensic flag, then the minor ones), so the list is not five of one kind. */
@@ -214,15 +233,31 @@ function attnItems(R) {
     C('minor', 'Inconsistency', 'amber'), P('amber', 'Watch', 'amber')], Math.max(3, 5 - sc.gates.length));
   return items;
 }
-function attnHTML(R) { return attnList(attnItems(R), 'h2', R.sc.gates.length ? 'Then look at these' : 'Look at these first'); }
-/* "On this view": a row of jump links built from the view's own section titles (three or more). */
+/* Under the score: what to do before going further. The gates first (they hold up terms), then the few items to look into,
+   each a button that opens it where it is explained. */
+function nextStepsHTML(R) {
+  const g = R.sc.gates, items = attnItems(R);
+  if (!g.length && !items.length) return '';
+  const head = (t, p) => `<div class="ns-head"><h2 id="ns-t">${esc(t)}</h2><p>${esc(p)}</p></div>`;
+  if (!g.length) return `<section class="nextsteps" aria-labelledby="ns-t">${head('Where to look first', 'The points that matter most in this report. Each opens where it is explained in full.')}${attnList(items)}</section>`;
+  return `<section class="nextsteps" aria-labelledby="ns-t">${head('Before you go further', items.length ? 'Two steps, in order. Each item opens where it is explained in full.' : 'Settle these before discussing terms.')}
+    <div class="gate ns-part"><h3 class="attn-t"><span class="ns-n" aria-hidden="true">1</span>Resolve before terms <span class="ns-c">${g.length === 1 ? 'one item' : g.length + ' items'}</span></h3>
+      <ul class="ns-gates">${g.map(x => `<li><span class="attn-x"><b>${esc(x.title)}.</b> <span class="sev">${esc(x.why)}</span>${fixLinksHTML([x.id])}</span></li>`).join('')}</ul></div>
+    ${attnList(items, 'h3', 'Then look into these', 2)}</section>`;
+}
+/* The top of each section: its name and one line on what it holds. */
+function paneHead(tabs, id) {
+  const t = tabs.find(x => x[0] === id), name = t ? t[1].replace(/\s*\([^)]*\)$/, '') : id;
+  return `<div class="pane-h"><h2 class="pane-t">${esc(name)}</h2>${REPORT_ABOUT[id] ? `<p class="pane-q">${esc(REPORT_ABOUT[id])}</p>` : ''}</div>`;
+}
+/* "Jump to": a row of links built from the section's own titles (three or more), under the section's head. */
 function paneIndex(root) {
   root.querySelectorAll('.rpane').forEach(p => {
     const ts = [...p.querySelectorAll('.block-title')].filter(t => !t.closest('.fgrp'));
     if (ts.length < 3 || p.querySelector('.pidx')) return;
     const tab = $id(p.id.replace('rp-', 'rt-')), nav = document.createElement('nav');
-    nav.className = 'pidx'; nav.setAttribute('aria-label', 'On this view: ' + (tab ? tab.textContent : p.id));
-    const l = document.createElement('span'); l.textContent = 'On this view'; nav.appendChild(l);
+    nav.className = 'pidx'; nav.setAttribute('aria-label', 'Jump to, in ' + (tab ? tab.textContent : p.id));
+    const l = document.createElement('span'); l.textContent = 'Jump to'; nav.appendChild(l);
     ts.forEach((t, i) => {
       if (!t.id) t.id = p.id + '-s' + i;
       if (t.tagName !== 'SUMMARY') t.tabIndex = -1;
@@ -230,7 +265,8 @@ function paneIndex(root) {
       b.textContent = [...t.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() || t.textContent.trim();
       nav.appendChild(b);
     });
-    p.insertBefore(nav, p.firstChild);
+    const h = p.querySelector(':scope > .pane-h');
+    p.insertBefore(nav, h ? h.nextSibling : p.firstChild);
   });
 }
 /* One question: the question and its tag always show; its correction buttons and what happens if it stays open, on demand. */
@@ -268,16 +304,16 @@ function paneOverview(R) {
     <p class="field-hint" style="margin-top:4px">${sens.reaches70 ? 'Moving these metrics to the “good” bar, in this order, lifts the score past 70.' : 'Even with these metrics at the “good” bar the score stays below 70: the gap is spread across the whole profile.'}</p></details>` : '';
   return `
     ${bottomLineHTML(R)}
+    <div class="block-title" style="margin-top:16px">Key figures</div>
     <div class="kpi-grid">${tiles.join('')}</div>
-    ${intelInviteHTML()}
-    ${R.opt && R.opt.significant ? `<div class="gate optim" style="margin-top:12px"><h3>Every discrepancy points the same way</h3><p style="font-size:0.875rem;color:var(--t1)">${R.opt.k} of the ${R.opt.n} discrepancies that have a direction flatter the company (chance under honest error ${fmtProb(R.opt.p)}).</p></div>` : ''}
     ${riskMapHTML(R.risk)}
-    <div class="block-title" style="margin-top:16px">Pattern read-out <span class="field-group-hint">${reds.length} risk · ${ambers.length} watch · ${greens.length} strength</span></div>
+    <div class="block-title" style="margin-top:16px">Risks, watch points and strengths <span class="field-group-hint">${reds.length} risk · ${ambers.length} watch · ${greens.length} strength</span></div>
     ${patterns.length ? `<div class="fview">${fbar('Show patterns', [['red', 'Risk', reds.length], ['amber', 'Watch', ambers.length], ['green', 'Strength', greens.length]])}<div class="pat-grid">${patterns.map(patternCard).join('')}</div></div>` : '<div class="suppressed">No compound patterns fired. Add more evidence: a customer ledger and monthly financials unlock most of them.</div>'}
     ${wnt}
     <div class="block-title" style="margin-top:16px">First five questions for the founders</div>
     <div class="qlist">${questions.slice(0, 5).map((q, i) => qItem(q, i, R)).join('')}</div>
-    <button class="btn btn-ghost btn-sm" style="margin-top:8px" data-click="goTab" data-a="questions">All ${questions.length} questions →</button>`;
+    <button class="btn btn-ghost btn-sm" style="margin-top:8px" data-click="goTab" data-a="questions">All ${questions.length} questions →</button>
+    ${intelInviteHTML()}`;
 }
 
 /* ── Bottom line: what a partner reads first. The numbers, the price, the cash and the next step, each from figures shown
@@ -303,7 +339,7 @@ function bottomLines(R) {
   return lines;
 }
 function bottomLineHTML(R) {
-  return `<div class="bline"><div class="bline-t">Bottom line</div><dl>${bottomLines(R).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
+  return `<div class="bline"><div class="bline-t">The bottom line</div><dl>${bottomLines(R).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
 }
 
 /* ── Risk map: every red and amber signal by type ── */
@@ -390,7 +426,7 @@ function cohortMode(btn, mode) {
 /* ── Forensics ── */
 function paneForensics(R) {
   const LED = R.LED;
-  const intro = `<p class="pg-desc" style="margin-bottom:10px">Tests an auditor would run on the revenue data. None of them proves anything on its own: each shows you where to look, and says what it cannot tell you.</p>`;
+  const intro = '';
   if (!LED) return intro + `<div class="empty-card"><h3>Forensics need the customer ledger</h3><p>The tests look at customer-level billing: spikes before a raise, one-off charges booked as recurring, duplicate logos, quarter-end pull-forward and the first-digit distribution. Load a ledger on the source material step.</p>
     <button class="btn btn-primary btn-sm" data-click="showPage" data-a="intake">Add a ledger</button></div>`;
   const bf = (R.forensics.find(f => f.id === 'benford') || {}).bf;
@@ -677,7 +713,7 @@ function driversHTML(sc) {
 
 /* ── Questions ── */
 function paneQuestions(R) {
-  return `<p class="pg-desc" style="margin-bottom:10px">Ordered by what would change the decision most: open gates first, then contradictions, risk patterns and ledger signals, then missing evidence.</p>
+  return `<p class="field-hint" style="margin-bottom:10px">In this order: open gates, then contradictions, risk patterns and ledger signals, then missing evidence.</p>
     <div style="display:flex;gap:6px;margin-bottom:9px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-click="founderEmail">Draft the founder email</button><button class="btn btn-ghost btn-sm" data-click="copyQuestions">Copy as a list</button></div>
     <div class="fview">${fbar('Show questions', [...new Set(R.questions.map(qGroup))].map(g => [g, g, R.questions.filter(q => qGroup(q) === g).length]))}
     <div class="qlist">${R.questions.map((q, i) => qItem(q, i, R, qGroup(q))).join('')}</div></div>`;
