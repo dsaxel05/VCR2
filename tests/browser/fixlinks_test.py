@@ -34,7 +34,8 @@ async def main():
         check('every issue built from entered figures carries Fix in the form buttons', v['withLinks'] == v['fromChecks'] and v['withLinks'] >= 15, v)
         check('the NRR contradiction links the stated NRR first, then its four inputs', v['nrr'] and v['nrr'][0][1] == 'stated_nrr' and v['nrr'][0][2] and [x[1] for x in v['nrr'][1:]] == ['arr_12mo', 'expansion_arr_l12', 'churned_arr_l12', 'contraction_arr_l12'], v['nrr'])
         check('the verification no longer says the assessment is blocked', 'blocked' not in v['gateTitle'].lower() and 'material discrepancies to resolve before terms' in v['gateTitle'], v['gateTitle'])
-        # the window opens over the page, with every field of the issue and the clicked one focused
+        # the window opens over the page, with every field of the issue and the clicked one focused (the card opens first: its buttons are in its detail)
+        await pg.click('#v-stated_nrr > summary'); await pg.wait_for_timeout(100)
         await pg.click('#verify-content .fix-link[data-a=stated_nrr]'); await pg.wait_for_timeout(300)
         w = await pg.evaluate("() => ({ page:document.querySelector('.page.active').id, modal:!!document.querySelector('.modal-fix'), fields:[...document.querySelectorAll('.modal-fix [data-fix]')].map(i => i.dataset.fix), focus:document.activeElement && document.activeElement.dataset.fix, val:(document.querySelector('.modal-fix [data-fix=stated_nrr]') || {}).value, cur:(document.querySelector('.modal-fix .fix-cur') || {}).textContent })")
         check('a button opens the correction window over the page (the user stays where he is)', w['page'] == 'page-verify' and w['modal'], w)
@@ -49,6 +50,7 @@ async def main():
         await pg.evaluate("() => { jumpTo(SECTIONS.findIndex(s => s.fields.some(f => f.id === 'stated_nrr'))); goVerify(); }"); await pg.wait_for_timeout(300)
         check('the correction survives a trip through the form (no stale value read back)', await pg.evaluate("() => S.vals.stated_nrr === '98.8'"))
         # the full-form route is still there, from the window
+        await pg.click('#v-tam_check > summary'); await pg.wait_for_timeout(100)
         await pg.click('#verify-content .fix-link[data-a=stated_tam]'); await pg.wait_for_timeout(200)
         await pg.click('.modal-fix [data-click=goField]'); await pg.wait_for_timeout(400)
         st = await pg.evaluate("() => ({ page:document.querySelector('.page.active').id, hi:document.getElementById('fc-stated_tam').classList.contains('fix-target'), focus:!!(document.activeElement && document.activeElement.closest('#fc-stated_tam')), bar:!document.getElementById('fix-back').hidden })")
@@ -70,6 +72,7 @@ async def main():
         check('Consistency ledger and Questions carry the buttons too', r['ledger'] >= 15 and r['questions'] >= 10, r)
         await pg.click('#rt-findings'); await pg.wait_for_timeout(200)
         before = await pg.evaluate("() => ({ tam:S.result.checks.find(c => c.id === 'tam_check').sev, y:scrollY })")
+        await pg.click('#f-tam_check > summary'); await pg.wait_for_timeout(100)
         await pg.click('#rp-findings .fix-link[data-a=stated_tam]'); await pg.wait_for_timeout(300)
         check('from the report: the window opens over the report', await pg.evaluate("() => document.querySelector('.page.active').id === 'page-result' && !!document.querySelector('.modal-fix')"))
         await pg.fill('.modal-fix [data-fix=stated_tam]', '300M'); await pg.click('.modal-fix .modal-f .btn-primary'); await pg.wait_for_timeout(500)

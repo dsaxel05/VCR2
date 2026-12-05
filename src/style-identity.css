@@ -900,3 +900,54 @@ select.st-num, select.form-inp, .field-select, .ev-sel { max-width: 100%; text-o
 .md-deal a { color: var(--brand-text); }
 .md-list { margin: var(--sp-1) 0 0; padding-left: 1.1em; display: grid; gap: var(--sp-1); max-width: 78ch; font-size: .875rem; line-height: 1.5; }
 .md-list a { color: var(--brand-text); }
+
+/* ── Reading aids (report and verification): the short list to read first, cards that open on demand, filters, jump links
+   and the view tabs that stay in reach while scrolling ── */
+.fc > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 4px; position: relative; padding-right: 1.75rem; }
+.fc > summary::-webkit-details-marker { display: none; }
+.fc > summary::after { content: ''; position: absolute; right: 6px; top: .35em; width: .45rem; height: .45rem; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+.fc[open] > summary::after { transform: rotate(-135deg); top: .6em; }
+.fc-b { padding-top: var(--sp-1); }
+.fc .contra-h, .fc .fx-h, .fc .pat-h { margin-bottom: 0; flex-wrap: wrap; }
+.fc .pat-ev, .fc .fx-stat { margin-bottom: 0; }
+.pat-grid { align-items: start; }
+.qitem.fc { display: block; }
+.qitem.fc > summary { flex-direction: row; gap: 8px; }
+.qitem.fc > .fc-b { padding-left: 23px; }
+.fc, .block-title, .rpane, .attn { scroll-margin-top: 7.5rem; }
+.fview [hidden] { display: none !important; }
+.fgrp + .fgrp { margin-top: var(--sp-4); }
+.fbar { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; margin: 0 0 var(--sp-2); }
+.fchip { font: inherit; font-size: .8125rem; min-height: 2rem; padding: 0 var(--sp-2); border: 1.5px solid var(--line-3); border-radius: var(--radius-pill); background: var(--glass); color: var(--text-2); cursor: pointer; }
+.fchip b { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.fchip[aria-pressed="true"], .fchip[aria-pressed="true"] b { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.fopen { margin-left: auto; font-size: .8125rem; min-height: 2rem; }
+.attn { margin: var(--sp-2) 0 var(--sp-3); }
+.attn-t { font-family: var(--font-display); font-weight: 400; font-size: calc(1.062rem * var(--sz-t)); color: var(--text); margin: 0 0 var(--sp-1); }
+.attn ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.attn-b { width: 100%; display: grid; grid-template-columns: 8rem 1fr auto; gap: var(--sp-2); align-items: baseline; text-align: left; font: inherit; font-size: .875rem; line-height: 1.45; padding: var(--sp-1) var(--sp-2); border: 1px solid var(--line-2); border-left: 4px solid var(--warn); border-radius: var(--radius-control); background: var(--bg1); color: var(--text); cursor: pointer; transition: border-color .2s, transform .2s; }
+.attn-b.red { border-left-color: var(--risk); }
+.attn-b:hover { border-color: var(--accent-line); transform: translateX(2px); }
+.attn-k { font-size: .8125rem; font-weight: 600; color: var(--warn-text); }
+.attn-b.red .attn-k { color: var(--risk-text); }
+.attn-x b { font-weight: 600; }
+.attn-x .sev { color: var(--text-2); font-size: .8125rem; }
+.attn-go { font-size: .8125rem; color: var(--brand-text); white-space: nowrap; }
+.attn-go::after { content: ' \203A'; }
+.pidx { display: flex; flex-wrap: wrap; gap: 4px var(--sp-1); align-items: center; margin: 0 0 var(--sp-3); font-size: .8125rem; }
+.pidx > span { color: var(--text-2); margin-right: 2px; white-space: nowrap; flex: none; }
+.pidx-b { font: inherit; min-height: 1.75rem; padding: 0 var(--sp-2); border: 1px solid var(--line-2); border-radius: var(--radius-pill); background: transparent; color: var(--brand-text); cursor: pointer; white-space: nowrap; }
+.pidx-b:hover { border-color: var(--accent-line); }
+.rtabs-main { position: sticky; top: 3.25rem; z-index: 20; padding: 6px 2px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.fold > summary { list-style: none; cursor: pointer; margin-top: var(--sp-4); }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: '+'; color: var(--accent-text); margin-right: 6px; }
+.fold[open] > summary::before { content: '\2212'; }
+@media (max-width: 600px) {
+  .attn-b { grid-template-columns: 1fr; gap: 2px; }
+  .pidx { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .fopen { margin-left: 0; }
+}
+/* The verification page ends with its buttons in place (the first screen already offers "Generate report"), so no bar floats over the lists. */
+.sec-nav.sec-nav-end { position: static; }
+.vnext { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); margin: 0 0 var(--sp-4); }

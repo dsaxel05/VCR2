@@ -2433,17 +2433,15 @@ function goVerify() {
   const opt = optimismTest(checks);
   const fx = activeForensics(LED).filter(f => f.status === 'warn' || f.status === 'fail');
 
-  const card = c => `<div class="contra${c.sev === 'minor' ? ' minor' : ''}">
-    <div class="contra-h"><strong>${esc(c.title)}</strong><span class="sev">${esc(c.delta || c.sev)}</span></div>
-    <p>${esc(c.text || '')}</p>
-    ${c.ask ? `<div class="ask">${esc(c.ask)}</div>` : ''}
-    ${fixFor(c)}
-  </div>`;
+  /* What to read first: the most serious items, each a button that opens it below. */
+  const first = attnPick([majors.map(c => ({ k:'Material', cls:'red', t:c.title, d:c.delta, id:'v-' + c.id, go:'Open' })),
+    fx.map(f => ({ k:'Forensic flag', cls:f.status === 'fail' ? 'red' : 'amber', t:f.title, d:f.stat, id:'v-x-' + f.id, go:'Open' })),
+    minors.map(c => ({ k:'Minor', cls:'amber', t:c.title, d:c.delta, id:'v-' + c.id, go:'Open' }))], 3);
 
   setHTML($id('verify-content'), `
     <div class="pg-eyebrow">Step 4 of 4</div>
     <h2 class="pg-title">Verification</h2>
-    <p class="pg-desc">${checkCount()} checks compare what the company states against what the underlying figures produce${LED ? ', and every summary figure against the customer ledger' : ''}. This runs before any score is computed, because a score built on numbers that do not reconcile is worse than no score.</p>${evidFileNote()}
+    <p class="pg-desc">${checkCount()} checks compare what the company says with what its own figures add up to${LED ? ', and each summary figure with the customer ledger' : ''}. Read this before the score: a score built on figures that do not add up is worth little.</p>${evidFileNote()}
 
     <div class="stat-row" style="margin-bottom:16px">
       <div class="stat"><span class="stat-n" style="color:${majors.length ? 'var(--red)' : 'var(--green)'}">${majors.length}</span><span class="stat-l">Material</span></div>
@@ -2454,23 +2452,23 @@ function goVerify() {
     </div>
 
     ${majors.length >= blockAfter() && !cfgHidden('gates', 'reconcile') ? `<div class="gate"><h3>${majors.length} material discrepancies to resolve before terms</h3>
-      <p style="font-size:0.875rem;color:var(--t1);margin-bottom:6px">Headline figures that disagree with the arithmetic behind them. The full report and the score are still produced: read the score with these in mind. If one comes from a typing mistake, the buttons under it open the field to correct.</p></div>` : ''}
+      <p style="font-size:0.875rem;color:var(--t1);margin-bottom:6px">These headline figures disagree with the arithmetic behind them. You still get the full report and the score: read the score with them in mind. If one is a typing mistake, open its card and correct the figure there.</p></div>` : ''}
 
     ${opt && opt.significant ? `<div class="gate optim"><h3>Every discrepancy points the same way</h3>
-      <p style="font-size:0.875rem;color:var(--t1)">${opt.k} of the ${opt.n} discrepancies that have a direction flatter the company. If these were honest, random errors, the chance of at least that many leaning in its favour would be ${fmtProb(opt.p)}. That is a pattern in how the data pack was prepared, not a series of typos.</p></div>` : ''}
+      <p style="font-size:0.875rem;color:var(--t1)">${opt.k} of the ${opt.n} discrepancies that have a direction flatter the company. With honest, random errors, the chance of that many leaning its way would be ${fmtProb(opt.p)}. That points to how the data pack was prepared, not to typing mistakes.</p></div>` : ''}
 
-    ${majors.length ? `<div class="block-title">Material contradictions</div>${majors.map(card).join('')}` : ''}
-    ${minors.length ? `<div class="block-title" style="margin-top:15px">Minor inconsistencies</div>${minors.map(card).join('')}` : ''}
-    ${fx.length ? `<div class="block-title" style="margin-top:15px">Forensic signals in the customer ledger</div>${fx.map(f => `<div class="contra minor"><div class="contra-h"><strong>${esc(f.title)}</strong><span class="sev">${esc(f.stat)}</span></div><p>${esc(f.detail)}</p>${f.ask ? `<div class="ask">${esc(f.ask)}</div>` : ''}</div>`).join('')}` : ''}
-    ${!checks.length ? `<div class="suppressed">No checks could run yet. The verification layer needs both the primitives and at least one figure in “What the company states”, or a customer ledger to test the form against.</div>` : ''}
-
-    ${oks.length ? `<div class="block-title" style="margin-top:16px">Reconciled</div>
-      <div class="tbl-wrap"><table class="ledger">
+    ${attnList(first, 'h3', 'Look at these first')}
+    <div class="vnext"><button class="btn btn-primary" data-click="runAnalysis">Generate report</button><span class="field-hint">You can generate the report now. Every check below is kept in its Findings view.</span></div>
+    ${checkGroups(majors, minors, 'v-', [
+      ['fx', 'Forensic', 'Forensic signals in the customer ledger', fx.length, fx.map((f, i) => fcard('contra minor', '', `<span class="contra-h"><strong>${esc(f.title)}</strong><span class="sev">${esc(f.stat)}</span></span>`,
+        `<p>${esc(f.detail)}</p>${f.ask ? `<div class="ask">${esc(f.ask)}</div>` : ''}`, !majors.length && !minors.length && !i, 'v-x-' + f.id)).join('')],
+      ['ok', 'Reconciled', 'Reconciled', oks.length, oks.length ? `<div class="tbl-wrap"><table class="ledger">
         <thead><tr><th>Check</th><th>Stated</th><th>Computed</th><th>Result</th></tr></thead>
         <tbody>${oks.map(c => `<tr><td>${esc(c.title)}</td><td class="m">${esc(c.stated)}</td><td class="m">${esc(c.computed)}</td><td style="color:var(--green-t)">${esc(c.delta)}</td></tr>`).join('')}</tbody>
-      </table></div>` : ''}
+      </table></div>` : '']], true)}
+    ${!checks.length ? `<div class="suppressed">No checks could run yet. The verification layer needs both the primitives and at least one figure in “What the company states”, or a customer ledger to test the form against.</div>` : ''}
 
-    <div class="sec-nav">
+    <div class="sec-nav sec-nav-end">
       <button class="btn btn-ghost" data-click="backInputs">Back to inputs</button>
       <div class="sec-nav-right">
         <button class="btn btn-primary" data-click="runAnalysis">Generate report</button>

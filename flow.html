@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j9VVMeX0YALA519L/sREQeoeBSBhomaA6EpWElnW6RU=' 'sha256-TjYdaC4dHdO0F/6Hq+B3Xarb3a70ObWIyxuqC/JJua0='; script-src-elem 'sha256-j9VVMeX0YALA519L/sREQeoeBSBhomaA6EpWElnW6RU=' 'sha256-TjYdaC4dHdO0F/6Hq+B3Xarb3a70ObWIyxuqC/JJua0='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://sheets.googleapis.com https://docs.googleapis.com https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai https://tgiezjiohisojywuudlh.supabase.co https://tporrotpmfkiochuuxjh.supabase.co https://intake.vcr2.app; worker-src 'self' blob:; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types vcr2" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j9VVMeX0YALA519L/sREQeoeBSBhomaA6EpWElnW6RU=' 'sha256-NFtTXLBnLIHc5eXlnT0YLgv2Ul/oKOeXzjNMuB8BO/I='; script-src-elem 'sha256-j9VVMeX0YALA519L/sREQeoeBSBhomaA6EpWElnW6RU=' 'sha256-NFtTXLBnLIHc5eXlnT0YLgv2Ul/oKOeXzjNMuB8BO/I='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://sheets.googleapis.com https://docs.googleapis.com https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai https://tgiezjiohisojywuudlh.supabase.co https://tporrotpmfkiochuuxjh.supabase.co https://intake.vcr2.app; worker-src 'self' blob:; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types vcr2" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>VCR2 Deal flow</title>
@@ -1379,6 +1379,52 @@ to{transform:scale(1.55);opacity:0}
 .md-deal a{color:var(--brand-text)}
 .md-list{margin:var(--sp-1) 0 0;padding-left:1.1em;display:grid;gap:var(--sp-1);max-width:78ch;font-size:.875rem;line-height:1.5}
 .md-list a{color:var(--brand-text)}
+.fc > summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:4px;position:relative;padding-right:1.75rem}
+.fc > summary::-webkit-details-marker{display:none}
+.fc > summary::after{content:'';position:absolute;right:6px;top:.35em;width:.45rem;height:.45rem;border:solid var(--text-2);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.fc[open] > summary::after{transform:rotate(-135deg);top:.6em}
+.fc-b{padding-top:var(--sp-1)}
+.fc .contra-h,.fc .fx-h,.fc .pat-h{margin-bottom:0;flex-wrap:wrap}
+.fc .pat-ev,.fc .fx-stat{margin-bottom:0}
+.pat-grid{align-items:start}
+.qitem.fc{display:block}
+.qitem.fc > summary{flex-direction:row;gap:8px}
+.qitem.fc > .fc-b{padding-left:23px}
+.fc,.block-title,.rpane,.attn{scroll-margin-top:7.5rem}
+.fview [hidden]{display:none !important}
+.fgrp + .fgrp{margin-top:var(--sp-4)}
+.fbar{display:flex;flex-wrap:wrap;gap:var(--sp-1);align-items:center;margin:0 0 var(--sp-2)}
+.fchip{font:inherit;font-size:.8125rem;min-height:2rem;padding:0 var(--sp-2);border:1.5px solid var(--line-3);border-radius:var(--radius-pill);background:var(--glass);color:var(--text-2);cursor:pointer}
+.fchip b{font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.fchip[aria-pressed="true"],.fchip[aria-pressed="true"] b{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.fopen{margin-left:auto;font-size:.8125rem;min-height:2rem}
+.attn{margin:var(--sp-2) 0 var(--sp-3)}
+.attn-t{font-family:var(--font-display);font-weight:400;font-size:calc(1.062rem * var(--sz-t));color:var(--text);margin:0 0 var(--sp-1)}
+.attn ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.attn-b{width:100%;display:grid;grid-template-columns:8rem 1fr auto;gap:var(--sp-2);align-items:baseline;text-align:left;font:inherit;font-size:.875rem;line-height:1.45;padding:var(--sp-1) var(--sp-2);border:1px solid var(--line-2);border-left:4px solid var(--warn);border-radius:var(--radius-control);background:var(--bg1);color:var(--text);cursor:pointer;transition:border-color .2s,transform .2s}
+.attn-b.red{border-left-color:var(--risk)}
+.attn-b:hover{border-color:var(--accent-line);transform:translateX(2px)}
+.attn-k{font-size:.8125rem;font-weight:600;color:var(--warn-text)}
+.attn-b.red .attn-k{color:var(--risk-text)}
+.attn-x b{font-weight:600}
+.attn-x .sev{color:var(--text-2);font-size:.8125rem}
+.attn-go{font-size:.8125rem;color:var(--brand-text);white-space:nowrap}
+.attn-go::after{content:' \203A'}
+.pidx{display:flex;flex-wrap:wrap;gap:4px var(--sp-1);align-items:center;margin:0 0 var(--sp-3);font-size:.8125rem}
+.pidx > span{color:var(--text-2);margin-right:2px;white-space:nowrap;flex:none}
+.pidx-b{font:inherit;min-height:1.75rem;padding:0 var(--sp-2);border:1px solid var(--line-2);border-radius:var(--radius-pill);background:transparent;color:var(--brand-text);cursor:pointer;white-space:nowrap}
+.pidx-b:hover{border-color:var(--accent-line)}
+.rtabs-main{position:sticky;top:3.25rem;z-index:20;padding:6px 2px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.fold > summary{list-style:none;cursor:pointer;margin-top:var(--sp-4)}
+.fold > summary::-webkit-details-marker{display:none}
+.fold > summary::before{content:'+';color:var(--accent-text);margin-right:6px}
+.fold[open] > summary::before{content:'\2212'}
+@media (max-width:600px){.attn-b{grid-template-columns:1fr;gap:2px}
+.pidx{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.fopen{margin-left:0}
+}
+.sec-nav.sec-nav-end{position:static}
+.vnext{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2);margin:0 0 var(--sp-4)}
 .flow-body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
 .fl-top{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 20px;background:var(--sb-bg,var(--bg));border-bottom:1px solid var(--line-2)}
 .fl-brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
@@ -1838,15 +1884,10 @@ ${fieldList}
 SOURCE MATERIAL
 ${src.slice(0,28000)}`;try{const raw=await callModel(provider,key,SYSTEM,PROMPT);if(ep!==_epoch)return;const obj=parseJSON(raw);if(!obj)throw new Error('The response was not valid JSON.');const{accepted:n,refused}=acceptExtracted(obj);saveDraft();updateProgress();const rs=refused.length?` ${refused.length} value${refused.length===1?' was':'s were'} not accepted (${[...new Set(refused.map(x=>x.why.split(':')[0]))].join('; ')}).`:'';toast(`${n} field${n===1?'':'s'} extracted.${rs} Review every one before generating the report.`,refused.length?'err':undefined);startSections()}catch(e){toast('Extraction failed: '+e.message,'err')}finally{btn.disabled=false;btn.textContent='Extract figures'}}
 function markImported(){S.evidFile=Object.keys(S.evid).length>0||Object.keys(S.prov).length>0}
-const evidFileNote=()=>S.evidFile?'<div class="warnstrip" role="note"><span aria-hidden="true">⚠</span><div>Evidence levels came from the imported file. Check them before relying on the score.</div></div>':'';function goVerify(){saveSec();const{D}=derive();const checks=runChecks(D);const majors=checks.filter(c=>c.sev==='major');const minors=checks.filter(c=>c.sev==='minor');const oks   =checks.filter(c=>c.sev==='ok');const p=allProgress();const LED=S.ledger?ledgerAnalytics(S.ledger):null;const opt=optimismTest(checks);const fx=activeForensics(LED).filter(f=>f.status==='warn'||f.status==='fail');const card=c=>`<div class="contra${c.sev==='minor'?' minor':''}">
-<div class="contra-h"><strong>${esc(c.title)}</strong><span class="sev">${esc(c.delta||c.sev)}</span></div>
-<p>${esc(c.text||'')}</p>
-${c.ask?`<div class="ask">${esc(c.ask)}</div>`:''}
-${fixFor(c)}
-</div>`;setHTML($id('verify-content'),`
+const evidFileNote=()=>S.evidFile?'<div class="warnstrip" role="note"><span aria-hidden="true">⚠</span><div>Evidence levels came from the imported file. Check them before relying on the score.</div></div>':'';function goVerify(){saveSec();const{D}=derive();const checks=runChecks(D);const majors=checks.filter(c=>c.sev==='major');const minors=checks.filter(c=>c.sev==='minor');const oks   =checks.filter(c=>c.sev==='ok');const p=allProgress();const LED=S.ledger?ledgerAnalytics(S.ledger):null;const opt=optimismTest(checks);const fx=activeForensics(LED).filter(f=>f.status==='warn'||f.status==='fail'); const first=attnPick([majors.map(c=>({k:'Material',cls:'red',t:c.title,d:c.delta,id:'v-'+c.id,go:'Open'})),fx.map(f=>({k:'Forensic flag',cls:f.status==='fail'?'red':'amber',t:f.title,d:f.stat,id:'v-x-'+f.id,go:'Open'})),minors.map(c=>({k:'Minor',cls:'amber',t:c.title,d:c.delta,id:'v-'+c.id,go:'Open'}))],3);setHTML($id('verify-content'),`
 <div class="pg-eyebrow">Step 4 of 4</div>
 <h2 class="pg-title">Verification</h2>
-<p class="pg-desc">${checkCount()} checks compare what the company states against what the underlying figures produce${LED?', and every summary figure against the customer ledger':''}. This runs before any score is computed, because a score built on numbers that do not reconcile is worse than no score.</p>${evidFileNote()}
+<p class="pg-desc">${checkCount()} checks compare what the company says with what its own figures add up to${LED?', and each summary figure with the customer ledger':''}. Read this before the score: a score built on figures that do not add up is worth little.</p>${evidFileNote()}
 <div class="stat-row" style="margin-bottom:16px">
 <div class="stat"><span class="stat-n" style="color:${majors.length?'var(--red)':'var(--green)'}">${majors.length}</span><span class="stat-l">Material</span></div>
 <div class="stat"><span class="stat-n" style="color:${minors.length?'var(--amber)':'var(--t1)'}">${minors.length}</span><span class="stat-l">Minor</span></div>
@@ -1855,19 +1896,17 @@ ${fixFor(c)}
 ${LED?`<div class="stat"><span class="stat-n" style="color:${fx.length?'var(--amber)':'var(--green)'}">${fx.length}</span><span class="stat-l">Forensic flags</span></div>`:''}
 </div>
 ${majors.length>=blockAfter()&&!cfgHidden('gates','reconcile')?`<div class="gate"><h3>${majors.length} material discrepancies to resolve before terms</h3>
-<p style="font-size:0.875rem;color:var(--t1);margin-bottom:6px">Headline figures that disagree with the arithmetic behind them. The full report and the score are still produced: read the score with these in mind. If one comes from a typing mistake, the buttons under it open the field to correct.</p></div>`:''}
+<p style="font-size:0.875rem;color:var(--t1);margin-bottom:6px">These headline figures disagree with the arithmetic behind them. You still get the full report and the score: read the score with them in mind. If one is a typing mistake, open its card and correct the figure there.</p></div>`:''}
 ${opt&&opt.significant?`<div class="gate optim"><h3>Every discrepancy points the same way</h3>
-<p style="font-size:0.875rem;color:var(--t1)">${opt.k} of the ${opt.n} discrepancies that have a direction flatter the company. If these were honest, random errors, the chance of at least that many leaning in its favour would be ${fmtProb(opt.p)}. That is a pattern in how the data pack was prepared, not a series of typos.</p></div>`:''}
-${majors.length?`<div class="block-title">Material contradictions</div>${majors.map(card).join('')}`:''}
-${minors.length?`<div class="block-title" style="margin-top:15px">Minor inconsistencies</div>${minors.map(card).join('')}`:''}
-${fx.length?`<div class="block-title" style="margin-top:15px">Forensic signals in the customer ledger</div>${fx.map(f=>`<div class="contra minor"><div class="contra-h"><strong>${esc(f.title)}</strong><span class="sev">${esc(f.stat)}</span></div><p>${esc(f.detail)}</p>${f.ask?`<div class="ask">${esc(f.ask)}</div>`:''}</div>`).join('')}`:''}
-${!checks.length?`<div class="suppressed">No checks could run yet. The verification layer needs both the primitives and at least one figure in “What the company states”, or a customer ledger to test the form against.</div>`:''}
-${oks.length?`<div class="block-title" style="margin-top:16px">Reconciled</div>
-<div class="tbl-wrap"><table class="ledger">
+<p style="font-size:0.875rem;color:var(--t1)">${opt.k} of the ${opt.n} discrepancies that have a direction flatter the company. With honest, random errors, the chance of that many leaning its way would be ${fmtProb(opt.p)}. That points to how the data pack was prepared, not to typing mistakes.</p></div>`:''}
+${attnList(first,'h3','Look at these first')}
+<div class="vnext"><button class="btn btn-primary" data-click="runAnalysis">Generate report</button><span class="field-hint">You can generate the report now. Every check below is kept in its Findings view.</span></div>
+${checkGroups(majors,minors,'v-',[['fx','Forensic','Forensic signals in the customer ledger',fx.length,fx.map((f,i)=>fcard('contra minor','',`<span class="contra-h"><strong>${esc(f.title)}</strong><span class="sev">${esc(f.stat)}</span></span>`,`<p>${esc(f.detail)}</p>${f.ask?`<div class="ask">${esc(f.ask)}</div>`:''}`,!majors.length&&!minors.length&&!i,'v-x-'+f.id)).join('')],['ok','Reconciled','Reconciled',oks.length,oks.length?`<div class="tbl-wrap"><table class="ledger">
 <thead><tr><th>Check</th><th>Stated</th><th>Computed</th><th>Result</th></tr></thead>
 <tbody>${oks.map(c=>`<tr><td>${esc(c.title)}</td><td class="m">${esc(c.stated)}</td><td class="m">${esc(c.computed)}</td><td style="color:var(--green-t)">${esc(c.delta)}</td></tr>`).join('')}</tbody>
-</table></div>`:''}
-<div class="sec-nav">
+</table></div>`:'']],true)}
+${!checks.length?`<div class="suppressed">No checks could run yet. The verification layer needs both the primitives and at least one figure in “What the company states”, or a customer ledger to test the form against.</div>`:''}
+<div class="sec-nav sec-nav-end">
 <button class="btn btn-ghost" data-click="backInputs">Back to inputs</button>
 <div class="sec-nav-right">
 <button class="btn btn-primary" data-click="runAnalysis">Generate report</button>

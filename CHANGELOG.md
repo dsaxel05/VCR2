@@ -1,5 +1,13 @@
 # Changelog
 
+## v6.2.0: 2026-12-04
+
+- **The report reads summary first.** Under the score, "Look at these first" (or "Then look at these" under open gates) lists the 3 to 5 things that matter most, taken in turn from contradictions, risk patterns and forensic flags; each is a button that opens its card in the right view and puts the focus on it.
+- **Cards that open on demand.** Contradictions, inconsistencies, patterns, forensic tests and questions show their headline and figure; the explanation, the question to ask and the correction buttons open with a click, Enter or Space. "Open all" opens every card. Nothing was removed: closed detail stays in the page, and the IC memo, Markdown and JSON exports still carry everything in full.
+- **Filters and jump links.** Findings, patterns, forensic tests and questions filter by kind with their counts; each long view starts with "On this view" jump links; the strip of views stays at the top of the screen while scrolling.
+- **Verification (step 4 of 4)**: the same summary, filters and cards, with "Generate report" in the first screen; the bar of buttons at the end no longer floats over the lists.
+- Scores, checks, questions and run hashes are unchanged (the engine was not touched). New test: `tests/browser/report_reading_test.py` (75 checks, axe-core clean in light and dark, desktop and phone).
+
 ## v6.1.0: 2026-11-25
 
 - **Smart fill drop zone fixed**: dropping files on "Drop everything here", clicking it or pressing Enter did nothing, because the zone was never connected. It now takes files, a folder or a .zip by drag and drop, click or keyboard; a file dropped anywhere in the Smart fill block counts, and a file dropped elsewhere on the page never makes the browser open it and leave VCR2. Every drop zone on the page is now tested with real drag-and-drop events.

@@ -47,12 +47,13 @@ function renderResult(R) {
     </div>
     ${blocked ? `<div class="gate"><h2>${sc.gates.length === 1 ? 'One item must be resolved before terms' : sc.gates.length + ' items must be resolved before terms'}</h2>
       <ul>${sc.gates.map(g => `<li><b>${esc(g.title)}.</b> ${esc(g.why)}${fixLinksHTML([g.id])}</li>`).join('')}</ul></div>` : ''}
+    ${attnHTML(R)}
 
     ${(() => {
       const MAIN = ((CFG && CFG.look && CFG.look.views) || REPORT_VIEWS_DEFAULT).filter(id => tabs.some(x => x[0] === id));
       const btn = ([id, l]) => `<button type="button" class="rtab${_rtab === id ? ' active' : ''}" role="tab" id="rt-${id}" aria-controls="rp-${id}" aria-selected="${_rtab === id}" tabindex="${_rtab === id ? 0 : -1}" data-click="rtab" data-a="${esc(id)}" data-keydown="rtabKey">${esc(l)}</button>`;
       const main = MAIN.map(id => tabs.find(x => x[0] === id)), rest = tabs.filter(x => !MAIN.includes(x[0]));
-      return `<div class="rtabs" role="tablist" aria-label="Report sections">${main.map(btn).join('')}</div>
+      return `<div class="rtabs rtabs-main" role="tablist" aria-label="Report sections">${main.map(btn).join('')}</div>
     <details class="rtabs-more"${rest.some(x => x[0] === _rtab) ? ' open' : ''}><summary>More views <span class="more-count">${rest.length} more</span></summary>
       <div class="rtabs" role="tablist" aria-label="More report sections">${rest.map(btn).join('')}</div></details>`;
     })()}
@@ -92,6 +93,7 @@ function renderResult(R) {
       ${(R.inputLimits || []).map(x => `<br><b>${esc(x)}</b>`).join('')}
       ${customisationNote() ? `<br>${esc(customisationNote())}` : ''}${wordingNote() ? `<br>${esc(wordingNote())}` : ''}${CONFIG_FALLBACK ? `<br><b>A setting made in the Studio caused an error, so this report uses the built-in rules.</b>` : ''}
     </div>`);
+  paneIndex($id('result-content'));
 }
 /* A wide table shows its main columns; the rest (cells marked col-d) appear on request. */
 function detailBtn() { return `<p class="table-tools"><button type="button" class="btn-link detail-toggle" aria-expanded="false" data-click="toggleDetail">Show details</button></p>`; }
@@ -105,7 +107,7 @@ function rtab(btn, id) {
   document.querySelectorAll('.rtab').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); b.setAttribute('tabindex', '-1'); });
   document.querySelectorAll('.rpane').forEach(p => p.classList.remove('active'));
   btn.classList.add('active'); btn.setAttribute('aria-selected', 'true'); btn.setAttribute('tabindex', '0');
-  const el = $id('rp-' + id); if (el) el.classList.add('active');
+  const el = $id('rp-' + id); if (el) { el.classList.add('active'); if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block:'start' }); }
   rtabStops();
 }
 /* Each strip of tabs needs one tab stop: if the current view is in the other strip, the first tab of this one takes it. */
@@ -155,10 +157,88 @@ function dimStrip(sc) {
 const tile = (label, value, sub, cls = '') => `<div class="kpi ${cls}"><div class="kpi-l">${esc(label)}</div><div class="kpi-v">${esc(value)}</div>${sub ? `<div class="kpi-s">${esc(sub)}</div>` : ''}</div>`;
 function patternCard(p) {
   const icon = p.sev === 'red' ? '▲' : p.sev === 'amber' ? '●' : '✓';
-  return `<div class="pat ${p.sev}"><div class="pat-h"><span class="pat-i" aria-hidden="true">${icon}</span><strong>${esc(p.title)}</strong><span class="pat-sev">${p.sev === 'red' ? 'risk' : p.sev === 'amber' ? 'watch' : 'strength'}</span></div>
-    <div class="pat-ev">${p.evidence.map(e => `<span class="chip-s">${esc(e)}</span>`).join('')}</div>
-    <p>${esc(p.why)}</p>${p.ask ? `<div class="ask">${esc(p.ask)}</div>` : ''}</div>`;
+  return fcard('pat ' + p.sev, p.sev, `<span class="pat-h"><span class="pat-i" aria-hidden="true">${icon}</span><strong>${esc(p.title)}</strong><span class="pat-sev">${p.sev === 'red' ? 'risk' : p.sev === 'amber' ? 'watch' : 'strength'}</span></span>
+    <span class="pat-ev">${p.evidence.map(e => `<span class="chip-s">${esc(e)}</span>`).join('')}</span>`,
+    `<p>${esc(p.why)}</p>${p.ask ? `<div class="ask">${esc(p.ask)}</div>` : ''}`, false, 'p-' + p.id);
 }
+
+/* ── Reading aids. The report opens on a summary; long lists become cards whose headline and figure always show and whose
+   detail opens on demand (native details and summary: Enter or Space, and screen readers announce the state), with filters
+   and jump links. Nothing is removed: closed detail stays in the page, and the memo, Markdown and JSON exports carry
+   everything, as before. ── */
+const fcard = (cls, g, head, body, open, id) => `<details class="fc ${cls}"${g ? ` data-g="${esc(g)}"` : ''}${id ? ` id="${esc(id)}"` : ''}${open ? ' open' : ''}><summary>${head}</summary><div class="fc-b">${body}</div></details>`;
+/* Filter buttons over a list (All, then each group with its count) and one button that opens or closes every card. */
+function fbar(label, groups) {
+  const all = groups.reduce((t, g) => t + g[2], 0), shown = groups.filter(g => g[2]);
+  if (!all) return '';
+  return `<div class="fbar" role="group" aria-label="${esc(label)}">${shown.length > 1 ? [['all', 'All', all], ...shown].map(([k, l, n]) =>
+    `<button type="button" class="fchip" aria-pressed="${k === 'all'}" data-click="fFilter" data-a="${esc(k)}">${esc(l)} <b>${n}</b></button>`).join('') : ''}<button type="button" class="btn-link fopen" data-click="fOpenAll">Open all</button></div>`;
+}
+function fFilter(b) {
+  const v = b.closest('.fview'), k = b.dataset.a;
+  v.querySelectorAll('.fchip').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  v.querySelectorAll('[data-g]').forEach(x => { x.hidden = k !== 'all' && x.dataset.g !== k; });
+}
+function fOpenAll(b) {
+  const on = b.dataset.on !== '1';
+  b.closest('.fview').querySelectorAll('details.fc').forEach(d => { d.open = on; });
+  b.dataset.on = on ? '1' : ''; b.textContent = on ? 'Close all' : 'Open all';
+}
+/* Go to one card: its view, the filter cleared if it hides the card, the card opened, scrolled to and focused. */
+function fJump(tab, id) {
+  if (tab) goTab(tab);
+  const d = $id(id); if (!d) return;
+  if (d.closest('[hidden]')) { const a = d.closest('.fview').querySelector('.fchip[data-a="all"]'); if (a) fFilter(a); }
+  if (d.tagName === 'DETAILS') d.open = true;
+  const p = d.closest('details:not([open])'); if (p) p.open = true;
+  d.scrollIntoView({ block:'start', behavior:cuStill() ? 'auto' : 'smooth' });
+  (d.querySelector('summary') || d).focus({ preventScroll:true });
+}
+/* The short list a reader looks at first: one button per item, which opens it where it is explained. */
+function attnList(items, h, title) {
+  return items.length ? `<div class="attn"><${h} class="attn-t">${esc(title)}</${h}><ol>${items.map(x => `<li><button type="button" class="attn-b ${x.cls}" data-click="fJump" data-a="${esc(x.tab || '')}" data-b="${esc(x.id)}">
+    <span class="attn-k">${esc(x.k)}</span><span class="attn-x"><b>${esc(x.t)}</b>${x.d ? ` <span class="sev">${esc(x.d)}</span>` : ''}</span><span class="attn-go">${esc(x.go)}</span></button></li>`).join('')}</ol></div>` : '';
+}
+/* Taken in turn from each kind (contradiction, risk pattern, forensic flag, then the minor ones), so the list is not five of one kind. */
+function attnPick(pools, n) {
+  const out = [];
+  for (let i = 0; out.length < n && pools.some(p => p.length > i); i++) pools.forEach(p => { if (p[i] && out.length < n) out.push(p[i]); });
+  return out;
+}
+function attnHTML(R) {
+  const { checks, patterns, forensics, sc } = R;
+  const C = (sev, k, cls) => checks.filter(c => c.sev === sev).map(c => ({ k, cls, t:c.title, d:c.delta, tab:'findings', id:'f-' + c.id, go:'Open in Findings' }));
+  const P = (sev, k, cls) => patterns.filter(p => p.sev === sev).map(p => ({ k, cls, t:p.title, d:p.evidence[0], tab:'overview', id:'p-' + p.id, go:'Open the pattern' }));
+  const items = attnPick([C('major', 'Contradiction', 'red'), P('red', 'Risk', 'red'),
+    forensics.filter(f => f.status === 'fail' || f.status === 'warn').map(f => ({ k:'Forensic flag', cls:f.status === 'fail' ? 'red' : 'amber', t:f.title, d:f.stat, tab:'forensics', id:'x-' + f.id, go:'Open in Forensics' })),
+    C('minor', 'Inconsistency', 'amber'), P('amber', 'Watch', 'amber')], Math.max(3, 5 - sc.gates.length));
+  return attnList(items, 'h2', sc.gates.length ? 'Then look at these' : 'Look at these first');
+}
+/* "On this view": a row of jump links built from the view's own section titles (three or more). */
+function paneIndex(root) {
+  root.querySelectorAll('.rpane').forEach(p => {
+    const ts = [...p.querySelectorAll('.block-title')].filter(t => !t.closest('.fgrp'));
+    if (ts.length < 3 || p.querySelector('.pidx')) return;
+    const tab = $id(p.id.replace('rp-', 'rt-')), nav = document.createElement('nav');
+    nav.className = 'pidx'; nav.setAttribute('aria-label', 'On this view: ' + (tab ? tab.textContent : p.id));
+    const l = document.createElement('span'); l.textContent = 'On this view'; nav.appendChild(l);
+    ts.forEach((t, i) => {
+      if (!t.id) t.id = p.id + '-s' + i;
+      if (t.tagName !== 'SUMMARY') t.tabIndex = -1;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pidx-b'; b.dataset.click = 'fJump'; b.dataset.a = ''; b.dataset.b = t.id;
+      b.textContent = [...t.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() || t.textContent.trim();
+      nav.appendChild(b);
+    });
+    p.insertBefore(nav, p.firstChild);
+  });
+}
+/* One question: the question and its tag always show; its correction buttons and what happens if it stays open, on demand. */
+function qItem(q, i, R, g) {
+  const more = fixForQuestion(q, R) + (q.lever ? `<div class="qlever"><b>If unresolved:</b> ${esc(q.lever)}</div>` : '');
+  const head = `<span class="qnum">${i + 1}</span><span class="qtext">${esc(q.text)}<span class="qtag">${esc(q.tag)}</span></span>`;
+  return more ? fcard('qitem', g, head, more) : `<div class="qitem"${g ? ` data-g="${esc(g)}"` : ''}>${head}</div>`;
+}
+const qGroup = q => String(q.tag || '').split(':')[0].trim() || 'Other';
 
 /* ── Overview ── */
 function paneOverview(R) {
@@ -180,11 +260,11 @@ function paneOverview(R) {
     tile('Evidence strength', sc.evidence != null ? Math.round(sc.evidence * 100) + '%' : 'n/a', 'weight-averaged evidence of the scored metrics'),
   ];
   const reds = patterns.filter(p => p.sev === 'red'), ambers = patterns.filter(p => p.sev === 'amber'), greens = patterns.filter(p => p.sev === 'green');
-  const wnt = sens && sens.path.length && sc.overall < 70 ? `<div class="block-title" style="margin-top:16px">What would need to be true for 70+</div>
+  const wnt = sens && sens.path.length && sc.overall < 70 ? `<details class="fold"><summary class="block-title">What would need to be true for 70+ <span class="field-group-hint">${Math.min(6, sens.path.length)} metrics, in order</span></summary>
     <div class="tbl-wrap"><table class="ledger"><thead><tr><th>Metric</th><th>Today</th><th>Needs to be</th><th style="text-align:right">Score after</th></tr></thead>
     <tbody>${sens.path.slice(0, 6).map(p => `<tr><td>${esc(p.label)}</td><td class="m">${esc(p.from)}</td><td class="m">${esc(p.to)}</td><td class="m" style="text-align:right">${Math.round(p.cum)}</td></tr>`).join('')}
       ${sens.path.length > 6 ? `<tr><td colspan="4" style="color:var(--t2)">…and ${sens.path.length - 6} more metric${sens.path.length - 6 === 1 ? '' : 's'} to reach ${Math.round(sens.path[sens.path.length - 1].cum)}</td></tr>` : ''}</tbody></table></div>
-    <p class="field-hint" style="margin-top:4px">${sens.reaches70 ? 'Moving these metrics to the “good” bar, in this order, lifts the score past 70.' : 'Even with these metrics at the “good” bar the score stays below 70, the gap is spread across the whole profile.'}</p>` : '';
+    <p class="field-hint" style="margin-top:4px">${sens.reaches70 ? 'Moving these metrics to the “good” bar, in this order, lifts the score past 70.' : 'Even with these metrics at the “good” bar the score stays below 70, the gap is spread across the whole profile.'}</p></details>` : '';
   return `
     ${bottomLineHTML(R)}
     <div class="kpi-grid">${tiles.join('')}</div>
@@ -192,10 +272,10 @@ function paneOverview(R) {
     ${R.opt && R.opt.significant ? `<div class="gate optim" style="margin-top:12px"><h3>Every discrepancy points the same way</h3><p style="font-size:0.875rem;color:var(--t1)">${R.opt.k} of the ${R.opt.n} discrepancies that have a direction flatter the company (chance under honest error ${fmtProb(R.opt.p)}).</p></div>` : ''}
     ${riskMapHTML(R.risk)}
     <div class="block-title" style="margin-top:16px">Pattern read-out <span class="field-group-hint">${reds.length} risk · ${ambers.length} watch · ${greens.length} strength</span></div>
-    ${patterns.length ? `<div class="pat-grid">${patterns.map(patternCard).join('')}</div>` : '<div class="suppressed">No compound patterns fired. Add more evidence: a customer ledger and monthly financials unlock most of them.</div>'}
+    ${patterns.length ? `<div class="fview">${fbar('Show patterns', [['red', 'Risk', reds.length], ['amber', 'Watch', ambers.length], ['green', 'Strength', greens.length]])}<div class="pat-grid">${patterns.map(patternCard).join('')}</div></div>` : '<div class="suppressed">No compound patterns fired. Add more evidence: a customer ledger and monthly financials unlock most of them.</div>'}
     ${wnt}
     <div class="block-title" style="margin-top:16px">First five questions for the founders</div>
-    <div class="qlist">${questions.slice(0, 5).map((q, i) => `<div class="qitem"><div class="qnum">${i + 1}</div><div class="qtext">${esc(q.text)}<span class="qtag">${esc(q.tag)}</span>${fixForQuestion(q, R)}${q.lever ? `<div class="qlever"><b>If unresolved:</b> ${esc(q.lever)}</div>` : ''}</div></div>`).join('')}</div>
+    <div class="qlist">${questions.slice(0, 5).map((q, i) => qItem(q, i, R)).join('')}</div>
     <button class="btn btn-ghost btn-sm" style="margin-top:8px" data-click="goTab" data-a="questions">All ${questions.length} questions →</button>`;
 }
 
@@ -234,25 +314,32 @@ function riskMapHTML(map) {
 }
 
 /* ── Findings ── */
-function contraCard(c) {
-  return `<div class="contra${c.sev === 'minor' ? ' minor' : ''}">
-    <div class="contra-h"><strong>${esc(c.title)}</strong><span class="sev">${esc(c.delta || '')}</span>${typeof c.flatter === 'boolean' ? `<span class="sev ${c.flatter ? 'flat' : ''}">${c.flatter ? 'flatters the company' : 'against the company'}</span>` : ''}</div>
-    <p>${esc(c.text || '')}</p>${c.ask ? `<div class="ask">${esc(c.ask)}</div>` : ''}${fixFor(c)}</div>`;
+function contraCard(c, pre, open, dflt) {
+  return fcard('contra' + (c.sev === 'minor' ? ' minor' : ''), '', `<span class="contra-h"><strong>${esc(c.title)}</strong>${c.delta || dflt ? `<span class="sev">${esc(c.delta || dflt)}</span>` : ''}${typeof c.flatter === 'boolean' ? `<span class="sev ${c.flatter ? 'flat' : ''}">${c.flatter ? 'flatters the company' : 'against the company'}</span>` : ''}</span>`,
+    `<p>${esc(c.text || '')}</p>${c.ask ? `<div class="ask">${esc(c.ask)}</div>` : ''}${fixFor(c)}`, open, pre + c.id);
+}
+/* Discrepancies in groups (material, minor, then any others given as [key, filter label, title, count, html]) under one filter;
+   the first card of the most serious group starts open. */
+function checkGroups(majors, minors, pre, more, dflt) {
+  const grp = (g, t, html) => html ? `<div class="fgrp" data-g="${g}"><div class="block-title">${esc(t)}</div>${html}</div>` : '';
+  const card = (c, i, first) => contraCard(c, pre, first && !i, dflt && c.sev);
+  more = more || [];
+  return `<div class="fview">${fbar('Show findings', [['major', 'Material', majors.length], ['minor', 'Minor', minors.length], ...more.map(m => [m[0], m[1], m[3]])])}
+    ${grp('major', 'Material: explain these before terms', majors.map((c, i) => card(c, i, true)).join(''))}${grp('minor', 'Minor: worth a question', minors.map((c, i) => card(c, i, !majors.length)).join(''))}${more.map(m => grp(m[0], m[2], m[4])).join('')}</div>`;
 }
 function paneFindings(R) {
   const { checks, sc, requests, opt } = R;
   const majors = checks.filter(c => c.sev === 'major'), minors = checks.filter(c => c.sev === 'minor');
   return `
-    ${majors.length + minors.length ? `<p class="field-hint">${majors.length + minors.length} discrepancies in all: ${majors.length} material (enough of them open a gate) and ${minors.length} minor. Forensic flags are counted in the Forensics tab.</p>` : ''}
-    ${opt && opt.n >= 3 ? `<div class="optbox ${opt.significant ? 'bad' : ''}"><b>Direction of errors.</b> ${opt.k} of the ${opt.n} discrepancies that have a direction flatter the company. ${opt.p != null ? `Under honest, random error the chance of at least ${opt.k} leaning that way is ${fmtProb(opt.p)}.` : ''} ${opt.significant ? 'That is a finding in itself.' : 'Not a significant skew.'}</div>` : ''}
-    ${majors.length ? `<div class="block-title">Material contradictions</div>${majors.map(contraCard).join('')}` : ''}
-    ${minors.length ? `<div class="block-title" style="margin-top:14px">Minor inconsistencies</div>${minors.map(contraCard).join('')}` : ''}
+    ${majors.length + minors.length ? `<p class="field-hint">${majors.length + minors.length} discrepancies in all: ${majors.length} material (they can hold up a deal until explained) and ${minors.length} minor (worth a question). The ledger tests are in the Forensics view.</p>` : ''}
+    ${opt && opt.n >= 3 ? `<div class="optbox ${opt.significant ? 'bad' : ''}"><b>${opt.significant ? 'The errors lean one way.' : 'Which way the errors lean.'}</b> ${opt.k} of the ${opt.n} discrepancies that have a direction flatter the company. ${opt.p != null ? `With honest, random errors, the chance of at least ${opt.k} leaning its way would be ${fmtProb(opt.p)}.` : ''} ${opt.significant ? 'That is a finding in itself.' : 'That is not a significant lean.'}</div>` : ''}
+    ${checkGroups(majors, minors, 'f-')}
     ${!majors.length && !minors.length && !R.checks.length ? `<div class="suppressed">No stated figure could be compared yet: enter what the company states (the “What the company states” section) or load the customer ledger, and VCR2 checks each against the arithmetic.</div>` : ''}
-    ${!majors.length && !minors.length && R.checks.length ? `<div class="suppressed">Every stated figure reconciles with the figure computed from the primitives${R.LED ? ' and the customer ledger' : ''}. That is a meaningful positive signal about how this company keeps its books.</div>` : ''}
+    ${!majors.length && !minors.length && R.checks.length ? `<div class="suppressed">Every stated figure matches what the underlying figures${R.LED ? ' and the customer ledger' : ''} produce. That says something good about how this company keeps its books.</div>` : ''}
     ${Object.keys(sc.suppressed).length ? `<div class="block-title" style="margin-top:15px">Metrics withheld at this scale</div>
       ${Object.entries(sc.suppressed).map(([k, r]) => `<div class="suppressed"><b>${esc(DLABEL[k] || k)}</b>: ${esc(r)}.</div>`).join('')}` : ''}
-    <div class="block-title" style="margin-top:15px">Documents to request</div>
-    <div class="qlist">${requests.map((r, i) => `<div class="qitem"><div class="qnum">${i + 1}</div><div class="qtext">${esc(r)}</div></div>`).join('')}</div>`;
+    <details class="fold"><summary class="block-title">Documents to request <span class="field-group-hint">${requests.length}</span></summary>
+    <div class="qlist">${requests.map((r, i) => `<div class="qitem"><div class="qnum">${i + 1}</div><div class="qtext">${esc(r)}</div></div>`).join('')}</div></details>`;
 }
 
 /* ── Revenue ── */
@@ -299,20 +386,20 @@ function cohortMode(btn, mode) {
 /* ── Forensics ── */
 function paneForensics(R) {
   const LED = R.LED;
-  const intro = `<p class="pg-desc" style="margin-bottom:10px">Tests an auditor would run on the revenue data. None of them is proof of anything; each tells you where to look, and each states its own limits.</p>`;
+  const intro = `<p class="pg-desc" style="margin-bottom:10px">Tests an auditor would run on the revenue data. None of them proves anything on its own: each shows you where to look, and says what it cannot tell you.</p>`;
   if (!LED) return intro + `<div class="empty-card"><h3>Forensics need the customer ledger</h3><p>The tests look at customer-level billing: spikes before a raise, one-off charges booked as recurring, duplicate logos, quarter-end pull-forward and the first-digit distribution. Load a ledger on the source material step.</p>
     <button class="btn btn-primary btn-sm" data-click="showPage" data-a="intake">Add a ledger</button></div>`;
   const bf = (R.forensics.find(f => f.id === 'benford') || {}).bf;
-  return intro + `<div class="fx-list">${R.forensics.map(f => `
-    <div class="fx ${f.status}"><div class="fx-h"><span class="fx-i" aria-hidden="true">${STATUS_ICON[f.status]}</span><strong>${esc(f.title)}</strong><span class="fx-st">${esc(STATUS_LABEL[f.status])}</span></div>
-      <div class="fx-stat m">${esc(f.stat)}</div>
+  const FW = { fail:'Strong flags', warn:'Flags', info:'Notes', pass:'Passed', na:'Not applicable' };
+  const first = R.forensics.findIndex(f => f.status === 'fail' || f.status === 'warn');
+  return intro + `<div class="fview">${fbar('Show tests', Object.keys(FW).map(k => [k, FW[k], R.forensics.filter(f => f.status === k).length]))}<div class="fx-list">${R.forensics.map((f, i) => fcard('fx ' + f.status, f.status,
+      `<span class="fx-h"><span class="fx-i" aria-hidden="true">${STATUS_ICON[f.status]}</span><strong>${esc(f.title)}</strong><span class="fx-st">${esc(STATUS_LABEL[f.status])}</span></span><span class="fx-stat m">${esc(f.stat)}</span>`, `
       <p>${esc(f.detail)}</p>
       <details><summary>Method and limits</summary><p><b>Method.</b> ${esc(f.method)}</p><p><b>Limits.</b> ${esc(f.caveat)}</p></details>
       ${f.ask ? `<div class="ask">${esc(f.ask)}</div>` : ''}
       ${f.id === 'benford' && bf && bf.prop ? `<div style="margin-top:8px">${f.status === 'na' ? '<p class="field-hint" style="margin-bottom:4px">Shown for reference only, the test does not apply to this data.</p>' : ''}${chartBars(bf.prop.map((p, i) => ({ l:String(i + 1), v:p * 100, dot:BENFORD[i] * 100,
         tip:`Digit ${i + 1}: observed ${fmtPct(p * 100)} · Benford ${fmtPct(BENFORD[i] * 100)}` })), { h:180, fmt:v => v + '%', label:'Leading digit distribution' })}
-        ${legend([{ c:'var(--c-new)', l:'Observed share' }, { c:'var(--t0)', l:'Benford expectation (dot)' }])}</div>` : ''}
-    </div>`).join('')}</div>`;
+        ${legend([{ c:'var(--c-new)', l:'Observed share' }, { c:'var(--t0)', l:'Benford expectation (dot)' }])}</div>` : ''}`, i === first, 'x-' + f.id)).join('')}</div></div>`;
 }
 
 /* ── Runway & odds ── */
@@ -554,7 +641,7 @@ function paneScoring(R) {
       <td class="n" style="color:${sColor(d.score)}">${d.score == null ? 'n/a' : d.score}</td>
       <td style="width:110px"><div class="minibar"><i style="width:${d.score || 0}%;background:${sColor(d.score)}"></i></div></td></tr>`).join('');
   return `
-    <p class="pg-desc" style="margin-bottom:10px">Weights are set by stage, not by how many fields happened to be filled. Coverage and evidence strength are shown separately from the score so a thin or unverified dimension cannot masquerade as a confident one.${sc.gates.length ? ' A gate is open: the headline score is still shown, to be read with the gate in mind.' : ''}</p>
+    <p class="pg-desc" style="margin-bottom:10px">Weights are set by stage, not by how many fields happened to be filled. Coverage and evidence strength are shown apart from the score, so a thin or unproven dimension cannot pass for a confident one.${sc.gates.length ? ' A gate is open: the score is still shown, to be read with the gate in mind.' : ''}</p>
     <div class="tbl-wrap"><table class="dimtbl">
       <thead><tr><th>Dimension</th><th style="text-align:right">Weight</th><th style="text-align:right">Weight covered</th><th style="text-align:right">Score</th><th></th></tr></thead>
       <tbody>${dimRows}</tbody></table></div>
@@ -586,9 +673,10 @@ function driversHTML(sc) {
 
 /* ── Questions ── */
 function paneQuestions(R) {
-  return `<p class="pg-desc" style="margin-bottom:10px">Ordered by what would most change the decision: gates, contradictions, risk patterns and forensic signals, then evidence gaps.</p>
+  return `<p class="pg-desc" style="margin-bottom:10px">Ordered by what would change the decision most: open gates first, then contradictions, risk patterns and ledger signals, then missing evidence.</p>
     <div style="display:flex;gap:6px;margin-bottom:9px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-click="founderEmail">Draft the founder email</button><button class="btn btn-ghost btn-sm" data-click="copyQuestions">Copy as a list</button></div>
-    <div class="qlist">${R.questions.map((q, i) => `<div class="qitem"><div class="qnum">${i + 1}</div><div class="qtext">${esc(q.text)}<span class="qtag">${esc(q.tag)}</span>${fixForQuestion(q, R)}${q.lever ? `<div class="qlever"><b>If unresolved:</b> ${esc(q.lever)}</div>` : ''}</div></div>`).join('')}</div>`;
+    <div class="fview">${fbar('Show questions', [...new Set(R.questions.map(qGroup))].map(g => [g, g, R.questions.filter(q => qGroup(q) === g).length]))}
+    <div class="qlist">${R.questions.map((q, i) => qItem(q, i, R, qGroup(q))).join('')}</div></div>`;
 }
 
 /* ── All metrics ── */
