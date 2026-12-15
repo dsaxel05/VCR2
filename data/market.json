@@ -1,6 +1,6 @@
 {
- "updated": "2026-11-30",
- "version": "2026-11-30",
+ "updated": "2026-12-15",
+ "version": "2026-12-15",
  "items": {
   "exit_multiple": {
    "us": {
@@ -95,8 +95,8 @@
   },
   "fx_usd": {
    "eu": {
-    "value": 1.0894,
-    "date": "2026-11-30",
+    "value": 1.0754,
+    "date": "2026-12-14",
     "src": "European Central Bank reference rate",
     "kind": "official",
     "url": "https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A"
@@ -104,15 +104,15 @@
   },
   "risk_free_10y": {
    "eu": {
-    "value": 3.3051,
-    "date": "2026-11-27",
+    "value": 3.1661,
+    "date": "2026-12-11",
     "src": "ECB euro area yield curve (AAA), 10-year spot",
     "kind": "official",
     "url": "https://data.ecb.europa.eu/data/datasets/YC/YC.B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y"
    },
    "us": {
-    "value": 4.94,
-    "date": "2026-11-27",
+    "value": 4.86,
+    "date": "2026-12-14",
     "src": "US Treasury daily par yield curve, 10-year",
     "kind": "official",
     "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
