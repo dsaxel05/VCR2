@@ -294,7 +294,7 @@ function paneStQuestions() {
 }
 function paneStPatterns() {
   const L = ST.draft.patterns, add = `<button class="btn btn-primary btn-sm" data-click="editItem" data-a="patterns" data-b="#-1">Add a pattern</button>`;
-  return `<p class="pg-desc">Patterns are the risk and strength cards on the overview. A pattern fires when its condition is true. Combine several metrics with <code>and</code> / <code>or</code>.</p>
+  return `<p class="pg-desc">Patterns are the risk and strength cards in the Risks section of the report. A pattern fires when its condition is true. Combine several metrics with <code>and</code> / <code>or</code>.</p>
     ${L.length ? `<div style="margin-bottom:8px">${add}</div><div class="tbl-wrap"><table class="ledger"><thead><tr><th>Pattern</th><th>Fires when</th><th>Type</th><th></th></tr></thead><tbody>
       ${L.map((p, i) => `<tr><td>${esc(p.title)}</td><td class="m">${esc(p.when)}</td><td>${esc(p.sev === 'red' ? 'risk' : p.sev === 'green' ? 'strength' : 'watch')}</td>${rowActions('patterns', i)}</tr>`).join('')}</tbody></table></div>` : stEmpty('custom patterns', add)}`;
 }

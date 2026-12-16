@@ -18,7 +18,7 @@ results = []
 def check(name, ok, info=''):
     results.append((ok, name, info)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else f'  -> {str(info)[:500]}'))
 
-FIGS = "() => Array.from(document.querySelectorAll('#rp-overview .kpi-v')).map(k => [k.textContent, (k.querySelector('.cu-run') || {}).dataset ? (k.querySelector('.cu-run') || { dataset:{} }).dataset.cu || null : null])"
+FIGS = "() => Array.from(document.querySelectorAll('#rp-revenue .kpi-v')).map(k => [k.textContent, (k.querySelector('.cu-run') || {}).dataset ? (k.querySelector('.cu-run') || { dataset:{} }).dataset.cu || null : null])"
 
 def static_checks():
     css = {f: (ROOT / 'src' / f).read_text(encoding='utf-8') for f in ['style.css', 'style-v4.css', 'style-studio.css', 'style-identity.css']}
@@ -54,9 +54,9 @@ async def main():
         check('the marked headline word carries its shimmer copy', word[0] == word[1] == 'reconcile' and 'reconcile' in word[2], word)
 
         await pg.evaluate("() => { loadDemo('northwind'); runAnalysis(); }")
-        await pg.wait_for_function("() => document.querySelector('#rp-overview .kpi-v')", timeout=20000)
-        # the score card now shows for every company (v5.6), so the tiles can sit below the fold: figures count when seen
-        await pg.evaluate("() => document.querySelector('#rp-overview .kpi-grid').scrollIntoView({ block:'center' })")
+        await pg.wait_for_function("() => document.querySelector('#rp-revenue .kpi-v')", timeout=20000)
+        # v6.4: the overview has no tiles (one line per question); the figure tiles open each section, here Revenue: figures count when seen
+        await pg.evaluate("() => { goTab('revenue'); document.querySelector('#rp-revenue .kpi-grid').scrollIntoView({ block:'center' }); }")
         final = None; seen_overlay = False; text_stable = True; frames = []
         for i in range(14):
             f = await pg.evaluate(FIGS)
@@ -70,16 +70,16 @@ async def main():
         except Exception: pass
         end = await pg.evaluate("() => [document.querySelectorAll('.cu-run').length, document.querySelectorAll('[data-cu]').length]")
         check('after about 1.5 s every count has ended and its overlay is gone', end == [0, 0], end)
-        same = await pg.evaluate("() => Array.from(document.querySelectorAll('#rp-overview .kpi-v')).map(k => k.textContent)")
+        same = await pg.evaluate("() => Array.from(document.querySelectorAll('#rp-revenue .kpi-v')).map(k => k.textContent)")
         check('the final values are exactly the computed ones', same == final and same[0] == '$3.94M', same)   # the sample's ledger contradicts the form, so the first tile is the ledger's ARR (v5.3)
         await pg.evaluate("() => renderResult(S.result)"); await pg.wait_for_timeout(250)
-        again = await pg.evaluate("() => document.querySelectorAll('#rp-overview .cu-run').length")
+        again = await pg.evaluate("() => document.querySelectorAll('#rp-revenue .cu-run').length")
         check('a re-render of the same page view does not count again', again == 0, again)
         await pg.evaluate("() => { showPage('intro'); showPage('result'); }")
         casc = await pg.evaluate("() => document.querySelectorAll('#page-result .fu').length")
-        try: await pg.wait_for_function("() => document.querySelectorAll('#rp-overview .cu-run').length >= 4", timeout=10000)
+        try: await pg.wait_for_function("() => document.querySelectorAll('#rp-revenue .cu-run').length >= 4", timeout=10000)
         except Exception: pass
-        reopen = await pg.evaluate("() => document.querySelectorAll('#rp-overview .cu-run').length")
+        reopen = await pg.evaluate("() => document.querySelectorAll('#rp-revenue .cu-run').length")
         check('opening the page again is a new page view: the figures count again', reopen >= 4, reopen)
         check('the page fades up in a cascade when it opens', casc >= 3, casc)
         # wait for the class to go (a slow runner can take longer than the 0.6 s fade plus its 70 ms steps), up to 10 s
@@ -105,7 +105,7 @@ async def main():
         pg = await ctx.new_page(); await fontroute.install(pg)
         await pg.goto(BASE); await pg.wait_for_timeout(200)
         await pg.evaluate("() => { loadDemo('northwind'); runAnalysis(); }")
-        await pg.wait_for_function("() => document.querySelector('#rp-overview .kpi-v')", timeout=20000)
+        await pg.wait_for_function("() => document.querySelector('#rp-revenue .kpi-v')", timeout=20000)
         n = []
         for i in range(5):
             n.append(await pg.evaluate("() => document.querySelectorAll('.cu-run, .fu').length")); await pg.wait_for_timeout(120)

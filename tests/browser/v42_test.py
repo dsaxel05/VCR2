@@ -30,8 +30,9 @@ async def main():
         # full run through the UI pipeline
         await pg.evaluate("() => goVerify()"); await pg.wait_for_timeout(200)
         await pg.evaluate("() => runAnalysis()"); await pg.wait_for_function("() => document.getElementById('page-result').classList.contains('active')", timeout=15000)
-        ov = await pg.inner_text('#rp-overview')
-        check('risk map on the overview', 'RISK MAP' in ov.upper() and 'Financial & reporting' in ov and 'Deal & structure' in ov, ov[:200])
+        await pg.evaluate("() => goTab('risks')")
+        ov = await pg.inner_text('#rp-risks')
+        check('risks by type in the Risks section', 'Financial & reporting' in ov and 'Deal & structure' in ov, ov[:200])
         await pg.evaluate("() => goTab('deal')")
         dl = await pg.inner_text('#rp-deal')
         check('returns block', 'VC METHOD' in dl.upper() and 'Probability-weighted' in dl and 'First Chicago' in dl)

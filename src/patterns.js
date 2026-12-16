@@ -369,10 +369,10 @@ const PATTERN_RISK = {
 const GATE_RISK = { ip_assignments:'legal', contractor_ip:'legal', chain_title:'legal', captable_documented:'legal', taxes_current:'legal', reconcile:'financial' };
 function riskMap(R) {
   const m = Object.create(null); RISK_TYPES.forEach(([k]) => m[k] = []);
-  R.sc.gates.forEach(g => m[(g.risk && m[g.risk]) ? g.risk : (Object.prototype.hasOwnProperty.call(GATE_RISK, g.id) ? GATE_RISK[g.id] : 'legal')].push({ sev:'red', title:g.title, src:'gate' }));
-  R.patterns.filter(p => p.sev !== 'green').forEach(p => m[(p.risk && m[p.risk]) ? p.risk : (Object.prototype.hasOwnProperty.call(PATTERN_RISK, p.id) ? PATTERN_RISK[p.id] : 'execution')].push({ sev:p.sev, title:p.title, src:'pattern' }));
-  R.checks.filter(c => c.sev === 'major').forEach(c => m.financial.push({ sev:'red', title:c.title, src:'check' }));
-  R.forensics.filter(f => f.status === 'fail' || f.status === 'warn').forEach(f => m.financial.push({ sev:f.status === 'fail' ? 'red' : 'amber', title:f.title, src:'forensic' }));
+  R.sc.gates.forEach(g => m[(g.risk && m[g.risk]) ? g.risk : (Object.prototype.hasOwnProperty.call(GATE_RISK, g.id) ? GATE_RISK[g.id] : 'legal')].push({ sev:'red', title:g.title, src:'gate', id:g.id }));
+  R.patterns.filter(p => p.sev !== 'green').forEach(p => m[(p.risk && m[p.risk]) ? p.risk : (Object.prototype.hasOwnProperty.call(PATTERN_RISK, p.id) ? PATTERN_RISK[p.id] : 'execution')].push({ sev:p.sev, title:p.title, src:'pattern', id:p.id }));
+  R.checks.filter(c => c.sev === 'major').forEach(c => m.financial.push({ sev:'red', title:c.title, src:'check', id:c.id }));
+  R.forensics.filter(f => f.status === 'fail' || f.status === 'warn').forEach(f => m.financial.push({ sev:f.status === 'fail' ? 'red' : 'amber', title:f.title, src:'forensic', id:f.id }));
   if (gb('regulated_market') === true) m.legal.push({ sev:'amber', title:'Operates under a licensing or regulatory regime', src:'input' });
   if (gb('litigation') === true) m.legal.push({ sev:'red', title:'Material pending litigation', src:'input' });
   if (gb('oss_reviewed') === false) m.legal.push({ sev:'amber', title:'Open-source licences not reviewed', src:'input' });

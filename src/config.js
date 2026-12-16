@@ -27,9 +27,11 @@ let CFG = EMPTY_CONFIG();             /* what this browser is using right now */
    A malformed file therefore degrades to "no customisation" instead of breaking the app. */
 /* Ids that would re-parent a map or shadow an Object method are never accepted. */
 /* The report views, in their built-in order. Four are in sight unless the owner chooses others (Studio > Look & feel). */
-const REPORT_VIEWS = [['overview','Overview'],['findings','Findings'],['revenue','Revenue'],['forensics','Forensics'],['runway','Runway & odds'],['deal','Deal & returns'],
-  ['bench','Benchmarks'],['scoring','Scoring'],['questions','Questions'],['metrics','All metrics'],['ledger','Consistency ledger'],['checklist','Diligence checklist']];
-const REPORT_VIEWS_DEFAULT = ['overview','findings','revenue','questions'];
+const REPORT_VIEWS = [['overview','Overview'],['findings','Findings'],['risks','Risks'],['revenue','Revenue'],['runway','Runway & odds'],['deal','Deal & returns'],
+  ['bench','Benchmarks'],['scoring','Scoring'],['questions','Questions'],['checklist','Diligence checklist']];
+const REPORT_VIEWS_DEFAULT = ['overview','findings','risks','revenue','questions'];
+/* Views merged in v6.4.0: a saved choice or a link to the old name opens the section that now holds it. */
+const REPORT_VIEW_MOVED = { forensics:'revenue', metrics:'scoring', ledger:'findings' };
 const RESERVED_ID = /^(?:__proto__|constructor|prototype|toString|toLocaleString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable)$/;
 const ID_RE = /^(?!(?:__proto__|constructor|prototype|toString|toLocaleString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable)$)[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const LABEL_KINDS = ['fields','hints','metrics','sections','dims','patterns','gates','checklist','units','stages','models','evidence','calib','sdescs','checks'];
@@ -82,7 +84,7 @@ function normalizeConfig(c) {
   ['sizeTitle','sizeFigure','sizeQuestion'].forEach(k => { if (['small','large','xlarge'].includes(lk[k])) out.look[k] = lk[k]; });
   /* Which report views are in sight, in order (the rest sit behind "More views"). */
   if (Array.isArray(lk.views)) {
-    const seenV = new Set(), ok = lk.views.map(v => String(v)).filter(v => REPORT_VIEWS.some(x => x[0] === v) && !seenV.has(v) && seenV.add(v)).slice(0, 6);
+    const seenV = new Set(), ok = lk.views.map(v => String(v)).map(v => REPORT_VIEW_MOVED[v] || v).filter(v => REPORT_VIEWS.some(x => x[0] === v) && !seenV.has(v) && seenV.add(v)).slice(0, 6);
     if (ok.length && ok.join() !== REPORT_VIEWS_DEFAULT.join()) out.look.views = ok;
   }
   ['brand','brandDark','highlight'].forEach(k => { const v = str(lk[k], 7).trim(); if (/^#[0-9a-fA-F]{6}$/.test(v)) out.look[k] = v.toUpperCase(); });

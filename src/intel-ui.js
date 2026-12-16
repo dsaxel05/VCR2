@@ -18,7 +18,7 @@ function intelInviteHTML() {
   if (done) return `<div class="intel-invite done"><div><b>Market intel</b> · ${done} section${done === 1 ? '' : 's'} from the live web, ${esc(new Date(rec.at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }))}, with sources.</div>
     <button type="button" class="btn btn-ghost btn-sm" data-click="goTab" data-a="intel">Open Market intel</button></div>`;
   return `<div class="intel-invite"><div class="intel-invite-t">Go further: live market data, with sources</div>
-    <p>Add your own AI key and VCR2 researches the public web for this company: competitors and what they raised, comparable rounds and their multiples, the published market size, listed peers and exits, the founders' track record, customer and hiring signals, red flags and why now. Every line links to its source, and each section says what it means for this price.</p>
+    <p>With your own AI key, VCR2 searches the public web for competitors, comparable rounds, market size and the founders’ track record. Every line links to its source.</p>
     <button type="button" class="btn btn-primary btn-sm" data-click="goTab" data-a="intel">See what it finds</button>
     <span class="field-hint">Optional. Your key stays in your browser; only the public company profile is sent. Never scored.</span></div>`;
 }

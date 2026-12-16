@@ -15,7 +15,7 @@ async def main():
         await pg.evaluate("S = blankState(); S.name='Empty Co'; goVerify()"); await pg.wait_for_timeout(100)
         await pg.evaluate("runAnalysis()"); await pg.wait_for_timeout(1500)
         print('empty:', await pg.evaluate("JSON.stringify({score:S.result.sc.overall, q:S.result.questions.length, pat:S.result.patterns.length, sim:!!S.result.proj.sim, deal:!!S.result.deal})"))
-        for t in ['overview','revenue','forensics','runway','deal','bench','scoring','questions','metrics','ledger']:
+        for t in ['overview','findings','risks','revenue','forensics','runway','deal','bench','scoring','questions','metrics','ledger']:
             await pg.evaluate(f"goTab('{t}')")
         await pg.evaluate("goTab('runway')"); await pg.screenshot(path=_paths.SHOTS + 'e_empty_runway.png')
         # 2 marketplace + fintech + preseed

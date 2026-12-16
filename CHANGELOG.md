@@ -1,5 +1,12 @@
 # Changelog
 
+## v6.4.0: 2026-12-15
+
+- **One purpose per section, each result in one place.** The report goes from 13 views to 11. Consistency ledger joins Findings (discrepancies as cards, the checks that match in a table that opens on request); Forensics joins Revenue (the tests on the billing data under the revenue charts); All metrics joins Scoring (every scored metric and every computed figure, each in a fold). A new Risks section holds the risk and strength cards by type; a discrepancy or a billing-data flag appears there as one line that opens its own section. Documents to request move to Questions. Old links and saved Studio choices open the section that now holds them.
+- **The overview is the verdict on one screen.** One line per question (the figures, revenue, the cash, the price, risks, next step), its figures in bold and a button to the section with the detail. It replaces the bottom line, the eight tiles, the risk map, the pattern cards, "what would need to be true for 70+" (now in Scoring) and the first five questions (in Questions), which repeated the other sections.
+- **Figures first, explanations on request.** Each discrepancy shows the stated and computed figures side by side; Findings opens with a row of counts. Reading notes (cohort table, simulation method, deal conventions, how returns are computed, method, where the bars come from) are folded under "How to read this" style links. Visible text drops by about a third (Northwind: 9,446 to 6,482 words; overview: 892 to 240).
+- Five sections in sight by default: Overview, Findings, Risks, Revenue, Questions.
+
 ## v6.3.0: 2026-12-04
 
 - **One clear panel under the score.** "Before you go further" replaces the separate gate box and list: step 1, "Resolve before terms", holds the gates with their correction buttons; step 2, "Then look into these", holds the 3 items to read next, each a button that opens it where it is explained. Without gates the panel is "Where to look first".

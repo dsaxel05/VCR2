@@ -51,7 +51,7 @@ async def main():
         check('choosing Europe is recorded and saved with the analysis', await pg.evaluate("() => S.market === 'eu' && draftPayload().market === 'eu'"))
         await pg.evaluate("() => { loadDemo('northwind'); S.market = 'eu'; jumpTo(0); }"); await pg.wait_for_timeout(300)
         check('Europe: amounts in the form are in euros', '(€)' in await pg.inner_text('#fc-arr_now .field-lbl'))
-        await pg.evaluate("() => runAnalysis()"); await pg.wait_for_selector('#rp-overview .kpi-v', timeout=30000); await pg.wait_for_timeout(400)
+        await pg.evaluate("() => runAnalysis()"); await pg.wait_for_selector('#rp-overview .glance', timeout=30000); await pg.wait_for_timeout(400)
         head = await pg.inner_text('.res-hero')
         check('Europe: the report header names the market and the data date', 'Europe (€)' in head and 'market data 2026-11-19' in head, head[:300])
         check('Europe: report figures are in euros', '€3.94M' in await pg.inner_text('#rp-overview'))
@@ -79,7 +79,7 @@ async def main():
         # 3. a newer data file on the site: read, and its multiple feeds a blank exit multiple
         ctx, pg, errs, off = await page(b, base, NEWER)
         check('a newer data file published with the site is used', await pg.evaluate("() => MARKET_SRC === 'live' && MARKET_DATA.updated === '2099-01-02'"))
-        await pg.evaluate("() => { loadDemo('northwind'); delete S.vals.exit_multiple_assumption; runAnalysis(); }"); await pg.wait_for_selector('#rp-overview .kpi-v', timeout=30000); await pg.wait_for_timeout(400)
+        await pg.evaluate("() => { loadDemo('northwind'); delete S.vals.exit_multiple_assumption; runAnalysis(); }"); await pg.wait_for_selector('#rp-overview .glance', timeout=30000); await pg.wait_for_timeout(400)
         r = await pg.evaluate("() => ({ mult:S.result.deal.I.exitMult, note:document.querySelector('#rp-deal .md-deal').innerText, head:document.querySelector('.res-hero').innerText })")
         check('left blank, the exit multiple comes from the data file, with its source named', r['mult'] == 6.3 and '6.3x, because the field is blank' in r['note'] and 'test file' in r['note'], r)
         check('the header shows the data file date', 'market data 2099-01-02' in r['head'], r['head'][:200])

@@ -63,13 +63,13 @@ async def main():
           num:!!document.querySelector('.score-card .band-num'), body:document.getElementById('result-content').innerText,
           gateLink:[...document.querySelectorAll('.gate li .fix-link')].map(b => b.dataset.a),
           findings:document.querySelectorAll('#rp-findings .contra .fix-links').length, findingsCards:document.querySelectorAll('#rp-findings .contra').length,
-          ledger:document.querySelectorAll('#rp-ledger tr .fix-links').length, questions:document.querySelectorAll('#rp-questions .fix-links').length })""")
+          ledger:document.querySelectorAll('#rp-findings .contra .fix-links').length, questions:document.querySelectorAll('#rp-questions .fix-links').length })""")
         check('the score is shown although gates are open', r['score'] is not None and r['gates'] >= 1 and r['num'] and str(r['score']) in r['card'], r)
         check('a warning under the score says how many gates are open', 'gate' in r['card'] and 'resolve before terms' in r['card'], r['card'])
         check('nothing says the score is withheld', 'Score withheld' not in r['body'] and 'withheld until' not in r['body'] and 'will not produce one' not in r['body'])
         check('the IP gate links to its field', 'ip_assignments' in r['gateLink'], r['gateLink'])
         check('Findings: every contradiction from entered figures has its buttons', r['findings'] >= 15 and r['findings'] <= r['findingsCards'], r)
-        check('Consistency ledger and Questions carry the buttons too', r['ledger'] >= 15 and r['questions'] >= 10, r)
+        check('Findings (which now holds the consistency ledger) and Questions carry the buttons too', r['ledger'] >= 15 and r['questions'] >= 10, r)
         await pg.click('#rt-findings'); await pg.wait_for_timeout(200)
         before = await pg.evaluate("() => ({ tam:S.result.checks.find(c => c.id === 'tam_check').sev, y:scrollY })")
         await pg.click('#f-tam_check > summary'); await pg.wait_for_timeout(100)

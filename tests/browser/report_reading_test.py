@@ -92,11 +92,11 @@ async def main():
         check('3 to 5 things to look at in all (gates included), each pointing at a card that exists', 3 <= r['gates'] + r['items'] <= 5 and r['items'] >= 3 - r['gates'] and r['targets'], r)
         check('nothing removed: every finding, pattern, forensic test, question and document request is in the report', r['checks'] and r['patterns'] and r['forensics'] and r['questions'] and r['requests'], r)
         # an item opens the right view and its card
-        fx = await pg.evaluate("() => (document.querySelector('#result-content .attn-b[data-a=forensics]') || {}).dataset")
+        fx = await pg.evaluate("() => (document.querySelector('#result-content .attn-b[data-a=revenue]') || {}).dataset")
         if fx:
             await pg.click(f"#result-content .attn-b[data-b='{fx['b']}']"); await pg.wait_for_timeout(300)
             a = await pg.evaluate(ACTIVE); tab = await pg.evaluate("() => document.querySelector('.rtab.active').id")
-            check('"Open in Forensics" opens the Forensics view with the card open and focused', tab == 'rt-forensics' and a['id'] == fx['b'] and a['open'], [tab, a])
+            check('"Open in Revenue" opens the Revenue view at the billing-data test, open and focused', tab == 'rt-revenue' and a['id'] == fx['b'] and a['open'], [tab, a])
         else: check('Northwind has a forensic flag to point at', False)
         # the strip of views stays in reach
         await pg.evaluate("() => { goTab('overview'); scrollTo(0, 2500); }"); await pg.wait_for_timeout(200)
@@ -107,14 +107,17 @@ async def main():
         top = await pg.evaluate("() => $id('rp-questions').getBoundingClientRect().top")
         check('changing view from far down shows the start of the new view', 0 <= top <= 200, top)
         # jump links
-        await pg.evaluate("() => { goTab('overview'); scrollTo(0, 0); }"); await pg.wait_for_timeout(100)
-        ix = await pg.evaluate("() => [...document.querySelectorAll('#rp-overview .pidx-b')].map(x => x.textContent)")
-        check('the overview has jump links to its sections', len(ix) >= 3 and 'First five questions for the founders' in ix, ix)
-        await pg.click("#rp-overview .pidx-b >> text='First five questions for the founders'"); await pg.wait_for_timeout(300)
+        await pg.evaluate("() => { goTab('risks'); scrollTo(0, 0); }"); await pg.wait_for_timeout(100)
+        ix = await pg.evaluate("() => [...document.querySelectorAll('#rp-risks .pidx-b')].map(x => x.textContent)")
+        check('the Risks section has jump links to its risk types', len(ix) >= 3 and 'Execution & team' in ix, ix)
+        await pg.click("#rp-risks .pidx-b >> text='Execution & team'"); await pg.wait_for_timeout(300)
         j = await pg.evaluate("() => { const a = document.activeElement, r = a.getBoundingClientRect(); return { cls:a.className, text:a.textContent.slice(0, 40), top:r.top, h:innerHeight }; }")
-        check('a jump link scrolls to its section and moves the focus there', 'block-title' in j['cls'] and 'First five' in j['text'] and 0 <= j['top'] < j['h'] / 2, j)
-        fold = await pg.evaluate("() => { const b = [...document.querySelectorAll('#rp-overview .pidx-b')].find(x => /70\\+/.test(x.textContent)); if (!b) return 'none'; b.click(); return document.querySelector('#rp-overview details.fold').open; }")
-        check('the jump link to a folded section opens it', fold is True or fold == 'none', fold)
+        check('a jump link scrolls to its section and moves the focus there', 'block-title' in j['cls'] and 'Execution & team' in j['text'] and 0 <= j['top'] < j['h'] / 2, j)
+        await pg.evaluate("() => { goTab('scoring'); scrollTo(0, 0); }"); await pg.wait_for_timeout(100)
+        fold = await pg.evaluate("() => { const b = [...document.querySelectorAll('#rp-scoring .pidx-b')].find(x => /70\\+/.test(x.textContent)); if (!b) return 'none'; b.click(); return [...document.querySelectorAll('#rp-scoring details.fold')].find(d => /70\\+/.test(d.querySelector('summary').textContent)).open; }")
+        check('the jump link to a folded section opens it (Scoring: what would need to be true for 70+)', fold is True, fold)
+        ov = await pg.evaluate("() => { goTab('overview'); return [...document.querySelectorAll('#rp-overview .gl-go')].map(b => b.dataset.a); }")
+        check('the overview is one line per question, each opening its section', ov == ['findings', 'revenue', 'runway', 'deal', 'risks'], ov)
         nav = await pg.evaluate("() => [...document.querySelectorAll('#result-content nav')].map(n => n.getAttribute('aria-label'))")
         check('each list of jump links is a named navigation, every name different', all(nav) and len(set(nav)) == len(nav), nav)
         # filters on Questions and Forensics
@@ -123,7 +126,7 @@ async def main():
         q = await pg.evaluate("() => ({ shown:[...document.querySelectorAll('#rp-questions .qitem')].filter(x => x.offsetParent).map(x => x.querySelector('.qtag').textContent), n:S.result.questions.filter(q => /^Contradiction:/.test(q.tag)).length })")
         check('Questions: the Contradiction filter shows exactly the contradiction questions, in their order', q['n'] >= 5 and len(q['shown']) == q['n'] and all(s.startswith('Contradiction:') for s in q['shown']), q)
         await pg.evaluate("() => goTab('forensics')"); await pg.wait_for_timeout(100)
-        fc = await pg.evaluate("() => ({ sum:[...document.querySelectorAll('#rp-forensics .fchip:not([data-a=all]) b')].reduce((t, b) => t + +b.textContent, 0), n:S.result.forensics.length })")
+        fc = await pg.evaluate("() => ({ sum:[...document.querySelectorAll('#rp-revenue .fchip:not([data-a=all]) b')].reduce((t, b) => t + +b.textContent, 0), n:S.result.forensics.length })")
         check('Forensics: the filter counts add up to every test', fc['sum'] == fc['n'] and fc['n'] >= 5, fc)
         # the memo still prints everything, expanded
         memo = await pg.evaluate("() => { const t = memoHTML(S.result); return S.result.checks.filter(c => c.sev !== 'ok').every(c => t.includes(esc(c.title))) && S.result.patterns.every(p => t.includes(esc(p.why))); }")

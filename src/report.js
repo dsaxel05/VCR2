@@ -9,21 +9,19 @@ const sWord = v => v == null ? null : v >= sx('displayStrong') ? ['strong', 'Str
 const STATUS_ICON = { pass:'✓', info:'i', warn:'!', fail:'✕', na:'n/a' };
 const STATUS_LABEL = { pass:'pass', info:'note', warn:'flag', fail:'strong flag', na:'not applicable' };
 /* The report's sections in three groups, and one line on what each holds (shown at the top of the section). */
-const REPORT_GROUPS = [['The summary', ['overview', 'findings', 'questions']], ['The analysis', ['revenue', 'forensics', 'runway', 'deal', 'bench', 'intel']],
-  ['Reference', ['scoring', 'metrics', 'ledger', 'checklist', 'memo']]];
+const REPORT_GROUPS = [['The summary', ['overview', 'findings', 'risks', 'questions']], ['The analysis', ['revenue', 'runway', 'deal', 'bench', 'intel']],
+  ['Reference', ['scoring', 'checklist', 'memo']]];
 const REPORT_ABOUT = {
-  overview:'The short version: the verdict in four lines, the key figures, where the risks sit and what to ask first.',
-  findings:'Where the figures the company states disagree with what its own numbers add up to, the serious ones first.',
-  revenue:'What the customer-by-customer billing shows: growth, retention by cohort, and how much rests on a few customers.',
-  forensics:'The tests an auditor would run on the billing data. None proves anything alone: each shows where to look and says what it cannot tell you.',
-  runway:'How long the cash lasts, and the odds of reaching the next funding milestone, from thousands of simulated paths.',
-  deal:'What this round costs, who owns what afterwards, what each exit pays you, and how the terms compare with market standard.',
+  overview:'The verdict on one screen. Each line opens the section that holds the detail.',
+  findings:'Do the figures add up? What the company states, against what its own numbers give.',
+  risks:'What could go wrong, by type, and what speaks in the company’s favour.',
+  revenue:'How solid the revenue is, from the customer billing data, and the tests an auditor would run on it.',
+  runway:'How long the cash lasts, and the odds of reaching the next round’s milestone.',
+  deal:'What the round costs, who owns what afterwards, and what each exit pays you.',
   intel:'Public information on the company, its competitors and comparable deals, each line with its source.',
-  bench:'How this company compares with published benchmarks and with the deals in your own library.',
-  scoring:'How the score was built, what pushed it up or down, and which inputs would move it most.',
-  questions:'Every question for the founders, the ones that would change the decision most first.',
-  metrics:'Every figure VCR2 computed, the bar it was scored against and the formula behind it.',
-  ledger:'Every consistency check in one table: what was stated, what VCR2 computed, and the result.',
+  bench:'How the company compares with published figures and with your own past deals.',
+  scoring:'How the score is built, metric by metric, and what would change it.',
+  questions:'What to ask the founders and which documents to request, most important first.',
   checklist:'The documents and confirmations a full diligence needs, and which are still missing.',
   memo:'A written draft built from the figures in this report.',
 };
@@ -35,22 +33,22 @@ function renderResult(R) {
   const date = new Date(R.at).toLocaleDateString('en-GB', { year:'numeric', month:'long', day:'numeric' });
   const reds = patterns.filter(p => p.sev === 'red').length;
   const fxFlags = R.forensics.filter(f => f.status === 'warn' || f.status === 'fail').length;
+  const riskN = riskGroups(R).reduce((t, g) => t + g.red + g.amber, 0);
   const tabs = [
     ['overview', 'Overview'],
     ['findings', `Findings${R.checks.filter(c => c.sev !== 'ok').length ? ' (' + R.checks.filter(c => c.sev !== 'ok').length + ')' : ''}`],
-    ['revenue', 'Revenue'],
-    ['forensics', `Forensics${fxFlags ? ' (' + fxFlags + ')' : ''}`],
+    ['risks', `Risks${riskN ? ' (' + riskN + ')' : ''}`],
+    ['revenue', `Revenue${fxFlags ? ' (' + fxFlags + ' flag' + (fxFlags === 1 ? '' : 's') + ')' : ''}`],
     ['runway', 'Runway & odds'],
     ['deal', 'Deal & returns'],
     ['intel', 'Market intel (live)'],
     ['bench', 'Benchmarks'],
     ['scoring', 'Scoring'],
     ['questions', `Questions (${questions.length})`],
-    ['metrics', 'All metrics'],
-    ['ledger', 'Consistency ledger'],
     ['checklist', `Diligence checklist${(() => { const c = checklistSummary(); return c.issues.length ? ' (' + c.issues.length + ' issue' + (c.issues.length === 1 ? '' : 's') + ')' : ''; })()}`],
   ];
   if (memo) tabs.push(['memo', 'Memo draft']);
+  if (REPORT_VIEW_MOVED[_rtab]) _rtab = REPORT_VIEW_MOVED[_rtab];
   if (!tabs.some(t => t[0] === _rtab)) _rtab = 'overview';
 
   setHTML($id('result-content'), `${evidFileNote()}${typeof acctLedgerNote === 'function' ? acctLedgerNote() : ''}
@@ -79,19 +77,17 @@ function renderResult(R) {
 
     <div class="rpane${_rtab === 'overview' ? ' active' : ''}" id="rp-overview" role="tabpanel" aria-labelledby="rt-overview">${paneHead(tabs, 'overview')}${paneOverview(R)}</div>
     <div class="rpane${_rtab === 'findings' ? ' active' : ''}" id="rp-findings">${paneHead(tabs, 'findings')}${paneFindings(R)}</div>
-    <div class="rpane${_rtab === 'revenue' ? ' active' : ''}" id="rp-revenue">${paneHead(tabs, 'revenue')}${paneRevenue(R)}</div>
-    <div class="rpane${_rtab === 'forensics' ? ' active' : ''}" id="rp-forensics">${paneHead(tabs, 'forensics')}${paneForensics(R)}</div>
+    <div class="rpane${_rtab === 'risks' ? ' active' : ''}" id="rp-risks">${paneHead(tabs, 'risks')}${paneRisks(R)}</div>
+    <div class="rpane${_rtab === 'revenue' ? ' active' : ''}" id="rp-revenue">${paneHead(tabs, 'revenue')}${paneRevenue(R)}${paneForensics(R)}</div>
     <div class="rpane${_rtab === 'runway' ? ' active' : ''}" id="rp-runway">${paneHead(tabs, 'runway')}${paneRunway(R)}</div>
     <div class="rpane${_rtab === 'deal' ? ' active' : ''}" id="rp-deal">${paneHead(tabs, 'deal')}${paneDeal(R)}</div>
     <div class="rpane${_rtab === 'intel' ? ' active' : ''}" id="rp-intel" role="tabpanel" aria-labelledby="rt-intel">${paneHead(tabs, 'intel')}${paneIntel(R)}</div>
-    <div class="rpane${_rtab === 'bench' ? ' active' : ''}" id="rp-bench">${paneHead(tabs, 'bench')}${marketDataHTML()}${marketRulesHTML()}${paneBench(R)}</div>
+    <div class="rpane${_rtab === 'bench' ? ' active' : ''}" id="rp-bench">${paneHead(tabs, 'bench')}${paneBench(R)}${marketDataHTML()}${marketRulesHTML()}</div>
     <div class="rpane${_rtab === 'scoring' ? ' active' : ''}" id="rp-scoring">${paneHead(tabs, 'scoring')}${paneScoring(R)}</div>
     <div class="rpane${_rtab === 'questions' ? ' active' : ''}" id="rp-questions">${paneHead(tabs, 'questions')}${paneQuestions(R)}</div>
-    <div class="rpane${_rtab === 'metrics' ? ' active' : ''}" id="rp-metrics">${paneHead(tabs, 'metrics')}${paneMetrics(R)}</div>
-    <div class="rpane${_rtab === 'ledger' ? ' active' : ''}" id="rp-ledger">${paneHead(tabs, 'ledger')}${paneLedger(R)}</div>
     <div class="rpane${_rtab === 'checklist' ? ' active' : ''}" id="rp-checklist">${paneHead(tabs, 'checklist')}${paneChecklist()}</div>
     ${memo ? `<div class="rpane${_rtab === 'memo' ? ' active' : ''}" id="rp-memo">${paneHead(tabs, 'memo')}
-      <div class="warnstrip"><span>ℹ</span><div>Drafted by a language model from the computed figures above. It did not produce and cannot change the score. Check every sentence against the metrics tab before it goes near an IC.</div></div>
+      <div class="warnstrip"><span>ℹ</span><div>Drafted by a language model from the computed figures above. It did not produce and cannot change the score. Check every sentence against the Scoring section before it goes near an IC.</div></div>
       <div class="analysis-blk">${esc(memo).split(/\n\n+/).map(p => `<p style="margin-bottom:10px">${p.replace(/\n/g, '<br>')}</p>`).join('')}</div>
     </div>` : ''}
 
@@ -145,6 +141,7 @@ function rtabKey(e) {
   e.preventDefault(); tabs[j].focus(); tabs[j].click();
 }
 function goTab(id) {
+  id = REPORT_VIEW_MOVED[id] || id;
   const b = Array.from(document.querySelectorAll('.rtab')).find(x => x.dataset.a === id);
   if (!b) return;
   const more = b.closest('details'); if (more) more.open = true;
@@ -227,9 +224,9 @@ function attnPick(pools, n) {
 function attnItems(R) {
   const { checks, patterns, forensics, sc } = R;
   const C = (sev, k, cls) => checks.filter(c => c.sev === sev).map(c => ({ k, cls, t:c.title, d:c.delta, tab:'findings', id:'f-' + c.id, go:'Open in Findings' }));
-  const P = (sev, k, cls) => patterns.filter(p => p.sev === sev).map(p => ({ k, cls, t:p.title, d:p.evidence[0], tab:'overview', id:'p-' + p.id, go:'Open the pattern' }));
+  const P = (sev, k, cls) => patterns.filter(p => p.sev === sev).map(p => ({ k, cls, t:p.title, d:p.evidence[0], tab:'risks', id:'p-' + p.id, go:'Open in Risks' }));
   const items = attnPick([C('major', 'Contradiction', 'red'), P('red', 'Risk', 'red'),
-    forensics.filter(f => f.status === 'fail' || f.status === 'warn').map(f => ({ k:'Forensic flag', cls:f.status === 'fail' ? 'red' : 'amber', t:f.title, d:f.stat, tab:'forensics', id:'x-' + f.id, go:'Open in Forensics' })),
+    forensics.filter(f => f.status === 'fail' || f.status === 'warn').map(f => ({ k:'Forensic flag', cls:f.status === 'fail' ? 'red' : 'amber', t:f.title, d:f.stat, tab:'revenue', id:'x-' + f.id, go:'Open in Revenue' })),
     C('minor', 'Inconsistency', 'amber'), P('amber', 'Watch', 'amber')], Math.max(3, 5 - sc.gates.length));
   return items;
 }
@@ -245,6 +242,8 @@ function nextStepsHTML(R) {
       <ul class="ns-gates">${g.map(x => `<li><span class="attn-x"><b>${esc(x.title)}.</b> <span class="sev">${esc(x.why)}</span>${fixLinksHTML([x.id])}</span></li>`).join('')}</ul></div>
     ${attnList(items, 'h3', 'Then look into these', 2)}</section>`;
 }
+/* How a figure is computed or read: closed by default, so the figures stay in sight. */
+const howTo = (html, label) => `<details class="howto"><summary>${esc(label || 'How to read this')}</summary><div class="howto-b">${html}</div></details>`;
 /* The top of each section: its name and one line on what it holds. */
 function paneHead(tabs, id) {
   const t = tabs.find(x => x[0] === id), name = t ? t[1].replace(/\s*\([^)]*\)$/, '') : id;
@@ -277,43 +276,75 @@ function qItem(q, i, R, g) {
 }
 const qGroup = q => String(q.tag || '').split(':')[0].trim() || 'Other';
 
-/* ── Overview ── */
+/* ── Overview: the verdict on one screen. One line per question an investor asks, with its figures and a link to the section
+   that holds the detail. Nothing here is explained twice: the explanation lives in that section. ── */
+function glanceRows(R) {
+  const { D, proj, deal:X, LED, checks, patterns } = R, sim = proj && proj.sim, Rt = X && X.returns, rows = [];
+  const major = checks.filter(c => c.sev === 'major').length, minor = checks.filter(c => c.sev === 'minor').length;
+  const arrL = LED ? LED.arrNow : null, arrF = gv('arr_now'), arrD = gv('stated_arr'), ref = arrL != null ? arrL : arrF;
+  const off = v => v != null && ref ? Math.abs(v - ref) / ref > 0.02 : false;
+  const arrs = [arrL != null ? `${money(arrL)} ledger` : null, arrF != null && (arrL == null || off(arrF)) ? `${money(arrF)} financials` : null, off(arrD) ? `${money(arrD)} deck` : null].filter(Boolean);
+  rows.push({ k:'The figures', tab:'findings', go:'Findings',
+    fig:major || minor ? `${major} material · ${minor} minor discrepanc${major + minor === 1 ? 'y' : 'ies'}` : checks.length ? 'Every checked figure reconciles' : 'Nothing could be checked yet',
+    sub:[arrs.length > 1 ? 'ARR: ' + arrs.join(' · ') : null, R.opt && R.opt.significant ? `${R.opt.k} of ${R.opt.n} lean in the company’s favour` : null, !checks.length ? 'enter what the company states to compare it' : null].filter(Boolean).join('. ') });
+  rows.push({ k:'Revenue', tab:'revenue', go:'Revenue',
+    fig:[ref != null ? `${money(ref)} ARR` : null, D.growth_yoy != null ? `${fmtSigned(D.growth_yoy, 0, '%')} a year` : null, D.nrr != null ? `${fmtPct(D.nrr)} net retention` : null].filter(Boolean).join(' · ') || 'Not enough revenue data',
+    sub:LED ? 'from the customer ledger' : ref != null ? 'from the financials entered; load the customer ledger to test it' : '' });
+  rows.push({ k:'The cash', tab:'runway', go:'Runway & odds',
+    fig:[D.runway != null ? `${dfmt('runway', D.runway)} of runway` : null, D.burn_multiple != null ? `burn multiple ${dfmt('burn_multiple', D.burn_multiple)}` : null].filter(Boolean).join(' · ') || 'Runway not computable',
+    sub:sim ? `Odds of next-stage bar: ${fmtProb(sim.pMilestone)} chance of ${money(sim.milestone)} ARR before the cash runs out` : proj && proj.simPending ? 'Odds of next-stage bar: simulating in the background…' : D.runway == null ? 'needs cash on hand and net burn' : '' });
+  rows.push({ k:'The price', tab:'deal', go:'Deal & returns',
+    fig:X ? `${money(X.P)} post-money${X.entryMult != null ? ` · ${fmtX(X.entryMult)} ARR` : ''}` : 'No terms entered',
+    sub:X ? [Rt && !Rt.missing && Rt.justifiedPost != null ? `a ${fmtPct(Rt.r, 0)} target return supports ${money(Rt.justifiedPost)}` : null, arrL && X.P && off(arrF) ? `${fmtX(X.P / arrL)} the ledger’s ARR` : null].filter(Boolean).join(' · ') : 'enter the round size and pre-money to price it' });
+  const g = riskGroups(R), red = g.reduce((t, x) => t + x.red, 0), amber = g.reduce((t, x) => t + x.amber, 0), green = patterns.filter(p => p.sev === 'green').length;
+  const top = g.flatMap(x => x.rows).find(x => x.sev === 'red' && x.src === 'pattern');
+  rows.push({ k:'Risks', tab:'risks', go:'Risks',
+    fig:`${red} risk${red === 1 ? '' : 's'} · ${amber} watch point${amber === 1 ? '' : 's'} · ${green} strength${green === 1 ? '' : 's'}`, sub:top ? 'including: ' + top.title : '' });
+  return rows;
+}
 function paneOverview(R) {
-  const { D, sc, proj, deal, LED, patterns, sens, questions } = R;
-  const sim = proj.sim;
-  /* when the ledger contradicts the form, the figure the ledger supports comes first, and the entry price is shown on it too */
-  const arrF = gv('arr_now'), ledgerGap = LED && arrF != null && LED.arrNow > 0 && Math.abs(arrF - LED.arrNow) / LED.arrNow > 0.02;
-  const tiles = [
-    ledgerGap ? tile('ARR, customer ledger', money(LED.arrNow), `the financials say ${money(arrF)} (${fmtSigned((arrF / LED.arrNow - 1) * 100, 0, '%')})`, 'warn')
-      : tile('ARR', money(arrF), LED ? `ledger ${money(LED.arrNow)}` : null),
-    tile('Growth YoY', D.growth_yoy != null ? fmtPct(D.growth_yoy, 0) : 'n/a', D.growth_form != null
-      ? `customer ledger${D.cmgr12 != null ? ` · ${fmtPct(D.cmgr12)} / month` : ''}${Math.abs(D.growth_form - D.growth_yoy) >= 2 ? ` · the financials say ${fmtPct(D.growth_form, 0)}` : ''}`
-      : D.cmgr3 != null ? `${fmtPct(D.cmgr3)} / month lately` : null),
-    tile('Net revenue retention', D.nrr != null ? fmtPct(D.nrr) : 'n/a', LED ? 'cohort basis, from ledger' : 'waterfall basis'),
-    tile('Burn multiple', D.burn_multiple != null ? dfmt('burn_multiple', D.burn_multiple) : 'n/a', D.burn_multiple != null ? 'net burn ÷ net new ARR' : null),
-    tile('Runway', D.runway != null ? dfmt('runway', D.runway) : 'n/a', D._cashOut ? 'at today’s burn · cash-out ~' + monthLabel(D._cashOut) : D.runway != null ? 'at today’s burn' : null),
-    tile('Odds of next-stage bar', sim ? fmtProb(sim.pMilestone) : 'n/a', sim ? `chance of ${money(sim.milestone)} ARR before the cash runs out` : proj.simPending ? 'simulating in the background…' : 'needs cash, burn and growth'),
-    tile('Entry multiple', deal && deal.entryMult != null ? fmtX(deal.entryMult) + ' ARR' : 'n/a', deal ? `post-money ${money(deal.P)}${ledgerGap && deal.P ? ` · ${fmtX(deal.P / LED.arrNow)} on ledger ARR` : ''}` : 'no terms entered'),
-    tile('Evidence strength', sc.evidence != null ? Math.round(sc.evidence * 100) + '%' : 'n/a', 'weight-averaged evidence of the scored metrics'),
-  ];
-  const reds = patterns.filter(p => p.sev === 'red'), ambers = patterns.filter(p => p.sev === 'amber'), greens = patterns.filter(p => p.sev === 'green');
+  const next = bottomLines(R).find(l => l[0] === 'Next step');
+  return `<div class="glance">${glanceRows(R).map(r => `<div class="gl-row"><div class="gl-k">${esc(r.k)}</div><div class="gl-v"><b>${esc(r.fig)}</b>${r.sub ? `<span>${esc(r.sub)}</span>` : ''}</div>
+      <button type="button" class="gl-go" data-click="goTab" data-a="${esc(r.tab)}">${esc(r.go)} <span aria-hidden="true">›</span></button></div>`).join('')}
+    ${next ? `<div class="gl-row gl-next"><div class="gl-k">Next step</div><div class="gl-v"><b>${esc(next[1])}</b></div></div>` : ''}</div>
+    ${intelInviteHTML()}`;
+}
+/* "What would need to be true for 70+": the metrics to move, in order, and the score after each. */
+function whatFor70(R) {
+  const { sc, sens } = R;
   const wnt = sens && sens.path.length && sc.overall < 70 ? `<details class="fold"><summary class="block-title">What would need to be true for 70+ <span class="field-group-hint">${Math.min(6, sens.path.length)} metrics, in order</span></summary>
     <div class="tbl-wrap"><table class="ledger"><thead><tr><th>Metric</th><th>Today</th><th>Needs to be</th><th style="text-align:right">Score after</th></tr></thead>
     <tbody>${sens.path.slice(0, 6).map(p => `<tr><td>${esc(p.label)}</td><td class="m">${esc(p.from)}</td><td class="m">${esc(p.to)}</td><td class="m" style="text-align:right">${Math.round(p.cum)}</td></tr>`).join('')}
       ${sens.path.length > 6 ? `<tr><td colspan="4" style="color:var(--t2)">…and ${sens.path.length - 6} more metric${sens.path.length - 6 === 1 ? '' : 's'} to reach ${Math.round(sens.path[sens.path.length - 1].cum)}</td></tr>` : ''}</tbody></table></div>
     <p class="field-hint" style="margin-top:4px">${sens.reaches70 ? 'Moving these metrics to the “good” bar, in this order, lifts the score past 70.' : 'Even with these metrics at the “good” bar the score stays below 70: the gap is spread across the whole profile.'}</p></details>` : '';
-  return `
-    ${bottomLineHTML(R)}
-    <div class="block-title" style="margin-top:16px">Key figures</div>
-    <div class="kpi-grid">${tiles.join('')}</div>
-    ${riskMapHTML(R.risk)}
-    <div class="block-title" style="margin-top:16px">Risks, watch points and strengths <span class="field-group-hint">${reds.length} risk · ${ambers.length} watch · ${greens.length} strength</span></div>
-    ${patterns.length ? `<div class="fview">${fbar('Show patterns', [['red', 'Risk', reds.length], ['amber', 'Watch', ambers.length], ['green', 'Strength', greens.length]])}<div class="pat-grid">${patterns.map(patternCard).join('')}</div></div>` : '<div class="suppressed">No compound patterns fired. Add more evidence: a customer ledger and monthly financials unlock most of them.</div>'}
-    ${wnt}
-    <div class="block-title" style="margin-top:16px">First five questions for the founders</div>
-    <div class="qlist">${questions.slice(0, 5).map((q, i) => qItem(q, i, R)).join('')}</div>
-    <button class="btn btn-ghost btn-sm" style="margin-top:8px" data-click="goTab" data-a="questions">All ${questions.length} questions →</button>
-    ${intelInviteHTML()}`;
+  return wnt;
+}
+
+/* ── Risks: everything that could go wrong, by type. A pattern is explained here; a discrepancy or a test on the billing data is
+   explained in its own section, so it appears here as one line that opens it. ── */
+function riskGroups(R) {
+  const map = R.risk || riskMap(R), recon = R.sc.gates.some(g => g.id === 'reconcile');
+  return map.map(c => {
+    const rows = c.items.filter(x => x.src !== 'check' && x.src !== 'forensic');
+    const chk = c.items.filter(x => x.src === 'check'), fx = c.items.filter(x => x.src === 'forensic');
+    if (chk.length && !recon) rows.push({ sev:'red', src:'checks', title:`${chk.length} material discrepanc${chk.length === 1 ? 'y' : 'ies'}` });
+    if (fx.length) rows.push({ sev:fx.some(x => x.sev === 'red') ? 'red' : 'amber', src:'forensics', title:`${fx.length} flag${fx.length === 1 ? '' : 's'} in the tests on the billing data` });
+    rows.sort((a, b) => (a.sev === 'red' ? 0 : 1) - (b.sev === 'red' ? 0 : 1));
+    return { id:c.id, label:c.label, rows, red:rows.filter(x => x.sev === 'red').length, amber:rows.filter(x => x.sev === 'amber').length };
+  });
+}
+function paneRisks(R) {
+  const groups = riskGroups(R).filter(g => g.rows.length), P = Object.create(null), greens = R.patterns.filter(p => p.sev === 'green');
+  R.patterns.forEach(p => { P[p.id] = p; });
+  const n = (r, a) => [r ? r + ' risk' + (r === 1 ? '' : 's') : '', a ? a + ' watch' : ''].filter(Boolean).join(' · ');
+  const row = x => x.src === 'pattern' && P[x.id] ? patternCard(P[x.id])
+    : x.src === 'checks' || x.src === 'forensics' ? `<button type="button" class="rk-link ${x.sev}" data-click="goTab" data-a="${x.src === 'checks' ? 'findings' : 'revenue'}"><b>${esc(x.title)}</b><span>Explained one by one in ${x.src === 'checks' ? 'Findings' : 'Revenue'} ›</span></button>`
+    : x.src === 'gate' && x.id === 'reconcile' ? `<button type="button" class="rk-link red" data-click="goTab" data-a="findings"><b>${esc(x.title)}</b><span>Gate · explained one by one in Findings ›</span></button>`
+    : `<div class="rk-fact ${x.sev}"><b>${esc(x.title)}</b><span>${x.src === 'gate' ? 'Gate: resolve before terms' : 'From the answers in the form'}</span></div>`;
+  if (!groups.length && !greens.length) return '<div class="suppressed">Nothing flagged in any risk category. Add more evidence: a customer ledger and monthly financials unlock most of the tests.</div>';
+  return `<div class="fview">${fbar('Risks', [['all', 'All', groups.length + greens.length]])}
+    ${groups.map(g => `<div class="rk-grp" id="rk-${esc(g.id)}"><div class="block-title">${esc(g.label)} <span class="field-group-hint">${n(g.red, g.amber)}</span></div><div class="rk-list">${g.rows.map(row).join('')}</div></div>`).join('')}
+    ${greens.length ? `<div class="rk-grp" id="rk-strengths"><div class="block-title">In the company’s favour <span class="field-group-hint">${greens.length} strength${greens.length === 1 ? '' : 's'}</span></div><div class="rk-list">${greens.map(patternCard).join('')}</div></div>` : ''}</div>`;
 }
 
 /* ── Bottom line: what a partner reads first. The numbers, the price, the cash and the next step, each from figures shown
@@ -335,28 +366,17 @@ function bottomLines(R) {
   const gates = (sc.gates || []).length, dear = Rt && !Rt.missing && Rt.priceVsVc != null && Rt.priceVsVc < -0.25;
   lines.push(['Next step', gates
     ? `Resolve the ${gates} gate item${gates === 1 ? '' : 's'} before terms${major ? ', starting with a corrected data pack' : ''}${dear ? ', then the price, which the returns case does not support' : ''}.`
-    : dear ? 'The numbers hold; the price does not. Negotiate towards the returns case, or pass.' : 'Confirmatory diligence on the open questions below.']);
+    : dear ? 'The numbers hold; the price does not. Negotiate towards the returns case, or pass.' : 'Confirmatory diligence on the open questions (Questions section).']);
   return lines;
 }
 function bottomLineHTML(R) {
   return `<div class="bline"><div class="bline-t">The bottom line</div><dl>${bottomLines(R).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
 }
 
-/* ── Risk map: every red and amber signal by type ── */
-function riskMapHTML(map) {
-  if (!map) return '';
-  const any = map.some(c => c.items.length);
-  return `<div class="block-title" style="margin-top:16px">Risk map <span class="field-group-hint">by type, as an investment committee discusses it</span></div>
-    ${any ? `<div class="risk-grid">${map.map(c => `<div class="risk-cell ${c.red ? 'red' : c.amber ? 'amber' : 'clear'}">
-      <div class="risk-h"><b>${esc(c.label)}</b><span>${c.red ? c.red + ' risk' : ''}${c.red && c.amber ? ' · ' : ''}${c.amber ? c.amber + ' watch' : ''}${!c.items.length ? 'nothing flagged' : ''}</span></div>
-      ${c.items.length ? `<ul>${c.items.slice(0, 4).map(x => `<li class="${x.sev}">${esc(x.title)}</li>`).join('')}${c.items.length > 4 ? `<li class="more">+${c.items.length - 4} more</li>` : ''}</ul>` : ''}</div>`).join('')}</div>`
-    : '<div class="suppressed">Nothing flagged yet in any risk category.</div>'}`;
-}
-
 /* ── Findings ── */
 function contraCard(c, pre, open, dflt) {
   return fcard('contra' + (c.sev === 'minor' ? ' minor' : ''), '', `<span class="contra-h"><strong>${esc(c.title)}</strong>${c.delta || dflt ? `<span class="sev">${esc(c.delta || dflt)}</span>` : ''}${typeof c.flatter === 'boolean' ? `<span class="sev ${c.flatter ? 'flat' : ''}">${c.flatter ? 'flatters the company' : 'against the company'}</span>` : ''}</span>`,
-    `<p>${esc(c.text || '')}</p>${c.ask ? `<div class="ask">${esc(c.ask)}</div>` : ''}${fixFor(c)}`, open, pre + c.id);
+    `${c.stated != null || c.computed != null ? `<dl class="cmp"><div><dt>Stated</dt><dd>${esc(c.stated == null ? 'n/a' : c.stated)}</dd></div><div><dt>Computed by VCR2</dt><dd>${esc(c.computed == null ? 'n/a' : c.computed)}</dd></div></dl>` : ''}<p>${esc(c.text || '')}</p>${c.ask ? `<div class="ask">${esc(c.ask)}</div>` : ''}${fixFor(c)}`, open, pre + c.id);
 }
 /* Discrepancies in groups (material, minor, then any others given as [key, filter label, title, count, html]) under one filter;
    the first card of the most serious group starts open. */
@@ -371,15 +391,18 @@ function paneFindings(R) {
   const { checks, sc, requests, opt } = R;
   const majors = checks.filter(c => c.sev === 'major'), minors = checks.filter(c => c.sev === 'minor');
   return `
-    ${majors.length + minors.length ? `<p class="field-hint">${majors.length + minors.length} discrepancies in all: ${majors.length} material (they can hold up a deal until explained) and ${minors.length} minor (worth a question). The ledger tests are in the Forensics view.</p>` : ''}
-    ${opt && opt.n >= 3 ? `<div class="optbox ${opt.significant ? 'bad' : ''}"><b>${opt.significant ? 'The errors lean one way.' : 'Which way the errors lean.'}</b> ${opt.k} of the ${opt.n} discrepancies that have a direction flatter the company. ${opt.p != null ? `With honest, random errors, the chance of at least ${opt.k} leaning its way would be ${fmtProb(opt.p)}.` : ''} ${opt.significant ? 'That is a finding in itself.' : 'That is not a significant lean.'}</div>` : ''}
+    ${R.checks.length ? `<div class="fsum">${[`<span><b>${majors.length + minors.length}</b> discrepancies</span>`, `<span class="red"><b>${majors.length}</b> material</span>`, `<span class="amber"><b>${minors.length}</b> minor</span>`,
+      `<span class="ok"><b>${R.checks.length - majors.length - minors.length}</b> of ${R.checks.length} checks match</span>`,
+      opt && opt.n >= 3 ? `<span class="${opt.significant ? 'red' : ''}"><b>${opt.k} of the ${opt.n}</b> with a direction flatter the company${opt.significant ? ` (chance under honest error ${fmtProb(opt.p)})` : ''}</span>` : ''].join(' ')}</div>
+    <p class="field-hint">Material: can hold up a deal until explained. Minor: worth a question.</p>` : ''}
     ${checkGroups(majors, minors, 'f-')}
     ${!majors.length && !minors.length && !R.checks.length ? `<div class="suppressed">No stated figure could be compared yet: enter what the company states (the “What the company states” section) or load the customer ledger, and VCR2 checks each against the arithmetic.</div>` : ''}
     ${!majors.length && !minors.length && R.checks.length ? `<div class="suppressed">Every stated figure matches what the underlying figures${R.LED ? ' and the customer ledger' : ''} produce. That says something good about how this company keeps its books.</div>` : ''}
-    ${Object.keys(sc.suppressed).length ? `<div class="block-title" style="margin-top:15px">Metrics withheld at this scale</div>
-      ${Object.entries(sc.suppressed).map(([k, r]) => `<div class="suppressed"><b>${esc(DLABEL[k] || k)}</b>: ${esc(r)}.</div>`).join('')}` : ''}
-    <details class="fold"><summary class="block-title">Documents to request <span class="field-group-hint">${requests.length}</span></summary>
-    <div class="qlist">${requests.map((r, i) => `<div class="qitem"><div class="qnum">${i + 1}</div><div class="qtext">${esc(r)}</div></div>`).join('')}</div></details>`;
+    ${checks.some(c => c.sev === 'ok') ? `<details class="fold"><summary class="block-title">Checks that match <span class="field-group-hint">${checks.filter(c => c.sev === 'ok').length}</span></summary>
+      <div class="tbl-wrap"><table class="ledger"><thead><tr><th>Check</th><th>Stated</th><th>Computed by VCR2</th><th>Result</th></tr></thead>
+      <tbody>${checks.filter(c => c.sev === 'ok').map(c => `<tr><td>${esc(c.title)}</td><td class="m">${esc(c.stated)}</td><td class="m">${esc(c.computed)}</td><td style="color:var(--green-t)">${esc(c.delta)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+    ${Object.keys(sc.suppressed).length ? `<details class="fold"><summary class="block-title">Metrics not scored at this size <span class="field-group-hint">${Object.keys(sc.suppressed).length}</span></summary>
+      ${Object.entries(sc.suppressed).map(([k, r]) => `<div class="suppressed"><b>${esc(DLABEL[k] || k)}</b>: ${esc(r)}.</div>`).join('')}</details>` : ''}`;
 }
 
 /* ── Revenue ── */
@@ -389,7 +412,7 @@ function paneRevenue(R) {
     const line = SR && SR.revenue.filter(v => v != null).length >= 3
       ? `<div class="block-title">Monthly revenue (from monthly financials)</div>${chartLine(SR.months.map(m => monthLabel(m)), SR.revenue, { label:'Monthly revenue' })}` : '';
     return `${line}<div class="empty-card"><h3>Load the customer ledger to unlock this view</h3>
-      <p>Upload revenue by customer by month: any billing-system export works, wide or long. VCR2 rebuilds the MRR bridge, true cohort retention (not the waterfall approximation), concentration and nine forensic tests from it.</p>
+      <p>Revenue by customer by month, from any billing export. It gives the MRR bridge, true cohort retention, concentration and the auditor’s tests on the billing data (spikes before a raise, one-offs booked as recurring, duplicate customers).</p>
       <button class="btn btn-primary btn-sm" data-click="showPage" data-a="intake">Add a ledger</button></div>`;
   }
   const cm = LED.cmgr3, top = LED.pareto.slice(0, 10);
@@ -404,7 +427,7 @@ function paneRevenue(R) {
       ${tile('Waterfall NRR', fmtPct(LED.nrrFlow), nrrGap != null ? `${fmtSigned(nrrGap, 1, ' pts')} vs cohort` : null, nrrGap > 5 ? 'warn' : '')}
       ${tile('Top-5 concentration', fmtPct(LED.top5, 0), `largest ${fmtPct(LED.top1, 0)} · HHI ${Math.round(LED.hhi)}`)}
     </div>
-    ${nrrGap != null && nrrGap > 2 ? `<div class="optbox" style="margin-top:9px">The waterfall formula gives ${fmtPct(LED.nrrFlow)} because it counts ${money(LED.expFromNew * 12)} of expansion ARR from customers who joined during the year. On a strict cohort basis (only customers who were already paying twelve months ago) retention is ${fmtPct(LED.nrrCohort)}. Most decks quote the first number.</div>` : ''}
+    ${nrrGap != null && nrrGap > 2 ? `<div class="optbox" style="margin-top:9px"><b>Retention is ${fmtPct(LED.nrrCohort)}, not ${fmtPct(LED.nrrFlow)}.</b> The higher figure counts ${money(LED.expFromNew * 12)} of expansion from customers who joined during the year; most decks quote it.</div>` : ''}
     <div class="block-title" style="margin-top:16px">MRR over time</div>
     ${chartLine(LED.months.map(m => monthLabel(m)), LED.mrr, { label:'Total MRR by month' })}
     <div class="block-title" style="margin-top:16px">MRR bridge by month</div>
@@ -412,7 +435,7 @@ function paneRevenue(R) {
     <div class="block-title" style="margin-top:16px">Cohort retention ${LED.quarterly ? '(quarterly cohorts, months since start)' : '(monthly cohorts)'}
       <span class="seg"><button class="seg-b active" data-click="cohortMode" data-a="dollar">Dollar</button><button class="seg-b" data-click="cohortMode" data-a="logo">Logo</button></span></div>
     <div id="cohort-hm">${cohortHeatmap(LED, 'dollar')}</div>
-    <p class="field-hint" style="margin-top:4px">Each cell is revenue (or logos) at that age as a share of the cohort's starting MRR: blue above 100% (the cohort grew), orange below (it shrank), the deeper the further from 100. Faded cells are partial: not every customer in the cohort is that old yet. Customers already live in the first ledger month have no known start and are excluded.</p>
+    ${howTo('<p>Each cell is revenue (or logos) at that age as a share of the cohort’s starting MRR: blue above 100% (the cohort grew), orange below (it shrank), the deeper the further from 100. Faded cells are partial: not every customer in the cohort is that old yet. Customers already live in the first ledger month have no known start and are excluded.</p>', 'How to read the cohort table')}
     ${ct ? `<div class="optbox ${ct.newer < ct.older - 8 ? 'bad' : ct.newer > ct.older + 5 ? 'good' : ''}" style="margin-top:8px"><b>Cohort quality.</b> At month ${ct.age}, older cohorts retain ${fmtPct(ct.older, 0)} of starting MRR and newer cohorts ${fmtPct(ct.newer, 0)} (${ct.n} cohorts compared${ct.slope != null ? `, trend ${fmtSigned(ct.slope, 1, ' pts per cohort')}` : ''}).</div>` : ''}
     <div class="block-title" style="margin-top:16px">Largest customers today</div>
     <div class="tbl-wrap"><table class="ledger"><thead><tr><th>#</th><th>Customer</th><th style="text-align:right">MRR</th><th style="text-align:right">Share</th><th style="text-align:right">Cumulative</th></tr></thead>
@@ -426,9 +449,9 @@ function cohortMode(btn, mode) {
 /* ── Forensics ── */
 function paneForensics(R) {
   const LED = R.LED;
-  const intro = '';
-  if (!LED) return intro + `<div class="empty-card"><h3>Forensics need the customer ledger</h3><p>The tests look at customer-level billing: spikes before a raise, one-off charges booked as recurring, duplicate logos, quarter-end pull-forward and the first-digit distribution. Load a ledger on the source material step.</p>
-    <button class="btn btn-primary btn-sm" data-click="showPage" data-a="intake">Add a ledger</button></div>`;
+  if (!LED) return '';
+  const nf = R.forensics.filter(f => f.status === 'fail' || f.status === 'warn').length;
+  const intro = `<div class="block-title" style="margin-top:20px">Tests on the billing data <span class="field-group-hint">${nf ? nf + ' flag' + (nf === 1 ? '' : 's') + ' · ' : ''}each shows where to look, not proof on its own</span></div>`;
   const bf = (R.forensics.find(f => f.id === 'benford') || {}).bf;
   const FW = { fail:'Strong flags', warn:'Flags', info:'Notes', pass:'Passed', na:'Not applicable' };
   const first = R.forensics.findIndex(f => f.status === 'fail' || f.status === 'warn');
@@ -464,7 +487,7 @@ function paneRunway(R) {
   const daCard = da ? `<div class="da ${da.alive ? 'alive' : 'dead'}"><div class="da-v">${da.alive ? 'Default alive' : 'Default dead'}</div>
     <p>${da.alive ? `At ${fmtPct(P.g)} monthly revenue growth${P.gSrc ? ` (${esc(P.gSrc)})` : ''} and ${fmtPct(P.eg)} monthly expense growth, revenue overtakes expenses in <b>${da.months} months</b>, with cash bottoming at ${money(da.low)}.`
       : `At ${fmtPct(P.g)} monthly revenue growth${P.gSrc ? ` (${esc(P.gSrc)})` : ''} and ${fmtPct(P.eg)} monthly expense growth, the cash runs out ${da.deadAt ? `in <b>month ${da.deadAt}</b>` : ''} before revenue catches expenses.${da.needed != null ? ` Reaching breakeven at this pace needs about <b>${money(da.needed)}</b> more.` : ' At this pace expenses never cross revenue within ten years.'}`}</p>
-    <p class="field-hint">Paul Graham’s test: constant growth, no new money. The simulation below relaxes both assumptions.</p></div>` : '';
+    </div>` : '';
   if (!sim) return daCard + (proj.simPending ? `<div class="suppressed" role="status">Running ${A.paths.toLocaleString('en-US')} simulated paths in the background; this tab fills in when they finish.</div>` : '') + controls;
   const rw = sim.runway;
   return `${daCard}
@@ -490,7 +513,7 @@ function paneRunway(R) {
       tip:`${b.survived ? 'Still funded at month ' + sim.H : 'Cash-out in months ' + b.lo + ' to ' + b.hi}: ${fmtPct(b.n / sim.N * 100)} of paths` })), { fmt:v => v + '%', label:'Runway distribution', h:190 })}
     <div class="block-title" style="margin-top:16px">Assumptions: edit and re-run</div>
     ${controls}
-    <p class="field-hint" style="margin-top:6px">Each month, growth = the starting rate × (1 − decay)^month + volatility × a random normal draw; expenses grow at their rate with noise. Cash-out is the first month cash goes below zero with no new money, even if revenue reached the bar earlier (reaching it makes a raise possible, not certain). The random stream is seeded from the run hash, so the same inputs give the same odds.</p>`;
+    ${howTo('<p>Default alive or dead is Paul Graham’s test: constant growth, no new money. The simulation relaxes both. Each month, growth = the starting rate × (1 − decay)^month + volatility × a random normal draw; expenses grow at their rate with noise. Cash-out is the first month cash goes below zero with no new money, even if revenue reached the bar earlier (reaching it makes a raise possible, not certain). The random stream is seeded from the run hash, so the same inputs give the same odds.</p>', 'How the simulation works')}`;
 }
 function roundVsNeed(round, sim) {
   const bar = money(sim.milestone);
@@ -553,7 +576,7 @@ function paneDeal(R) {
     ${chartPayoff(X.curve, [{ k:'us', l:'Your cheque', c:'var(--c-new)' }, { k:'common', l:'Founders & common', c:'var(--c2)' }, { k:'prior', l:'Prior investors', c:'var(--c-exp)' }], { marks, label:'Liquidation payoff by exit value' })}
     <div class="tbl-wrap" style="margin-top:9px"><table class="ledger"><thead><tr><th>Exit value</th><th style="text-align:right">Your proceeds</th><th style="text-align:right">Multiple</th><th style="text-align:right">Founders & common</th><th style="text-align:right">Prior investors</th>${X.I.debt ? '<th style="text-align:right">Debt</th>' : ''}</tr></thead>
       <tbody>${X.table.map(t => `<tr><td class="m">${money(t.x)}${t.x === X.fundReturner ? ' <span class="pill">fund-returner</span>' : ''}</td><td class="m" style="text-align:right">${money(t.us)}</td><td class="m" style="text-align:right">${t.moic != null ? fmtX(t.moic, 2) : 'n/a'}</td><td class="m" style="text-align:right">${money(t.common)}</td><td class="m" style="text-align:right">${money(t.prior)}</td>${X.I.debt ? `<td class="m" style="text-align:right">${money(t.debt)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
-    <p class="field-hint" style="margin-top:6px">Conventions: pre-money includes SAFE and note conversion and any pool top-up; SAFEs convert as post-money SAFEs, notes on the pre-money with simple accrued interest, each at the lower of cap and discounted price; preferred series are pari passu and ${I.newPart || I.priorPart ? 'participating where flagged' + (I.newPartCap ? ` (this round capped at ${numv(I.newPartCap)}x)` : '') : 'non-participating'}, each choosing the better of its preference or converting; debt is paid first. Exit multiple, future rounds and dilution are your assumptions.</p>
+    ${howTo(`<p>Pre-money includes SAFE and note conversion and any pool top-up; SAFEs convert as post-money SAFEs, notes on the pre-money with simple accrued interest, each at the lower of cap and discounted price; preferred series are pari passu and ${I.newPart || I.priorPart ? 'participating where flagged' + (I.newPartCap ? ` (this round capped at ${numv(I.newPartCap)}x)` : '') : 'non-participating'}, each choosing the better of its preference or converting; debt is paid first. Exit multiple, future rounds and dilution are your assumptions.</p>`, 'Conventions used')}
     <div id="deal-returns">${returnsHTML(X)}</div>
     <div id="deal-terms">${termsHTML(X)}</div>`;
 }
@@ -589,7 +612,7 @@ function returnsHTML(X) {
     <div class="tbl-wrap" style="margin-top:9px"><table class="ledger"><thead><tr><th>Case</th><th style="text-align:right">Probability</th><th style="text-align:right">ARR at exit</th><th style="text-align:right">Exit value</th><th style="text-align:right">Proceeds</th><th style="text-align:right">Multiple</th><th style="text-align:right">IRR</th></tr></thead>
       <tbody>${Rt.cases.map(c => `<tr><td>${nm[c.name]}${c.estimated ? ' <span class="pill">estimate</span>' : ''}</td><td class="m" style="text-align:right">${fmtPct(c.prob * 100, 0)}</td><td class="m" style="text-align:right">${c.arr != null ? money(c.arr) : 'n/a'}</td><td class="m" style="text-align:right">${money(c.ev)}</td><td class="m" style="text-align:right">${money(c.proceeds)}</td><td class="m" style="text-align:right">${c.moic != null ? fmtX(c.moic, 2) : 'n/a'}</td><td class="m" style="text-align:right">${c.irr != null ? fmtPct(c.irr, 0) : 'n/a'}</td></tr>`).join('')}
       <tr class="tot"><td>Probability-weighted</td><td class="m" style="text-align:right">100%</td><td></td><td class="m" style="text-align:right">${money(Rt.expEv)}</td><td></td><td class="m" style="text-align:right">${fmtX(Rt.expMoic, 2)}</td><td class="m" style="text-align:right">${fmtPct(Rt.expIrr, 0)}</td></tr></tbody></table></div>
-    <p class="field-hint" style="margin-top:4px">Base and upside use your ownership after ${X.I.rounds} further rounds at ${X.I.dil}% dilution, as converted, at ${fmtX(X.I.exitMult)} ARR. The downside runs through the entry waterfall, where the preference does its work, over ${Rt.cases[0].years} years. ${Rt.estimated.length ? `Estimated (edit in Exit scenarios): ${Rt.estimated.join(', ')}${Rt.estimated.includes('base') ? `: today’s ARR grown from ${fmtPct(Rt.growthUsed, 0)} a year, with growth decaying ${Math.round((1 - EXIT_DEFAULTS.keepBase) * 100)}% a year (${Math.round((1 - EXIT_DEFAULTS.keepUp) * 100)}% in the upside)` : ''}. ` : ''}${Rt.probsPartial ? 'Probabilities left blank take the stage defaults, and all three are rescaled to 100%. ' : ''}${Rt.probsEstimated ? `Probabilities are the ${esc(STAGES.find(s => s.id === S.stage).n)} defaults (${Rt.cases.map(c => fmtPct(c.prob * 100, 0)).join(' / ')}), which lean on the downside as venture outcomes do. ` : ''}The VC Method discounts the success-case exit at the target return, which is high because it carries the risk of failure; the First Chicago Method weights the three cases by probability and discounts them at a lower rate (${fmtPct(Rt.fc, 0)}).</p>
+    ${howTo(`<p>Base and upside use your ownership after ${X.I.rounds} further rounds at ${X.I.dil}% dilution, as converted, at ${fmtX(X.I.exitMult)} ARR. The downside runs through the entry waterfall, where the preference does its work, over ${Rt.cases[0].years} years. ${Rt.estimated.length ? `Estimated (edit in Exit scenarios): ${Rt.estimated.join(', ')}${Rt.estimated.includes('base') ? `: today’s ARR grown from ${fmtPct(Rt.growthUsed, 0)} a year, with growth decaying ${Math.round((1 - EXIT_DEFAULTS.keepBase) * 100)}% a year (${Math.round((1 - EXIT_DEFAULTS.keepUp) * 100)}% in the upside)` : ''}. ` : ''}${Rt.probsPartial ? 'Probabilities left blank take the stage defaults, and all three are rescaled to 100%. ' : ''}${Rt.probsEstimated ? `Probabilities are the ${esc(STAGES.find(s => s.id === S.stage).n)} defaults (${Rt.cases.map(c => fmtPct(c.prob * 100, 0)).join(' / ')}), which lean on the downside as venture outcomes do. ` : ''}The VC Method discounts the success-case exit at the target return, which is high because it carries the risk of failure; the First Chicago Method weights the three cases by probability and discounts them at a lower rate (${fmtPct(Rt.fc, 0)}).</p>`, 'How these returns are computed')}
     ${marketExitsHTML()}`;
 }
 
@@ -628,7 +651,7 @@ function paneBench(R) {
   const B = R.bench;
   const cal = B.calibrated;
   const drift = B.drift;
-  const head = `<p class="pg-desc" style="margin-bottom:10px">Where this company sits among the deals in your own library (${B.total} saved). Percentiles are “better than”, so lower-is-better metrics are flipped. ${cal.on && cal.used.length ? `Scores are calibrated on your library (rubric ${esc(R.sc.rubric)}).` : ''}</p>`;
+  const head = `<div class="block-title">Against your own deals <span class="field-group-hint">${B.total} saved · percentile = share of them this company beats</span></div>${cal.on && cal.used.length ? `<p class="field-hint">Scores are calibrated on your library (rubric ${esc(R.sc.rubric)}).</p>` : ''}`;
   const ranked = B.rows.filter(r => r.pct != null);
   const body = B.total < 5 ? `<div class="empty-card"><h3>Your library is still small</h3><p>Save runs to the library, import comparables from CSV, or paste them in any format and let a model structure them. At five comparable deals the percentiles switch on; at ${CAL_MIN} per stage you can calibrate the rubric on your own data.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-click="saveRunToLibrary">Save this run</button><button class="btn btn-ghost btn-sm" data-click="goLibrary">Open the library</button></div></div>`
@@ -649,7 +672,7 @@ function paneBench(R) {
       <p class="field-hint" style="margin-top:4px">A stated metric that moves while the computed one does not usually means the definition changed between updates.</p>`
       : drift.stated.length ? `<p class="field-hint" style="margin-top:6px">The company describes itself with the same headline figures as last time.</p>` : ''}`;
   }
-  return publishedBenchHTML(R) + provenanceHTML(R) + head + body + dr;
+  return publishedBenchHTML(R) + head + body + dr;
 }
 
 /* Where the bars come from: reference points with source, date and population, and the score each earns here. */
@@ -666,10 +689,10 @@ function provenanceHTML(R) {
         ${esc(r.text)}. <span class="field-hint">${esc(r.pop)}.${s != null ? ` At the ${esc(stageName(stage))} bars, ${r.val}${/%$/.test(String(m.value)) ? '%' : ''} scores ${s}.` : ''}</span></div>`; }).join('')}</td></tr>`);
   }));
   if (!rows.length && !calib.length) return '';
-  return `<div class="block-title">Where the bars come from</div>
-    <p class="pg-desc" style="margin-bottom:8px">Every default bar is VCR2’s own calibration for venture-backed companies, not a market statistic. Where a public survey measures the same thing, it is listed with its source, date and population, and with the score that value earns here. Your own library and the Studio can replace any bar.</p>
+  return `<details class="fold"><summary class="block-title">Where the bars come from <span class="field-group-hint">sources, dates and populations</span></summary>
+    <p class="field-hint" style="margin-bottom:8px">Every default bar is VCR2’s own calibration for venture-backed companies, not a market statistic. Where a public survey measures the same thing, it is listed with its source, date and population, and with the score that value earns here. Your own library and the Studio can replace any bar.</p>
     ${rows.length ? `<div class="tbl-wrap"><table class="ledger prov-tbl"><thead><tr><th>Metric and bar</th><th>Reference points</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : ''}
-    ${calib.length ? `<p class="field-hint" style="margin-top:8px"><b>Calibration, no public statistic to compare with:</b> ${calib.map(esc).join(', ')}.</p>` : ''}`;
+    ${calib.length ? `<p class="field-hint" style="margin-top:8px"><b>Calibration, no public statistic to compare with:</b> ${calib.map(esc).join(', ')}.</p>` : ''}</details>`;
 }
 
 /* ── Scoring ── */
@@ -681,20 +704,23 @@ function paneScoring(R) {
       <td class="n" style="color:${sColor(d.score)}">${d.score == null ? 'n/a' : d.score}</td>
       <td style="width:110px"><div class="minibar"><i style="width:${d.score || 0}%;background:${sColor(d.score)}"></i></div></td></tr>`).join('');
   return `
-    <p class="pg-desc" style="margin-bottom:10px">Weights are set by stage, not by how many fields happened to be filled. Coverage and evidence strength are shown apart from the score, so a thin or unproven dimension cannot pass for a confident one.${sc.gates.length ? ' A gate is open: the score is still shown, to be read with the gate in mind.' : ''}</p>
+    <div class="block-title">Score by dimension <span class="field-group-hint">weights set by stage</span></div>
     <div class="tbl-wrap"><table class="dimtbl">
       <thead><tr><th>Dimension</th><th style="text-align:right">Weight</th><th style="text-align:right">Weight covered</th><th style="text-align:right">Score</th><th></th></tr></thead>
       <tbody>${dimRows}</tbody></table></div>
     ${driversHTML(sc)}
-    <div class="block-title" style="margin-top:16px">Which inputs move the score (±15% each)</div>
-    ${sens ? tornadoHTML(sens.tornado) : '<div class="suppressed">Not enough scored inputs.</div>'}
-    ${sens && sens.gains.length ? `<div class="block-title" style="margin-top:16px">Biggest single improvements</div>
+    ${whatFor70(R)}
+    <details class="fold"><summary class="block-title">Which inputs move the score <span class="field-group-hint">each input ±15%</span></summary>
+    ${sens ? tornadoHTML(sens.tornado) : '<div class="suppressed">Not enough scored inputs.</div>'}</details>
+    ${sens && sens.gains.length ? `<details class="fold"><summary class="block-title">Biggest single improvements <span class="field-group-hint">${sens.gains.length}</span></summary>
       <div class="tbl-wrap"><table class="ledger"><thead><tr><th>Metric</th><th>Today</th><th>Good bar</th><th style="text-align:right">Score gain</th></tr></thead>
-      <tbody>${sens.gains.map(g => `<tr><td>${esc(g.label)}</td><td class="m">${esc(g.from)}</td><td class="m">${esc(g.to)}</td><td class="m" style="text-align:right;color:var(--green-t)">+${g.gain.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>` : ''}
-    <div class="runmeta">
+      <tbody>${sens.gains.map(g => `<tr><td>${esc(g.label)}</td><td class="m">${esc(g.from)}</td><td class="m">${esc(g.to)}</td><td class="m" style="text-align:right;color:var(--green-t)">+${g.gain.toFixed(1)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+    ${paneMetrics(R)}
+    ${provenanceHTML(R)}
+    <details class="fold"><summary class="block-title">Method</summary><div class="runmeta">
       <span>Rubric</span> ${esc(sc.rubric)} (${RUBRIC.updated}) &nbsp;·&nbsp; <span>Stage profile</span> ${esc(S.stage)} &nbsp;·&nbsp; <span>Run</span> ${esc(R.hash)}<br>
       <span>Method</span> each metric is mapped onto its stage anchors: [poor, acceptable, good, excellent] → [${sx('curve').join(', ')}] when higher is better, mirrored ([excellent, good, acceptable, poor] → [${sx('curve').slice().reverse().join(', ')}]) when lower is better. ${sc.evidenceMode === 'off' ? 'The evidence adjustment is switched off, so evidence only widens the range' : `A score above 50 is then pulled towards 50 by weak evidence (${esc(sc.evidenceMode || 'gentle')} mode)`}, and metrics built from the same inputs share their weight so one fact is not counted several times. Each metric is weighted inside its dimension. Dimensions are combined at the stage weights, with a dimension below ${Math.round(sx('fullCoverage') * 100)}% coverage carrying proportionally less than its full weight. Booleans adjust a dimension by at most ±${sx('boolCap')}. Metrics below the sample size where they carry signal are ${sx('withheldMode') === 'drop' ? 'excluded rather than scored' : sx('withheldMode') === 'neutral' ? 'counted at a neutral 50 with half weight' : 'shrunk towards 50 in proportion to the sample they reached'}. The confidence band widens with thin coverage, material contradictions and weak evidence sources. The same inputs and rubric version always produce this exact score.
-    </div>`;
+    </div></details>`;
 }
 
 /* What drove the score: each metric's pull above or below a neutral 50, weighted by its share of the headline. */
@@ -713,10 +739,12 @@ function driversHTML(sc) {
 
 /* ── Questions ── */
 function paneQuestions(R) {
-  return `<p class="field-hint" style="margin-bottom:10px">In this order: open gates, then contradictions, risk patterns and ledger signals, then missing evidence.</p>
+  return `<p class="field-hint" style="margin-bottom:10px">In this order: open gates, then contradictions, risk patterns and billing-data signals, then missing evidence.</p>
     <div style="display:flex;gap:6px;margin-bottom:9px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-click="founderEmail">Draft the founder email</button><button class="btn btn-ghost btn-sm" data-click="copyQuestions">Copy as a list</button></div>
     <div class="fview">${fbar('Show questions', [...new Set(R.questions.map(qGroup))].map(g => [g, g, R.questions.filter(q => qGroup(q) === g).length]))}
-    <div class="qlist">${R.questions.map((q, i) => qItem(q, i, R, qGroup(q))).join('')}</div></div>`;
+    <div class="qlist">${R.questions.map((q, i) => qItem(q, i, R, qGroup(q))).join('')}</div></div>
+    <details class="fold"><summary class="block-title">Documents to request <span class="field-group-hint">${R.requests.length}</span></summary>
+    <ol class="req-list">${R.requests.map(r => `<li>${esc(r)}</li>`).join('')}</ol></details>`;
 }
 
 /* ── All metrics ── */
@@ -729,21 +757,13 @@ function paneMetrics(R) {
       <td class="m col-d" style="color:var(--t2)">${m.evidence != null ? Math.round(m.evidence * 100) + '%' : ''}</td>
       <td class="col-d" style="color:var(--t2)">${esc(m.suppressed || DIM_LABEL[d.id])}</td></tr>`)).join('');
   const derivedRows = Object.keys(D).filter(k => DLABEL[k]).map(k => `<tr><td>${esc(DLABEL[k])}</td><td class="m">${esc(dfmt(k, D[k]))}</td><td class="col-d" style="color:var(--t2)">${esc(F[k] || '')}</td></tr>`).join('');
-  return `<div class="block-title">Scored against stage thresholds</div>
+  const nM = sc.dimensions.reduce((t, d) => t + d.metrics.length, 0);
+  return `<details class="fold" id="sc-metrics"><summary class="block-title">Every scored metric <span class="field-group-hint">${nM}, with its bar and evidence</span></summary>
     ${detailBtn()}
     <div class="tbl-wrap"><table class="ledger"><thead><tr><th>Metric</th><th>Value</th><th class="col-d">Bar</th><th style="text-align:right">Score</th><th class="col-d">Evidence</th><th class="col-d">Note</th></tr></thead>
-      <tbody>${metricRows || '<tr><td colspan="6" style="color:var(--t2)">No metrics could be scored from the inputs provided.</td></tr>'}</tbody></table></div>
-    <div class="block-title" style="margin-top:16px">Everything computed, with its formula</div>
-    <p style="font-size:.8125rem;color:var(--t2);margin-bottom:8px">None of these was typed in. Each is derived from the primitives or the ledger, which is why a company cannot improve its score by reporting a flattering version of a headline metric.</p>
+      <tbody>${metricRows || '<tr><td colspan="6" style="color:var(--t2)">No metrics could be scored from the inputs provided.</td></tr>'}</tbody></table></div></details>
+    <details class="fold" id="sc-computed"><summary class="block-title">Every computed figure, with its formula <span class="field-group-hint">none typed in: each comes from the underlying figures or the ledger</span></summary>
     ${detailBtn()}
-    <div class="tbl-wrap"><table class="ledger"><thead><tr><th>Metric</th><th>Value</th><th class="col-d">Formula</th></tr></thead><tbody>${derivedRows}</tbody></table></div>`;
+    <div class="tbl-wrap"><table class="ledger"><thead><tr><th>Metric</th><th>Value</th><th class="col-d">Formula</th></tr></thead><tbody>${derivedRows}</tbody></table></div></details>`;
 }
 
-/* ── Consistency ledger ── */
-function paneLedger(R) {
-  const { checks } = R;
-  const okRows = checks.filter(c => c.sev === 'ok').map(c => `<tr><td>${esc(c.title)}</td><td class="m">${esc(c.stated)}</td><td class="m">${esc(c.computed)}</td><td style="color:var(--green-t)">${esc(c.delta)}</td></tr>`).join('');
-  const badRows = checks.filter(c => c.sev !== 'ok').map(c => `<tr class="${c.sev === 'major' ? 'bad' : 'warn'}"><td>${esc(c.title)}${fixFor(c)}</td><td class="m">${esc(c.stated)}</td><td class="m">${esc(c.computed)}</td><td style="color:${c.sev === 'major' ? 'var(--red)' : 'var(--amber)'}">${esc(c.delta)}</td></tr>`).join('');
-  return `<div class="tbl-wrap"><table class="ledger"><thead><tr><th>Check</th><th>Stated / entered</th><th>Computed by VCR2</th><th>Result</th></tr></thead>
-    <tbody>${badRows}${okRows}${!checks.length ? '<tr><td colspan="4" style="color:var(--t2)">No checks could run. Fill “What the company states” or load a customer ledger to enable the comparison layer.</td></tr>' : ''}</tbody></table></div>`;
-}

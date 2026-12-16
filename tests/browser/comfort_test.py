@@ -120,10 +120,10 @@ async def main():
 
         # report views and wide tables
         mv = await pg.evaluate("() => [document.querySelectorAll('.rtabs')[0].querySelectorAll('.rtab').length, !!document.querySelector('.rtabs-more'), document.querySelector('.rtabs-more').open]")
-        check('four report views in sight, the rest behind "More views"', mv[0] == 4 and mv[1] and mv[2] is False, mv)
-        await pg.evaluate("() => goTab('metrics')"); await settle(pg)
-        t = await pg.evaluate("""() => { const w = document.querySelector('#rp-metrics .tbl-wrap'); const cols = () => [...w.querySelectorAll('thead th')].filter(th => th.offsetParent !== null).length;
-          const before = cols(); document.querySelector('#rp-metrics .detail-toggle').click(); const after = cols();
+        check('five report views in sight, the rest behind "More sections"', mv[0] == 5 and mv[1] and mv[2] is False, mv)
+        await pg.evaluate("() => { goTab('scoring'); $id('sc-metrics').open = true; }"); await settle(pg)
+        t = await pg.evaluate("""() => { const w = document.querySelector('#sc-metrics .tbl-wrap'); const cols = () => [...w.querySelectorAll('thead th')].filter(th => th.offsetParent !== null).length;
+          const before = cols(); document.querySelector('#sc-metrics .detail-toggle').click(); const after = cols();
           return { before, after, open: document.querySelector('.rtabs-more').open }; }""")
         check('a wide table shows its main columns, and all of them after "Show details"', t['before'] == 3 and t['after'] == 6 and t['open'], t)
 
@@ -175,11 +175,11 @@ async def main():
         check('the largest title size multiplies the heading size by 1.3', abs(after[1] / base_px[1] - 1.3) < 0.02, [base_px, after])
         await sp.evaluate("() => { setLookView('revenue', false); setLookView('deal', true); }"); await sp.wait_for_timeout(200)
         v = await sp.evaluate("() => ST.draft.look.views")
-        check('the views in sight follow the ticks, in order', v == ['overview', 'findings', 'questions', 'deal'], v)
+        check('the views in sight follow the ticks, in order', v == ['overview', 'findings', 'risks', 'questions', 'deal'], v)
         await sp.evaluate("() => { leaveStudio(); S.name = 'Halcyon Labs'; loadHalcyon(); runAnalysis(); }")
         await sp.wait_for_function("() => document.getElementById('page-result').classList.contains('active')", timeout=20000)
         main = await sp.evaluate("() => [...document.querySelectorAll('.rtabs')[0].querySelectorAll('.rtab')].map(b => b.id)")
-        check('the report shows the chosen views in sight', main == ['rt-overview', 'rt-findings', 'rt-questions', 'rt-deal'], main)
+        check('the report shows the chosen views in sight', main == ['rt-overview', 'rt-findings', 'rt-risks', 'rt-questions', 'rt-deal'], main)
         await sp.evaluate("() => { goStudio(); }"); await sp.wait_for_timeout(300)
         await sp.evaluate("() => studioTab('look')"); await sp.wait_for_timeout(200)
         await sp.click('label.look-pill:has(input[name="st-corners"][value="round"])'); await sp.click('label.look-pill:has(input[name="st-sizeTitle"][value="normal"])'); await sp.wait_for_timeout(200)

@@ -965,6 +965,46 @@ select.st-num, select.form-inp, .field-select, .ev-sel { max-width: 100%; text-o
 .pane-h { margin: var(--sp-1) 0 var(--sp-2); }
 .pane-t { font-family: var(--font-display); font-weight: 400; font-size: calc(1.5rem * var(--sz-t)); line-height: 1.15; color: var(--text); margin: 0 0 4px; letter-spacing: var(--display-tracking); }
 .pane-q { margin: 0; font-size: .9375rem; line-height: 1.5; color: var(--text-2); max-width: 72ch; }
+/* Overview: one line per question, its figures in bold, a link to the section with the detail. */
+.glance { border: 1px solid var(--line-2); border-radius: var(--radius-sheet); background: var(--glass); overflow: hidden; }
+.gl-row { display: grid; grid-template-columns: 9rem 1fr auto; gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line-2); }
+.gl-row:first-child { border-top: 0; }
+.gl-k { font-size: .875rem; font-weight: 600; color: var(--text-2); }
+.gl-v b { display: block; font-size: 1.0625rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.35; }
+.gl-v span { display: block; font-size: .875rem; color: var(--text-2); line-height: 1.45; margin-top: 2px; }
+.gl-go { font: inherit; font-size: .8125rem; min-height: 2rem; padding: 0 var(--sp-2); border: 1px solid var(--line-2); border-radius: var(--radius-pill); background: transparent; color: var(--brand-text); cursor: pointer; white-space: nowrap; }
+.gl-go:hover { border-color: var(--accent-line); }
+.gl-next { background: var(--bg1); }
+.gl-next .gl-v b { font-size: .9375rem; }
+/* Risks: one group per type; a discrepancy or billing-data flag is one line that opens its own section. */
+.rk-grp + .rk-grp { margin-top: var(--sp-3); }
+.rk-list { display: grid; gap: 6px; }
+.rk-link, .rk-fact { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--sp-2); align-items: baseline; width: 100%; text-align: left; font: inherit; font-size: .875rem; padding: var(--sp-1) var(--sp-2); border: 1px solid var(--line-2); border-left: 4px solid var(--warn); border-radius: var(--radius-control); background: var(--bg1); color: var(--text); }
+.rk-link { cursor: pointer; }
+.rk-link:hover { border-color: var(--accent-line); }
+.rk-link.red, .rk-fact.red { border-left-color: var(--risk); }
+.rk-link b, .rk-fact b { font-weight: 600; }
+.rk-link span { font-size: .8125rem; color: var(--brand-text); }
+.rk-fact span { font-size: .8125rem; color: var(--text-2); }
+/* Findings: the count of checks in one row, and each discrepancy's two figures side by side. */
+.fsum { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0 0 var(--sp-1); }
+.fsum span { font-size: .875rem; padding: 4px var(--sp-2); border: 1px solid var(--line-2); border-radius: var(--radius-pill); background: var(--bg1); color: var(--text-2); }
+.fsum b { color: var(--text); font-variant-numeric: tabular-nums; }
+.fsum .ok b { color: var(--ok-text); } .fsum .red b { color: var(--risk-text); } .fsum .amber b { color: var(--warn-text); }
+.cmp { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0 0 var(--sp-1); }
+.cmp dt { font-size: .8125rem; color: var(--text-2); }
+.cmp dd { margin: 0; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+/* "How to read this": the explanation of a chart or a method, closed until asked for. */
+.req-list { margin: var(--sp-1) 0 0; padding-left: 1.5rem; font-size: .9375rem; line-height: 1.5; }
+.req-list li { margin: 0 0 4px; }
+.howto { margin: var(--sp-1) 0 0; font-size: .875rem; }
+.howto > summary { cursor: pointer; color: var(--brand-text); font-size: .8125rem; min-height: 1.75rem; display: inline-flex; align-items: center; }
+.howto-b { color: var(--text-2); max-width: 80ch; }
+.howto-b p { margin: 4px 0 0; }
+@media (max-width: 600px) {
+  .gl-row { grid-template-columns: 1fr; gap: 2px; padding: var(--sp-2); }
+  .gl-go { justify-self: start; margin-top: 4px; }
+}
 /* The other sections, by group. */
 .rgroups { display: grid; gap: var(--sp-1); margin-top: var(--sp-1); }
 .rgroup { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--sp-2); align-items: center; }
