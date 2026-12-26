@@ -262,7 +262,10 @@ select.form-inp, .api-sel, .api-inp, .st-num, .lbl-inp, .asm input, .field-inp, 
 .fl-main .fl-help h2 { margin-top: 28px; } .fl-main .fl-help h2:first-child { margin-top: 0; }
 .fl-tab, .fl-settab { border-radius: var(--radius-control); }
 .fl-brand-sub { border-radius: 6px; }
-.fl-bar-fill { background: var(--proof); }
+.fl-bar-fill { background: var(--proof); width: 100%; min-height: 1px; border-radius: 4px 4px 0 0; position: static; }
+.fl-bars { height: auto; align-items: stretch; } .fl-bar { display: flex; flex-direction: column; height: auto; position: static; } .fl-bar-col { height: 130px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; width: 100%; }
+.fl-bar-n { position: static; font-size: .875rem; font-weight: 500; color: var(--text); } .fl-bar-l { position: static; margin-top: 6px; text-align: center; }
+.fl-ws .form-inp { margin: 0; }
 
 /* ── inner space: text never sits against the edge of its box (checked by tests/browser/edges_test.py) ── */
 .tbl-wrap :is(th, td):first-child { padding-left: 18px; } .tbl-wrap :is(th, td):last-child { padding-right: 18px; }
@@ -300,7 +303,9 @@ p, .pg-desc, .sec-desc, .field-hint, li { text-wrap: pretty; }
 
 /* Deal flow: one line of tabs on a laptop, and the first screen says what will happen to a deck */
 .fl-top { gap: 10px 14px; } .fl-top select { max-width: 11rem; }
-@media (min-width: 781px) and (max-width: 1320px) { .fl-tab { padding: 6px 9px; } .fl-top .form-inp { max-width: 9rem; } }
+.fl-main :is(.card, .tbl-wrap) + .fl-muted { margin-top: 14px; }
+@media (min-width: 1000px) { .fl-top { flex-wrap: nowrap; } .fl-tabs { flex-wrap: nowrap; gap: 2px; } .fl-tab { white-space: nowrap; } }
+@media (min-width: 1000px) and (max-width: 1320px) { .fl-tab { padding: 6px 8px; font-size: .875rem; } .fl-top select.form-inp, .fl-top select { width: 8.5rem; max-width: 8.5rem; min-width: 0; } .fl-brand-sub { display: none; } }
 .fl-hero { max-width: 1040px; padding: 32px 34px; } .fl-hero .fl-row .form-inp { height: 3rem; margin: 6px 0 0; } .fl-hero p:has(> .btn-primary) { margin: 20px 0 10px; }
 .fl-steps { list-style: none; margin: 26px 0 0; padding: 24px 0 0; border-top: 1px solid var(--line-2); display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; counter-reset: s; }
 .fl-steps li { counter-increment: s; font-size: .9375rem; line-height: 1.5; color: var(--text-2); } .fl-steps li::before { content: counter(s); display: block; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; color: var(--ok-text); }

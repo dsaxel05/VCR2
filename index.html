@@ -1829,7 +1829,13 @@ select.form-inp,.api-sel,.api-inp,.st-num,.lbl-inp,.asm input,.field-inp,.field-
 .fl-main .fl-help h2:first-child{margin-top:0}
 .fl-tab,.fl-settab{border-radius:var(--radius-control)}
 .fl-brand-sub{border-radius:6px}
-.fl-bar-fill{background:var(--proof)}
+.fl-bar-fill{background:var(--proof);width:100%;min-height:1px;border-radius:4px 4px 0 0;position:static}
+.fl-bars{height:auto;align-items:stretch}
+.fl-bar{display:flex;flex-direction:column;height:auto;position:static}
+.fl-bar-col{height:130px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;width:100%}
+.fl-bar-n{position:static;font-size:.875rem;font-weight:500;color:var(--text)}
+.fl-bar-l{position:static;margin-top:6px;text-align:center}
+.fl-ws .form-inp{margin:0}
 .tbl-wrap :is(th,td):first-child{padding-left:18px}
 .tbl-wrap :is(th,td):last-child{padding-right:18px}
 .optbox,.suppressed,.intel-cost,.calib-card,.empty-card{padding:14px 18px}
@@ -1870,8 +1876,14 @@ body[data-page="result"] .tb-cov,.tb-right [data-click="exportMemo"],.tb-right [
 }
 .fl-top{gap:10px 14px}
 .fl-top select{max-width:11rem}
-@media (min-width:781px) and (max-width:1320px){.fl-tab{padding:6px 9px}
-.fl-top .form-inp{max-width:9rem}
+.fl-main :is(.card,.tbl-wrap) + .fl-muted{margin-top:14px}
+@media (min-width:1000px){.fl-top{flex-wrap:nowrap}
+.fl-tabs{flex-wrap:nowrap;gap:2px}
+.fl-tab{white-space:nowrap}
+}
+@media (min-width:1000px) and (max-width:1320px){.fl-tab{padding:6px 8px;font-size:.875rem}
+.fl-top select.form-inp,.fl-top select{width:8.5rem;max-width:8.5rem;min-width:0}
+.fl-brand-sub{display:none}
 }
 .fl-hero{max-width:1040px;padding:32px 34px}
 .fl-hero .fl-row .form-inp{height:3rem;margin:6px 0 0}
