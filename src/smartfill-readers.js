@@ -335,6 +335,8 @@ function sfTextBlocks(text, doc) {
       while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { if (!/^\s*\|?\s*:?-{2,}/.test(lines[i])) rows.push(cellsOf(lines[i])); i++; }
       doc.blocks.push({ type:'table', rows:sfTrim(rows), loc, hints:{ md:true } }); continue;
     }
+    const qa = /^Q\s*[:.)]\s*(.{4,160})$/i.exec(l), an = qa && /^A\s*[:.)]\s*(\S.*)$/i.exec((lines[i + 1] || '').trim());
+    if (qa && an) { flush(); doc.blocks.push({ type:'kv', text:`${sfClean(qa[1])}: ${sfClean(an[1])}`, rows:[[sfClean(qa[1]).replace(/\?$/, ''), sfClean(an[1])]], loc, hints:{ qa:true } }); i += 2; continue; }
     const a = aligned(raw);
     if (a.length >= 2 && !/[:=]\s/.test(l.slice(0, 60)) && /\d/.test(l)) {   /* columns aligned with spaces or tabs: a text table */
       let j = i, rows = [];
@@ -350,7 +352,10 @@ function sfTextBlocks(text, doc) {
       flush(); doc.blocks.push({ type:'kv', text:`${sfClean(m[1])}: ${sfClean(m[2])}`, rows:[[sfClean(m[1]), sfClean(m[2])]], loc, hints:{ bullet } }); i++; continue;
     }
     if (bullet) { flush(); doc.blocks.push({ type:'list', text:sfClean(body), loc, hints:{} }); i++; continue; }
-    if (para && !/[.!?:]$/.test(para.text) && para.text.length < 400) para.text += (/\w-$/.test(para.text) && /^[a-z]/.test(body) ? '' : ' ') + sfClean(body);
+    /* a short line followed by a line that starts afresh (a capital, a figure, a currency) is a line of its own, as on a slide;
+       wrapped prose has long lines or goes on in lower case */
+    const slide = para && lines[i - 1].trim().length < 58 && /^[A-Z0-9$€£~≈<>+"“(]/.test(body) && !/(?:[,&(/-]|\b(?:and|or|of|the|a|an|to|in|for|with|at|by|from|our|et|de|la|le|des|du|y|und|von))$/i.test(para.text);
+    if (para && !slide && !/[.!?:]$/.test(para.text) && para.text.length < 400) para.text += (/\w-$/.test(para.text) && /^[a-z]/.test(body) ? '' : ' ') + sfClean(body);
     else { flush(); para = { type:/^<sub>|^[¹²³*†‡]/.test(l) ? 'note' : 'para', text:sfClean(body), loc, hints:{} }; }
     i++;
   }

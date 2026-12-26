@@ -107,7 +107,7 @@ const nested = await sfReadFile(zipOf([['a.zip', zipOf([['b.zip', zipOf([['c.md'
 ok('zips nested more than two deep are refused inside, without stopping the rest', nested.ok && nested.children[0].ok && nested.children[0].children[0].ok === false, JSON.stringify(nested).slice(0, 200));
 const big = await sfReadFile(new Uint8Array(SF_LIMIT_FILE() + 1), 'huge.csv');
 function SF_LIMIT_FILE() { return globalThis.__sf.SF_LIMIT.file; }
-ok('a file over 25 MB is refused with a reason', !big.ok && big.code === 'too_big' && /25 MB/.test(big.why[0]), big.code);
+ok('a file over 60 MB is refused with a reason', !big.ok && big.code === 'too_big' && /60 MB/.test(big.why[0]), big.code);
 ok('every reason code has a sentence and a fix', Object.values(SF_WHY).every(w => w.length === 2 && w.every(s => s.length > 10)));
 const a1 = JSON.stringify((await read('model-openpyxl.xlsx')).doc), a2 = JSON.stringify((await read('model-openpyxl.xlsx')).doc);
 ok('reading is deterministic', a1 === a2);

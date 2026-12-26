@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════
-   DESIGN TOKENS — loaded first. One identity: GOLDEN WARMTH (ivory page with a brass glow and soft pastel light, deep-green ink,
-   brass hairlines, frosted ivory cards, emerald for good values, coral for mismatches, warnings and flags),
+   DESIGN TOKENS — loaded first. One identity: LEDGER PAPER (the pale green of accounting paper, white cards, deep-green ink; brass for what a company claims,
+   emerald for what its numbers prove, coral for the gap between the two),
    with a light and a night theme: <html data-theme="light|dark" data-accent="brass|garnet|emerald" data-frame="on|off"
    data-divider="diamond|plain">. theme.js sets them before the first paint. Components use the semantic tokens below (and the
    legacy names mapped at the end, so older rules follow the theme). Never put raw hex in a component rule: add or reuse a token.
@@ -22,14 +22,17 @@
   --display-tracking: -0.01em;
   /* The accent: brass by default (decorative lines), with a darker brass for text. Presets below change only these two. */
   --accent-line: #B8924A; --accent-text: #7A5A24;
-  --surface-page: #F6EFDF; --surface: #FBF6EA; --surface-sunken: #EFE5CC; --surface-hover: #F1E6C8;
-  --text: #0E3B34; --text-2: #2D4B45; --text-3: #4F5E59; --text-4: #54635E;
-  --line-4: var(--accent-line);
-  --line-3: color-mix(in srgb, var(--accent-line) 58%, transparent);
-  --line-2: color-mix(in srgb, var(--accent-line) 36%, transparent);
-  --line-1: color-mix(in srgb, var(--accent-line) 20%, transparent);
-  --brand: #0E3B34; --brand-strong: #0A2B26; --brand-ink: #F6F1E6; --brand-text: var(--accent-text);
-  --brand-field: #0E3B34; --brand-field-ink: #F6F1E6;
+  --surface-page: #F1F6F2; --surface: #FFFFFF; --surface-sunken: #E4EDE7; --surface-hover: #E9F1EC;
+  --text: #0B322B; --text-2: #2B4842; --text-3: #4B5D57; --text-4: #51625C;
+  /* Lines are the ink, thinned: brass is kept for what the company claims, so it always means something. */
+  --line-4: color-mix(in srgb, var(--text) 46%, transparent);
+  --line-3: color-mix(in srgb, var(--text) 22%, transparent);
+  --line-2: color-mix(in srgb, var(--text) 13%, transparent);
+  --line-1: color-mix(in srgb, var(--text) 7%, transparent);
+  /* The three colours of a check: what the company says, what its own numbers give, and the gap between the two. */
+  --claim: #C4902F; --claim-text: #7A5A24; --proof: #1F7A5C; --gap: #D1553C;
+  --brand: #0E3B34; --brand-strong: #0A2B26; --brand-ink: #FFFFFF; --brand-text: var(--accent-text);
+  --brand-field: #0E3B34; --brand-field-ink: #FFFFFF;
   --brand-soft: color-mix(in srgb, var(--accent-line) 14%, transparent); --brand-line: color-mix(in srgb, var(--accent-line) 50%, transparent);
   --hl: var(--accent-line); --hl-ink: #08231E; --hl-soft: color-mix(in srgb, var(--accent-line) 30%, transparent);
   --ok: #1F7A5C; --ok-text: #17634A; --ok-soft: rgba(31,122,92,.10); --ok-line: rgba(31,122,92,.36);
@@ -37,22 +40,22 @@
   --risk: #D1553C; --risk-text: #A8402A; --risk-soft: rgba(209,85,60,.11); --risk-line: rgba(209,85,60,.45);
   --owner-text: #4E3F6E; --owner-soft: rgba(90,74,122,.09); --owner-line: rgba(90,74,122,.32);
   --focus: #8A6420;
-  /* The sidebar is frosted ivory over the page: only ink and buttons are deep green. */
+  /* The sidebar is white over the page (the owner's choice: never a green panel); only ink and buttons are deep green. */
   --sb-bg: var(--glass); --sb-text: var(--text); --sb-muted: var(--text-3); --sb-line: var(--line-3);
   --sb-active-text: var(--text); --sb-hover: var(--surface-sunken);
   /* Chart series 1-5 (the MRR bridge; 5 is churn, in garnet). Worst-case CIEDE2000 between any two under normal vision,
      protanopia, deuteranopia and tritanopia is 9.5; every colour is >= 3:1 on the page, and no chart relies on colour alone. */
   --chart-1: #2E4A8C; --chart-2: #1F7A5C; --chart-3: #8A6A28; --chart-4: #7A3E65; --chart-5: #B8452B; --chart-6: #0E3B34;
   --chart-grid: rgba(14,59,52,.10); --chart-axis: #4F5E59; --chart-down: #B8452B;
-  --tooltip-bg: #0E3B34; --tooltip-text: #F6F1E6; --scrim: rgba(40,36,28,.45);
+  --tooltip-bg: #0E3B34; --tooltip-text: #FFFFFF; --scrim: rgba(8,35,30,.5);
   /* Shape: pills for buttons, chips and tabs, soft fields, 20 px cards (Studio > Look & feel > Corners can make them soft or square). */
-  --radius-pill: 999px; --radius-control: 12px; --radius-tile: 16px; --radius-card: 20px; --radius-sheet: 24px;
+  --radius-pill: 999px; --radius-control: 10px; --radius-tile: 14px; --radius-card: 16px; --radius-sheet: 20px;
   /* Frosted ivory, the gold hairline and ring, the soft green shadow, and the light on the page (brass glow, three pastel blobs). */
-  --glass: rgba(255,250,240,.8); --glass-strong: rgba(255,250,240,.94); --ring: rgba(201,161,90,.55);
-  --shadow-2: 0 30px 56px -36px rgba(23,63,54,.5); --shadow-lift: 0 36px 60px -30px rgba(23,63,54,.58);
-  --shadow-main: var(--shadow-2), 0 0 0 6px rgba(255,250,240,.4), 0 0 0 7px var(--ring);
-  --gold: #D6B062; --gold-text: #946F2C; --butter: #F3D98F; --glow: rgba(214,176,98,.38);
-  --blob-1: #CFE5D6; --blob-2: #F8DCB8; --blob-3: #F4E8B0; --blob-o: .9;
+  --glass: rgba(255,255,255,.86); --glass-strong: rgba(255,255,255,.97); --ring: rgba(14,59,52,.10);
+  --shadow-2: 0 1px 2px rgba(11,50,43,.05), 0 8px 22px -14px rgba(11,50,43,.22); --shadow-lift: 0 2px 4px rgba(11,50,43,.06), 0 18px 34px -16px rgba(11,50,43,.3);
+  --shadow-main: 0 2px 4px rgba(11,50,43,.06), 0 24px 48px -26px rgba(11,50,43,.4);
+  --gold: #D6B062; --gold-text: #946F2C; --butter: #F3D98F; --glow: rgba(111,208,160,.20);
+  --blob-1: #CDE8D8; --blob-2: #DCEFE4; --blob-3: #F6EBC8; --blob-o: .7;
 }
 /* ── PRIVATE BANK, night ── */
 :root[data-theme="dark"] {
@@ -68,6 +71,7 @@
   --risk: #FF9F8A; --risk-text: #FF9F8A; --risk-soft: rgba(255,159,138,.12); --risk-line: rgba(255,159,138,.40);
   --owner-text: #C9B8F0; --owner-soft: rgba(201,184,240,.11); --owner-line: rgba(201,184,240,.34);
   --focus: #D5B36F;
+  --claim: #E0B45E; --claim-text: #E8C47A; --proof: #6FD0A0; --gap: #FF9F8A;
   --chart-1: #7FB2E5; --chart-2: #6FD0A0; --chart-3: #D5B36F; --chart-4: #C9B8F0; --chart-5: #FF9F8A; --chart-6: #F3ECDD;
   --chart-grid: rgba(243,236,221,.10); --chart-axis: #A9BDB6; --chart-down: #FF9F8A;
   --tooltip-bg: #F3ECDD; --tooltip-text: #0B2B26; --scrim: rgba(4,16,13,.68);

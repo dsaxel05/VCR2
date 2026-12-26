@@ -5,18 +5,18 @@
    that cannot be read gets a plain reason and a fix, never a crash.
    Pure functions: they also run in a Worker and under Node (tests).
    ═══════════════════════════════════════════════════════════════ */
-const SF_LIMIT = { file:25 * 1048576, files:40, zipTotal:150 * 1048576, zipRatio:100, zipDepth:2, pdfPages:400, ms:8000, tableRows:2000, tableHead:1000, tableTail:200, xmlChars:60 * 1048576, cells:2e6 };
+const SF_LIMIT = { file:60 * 1048576, files:40, zipTotal:150 * 1048576, zipRatio:100, zipDepth:2, pdfPages:400, ms:8000, tableRows:2000, tableHead:1000, tableTail:200, xmlChars:60 * 1048576, cells:2e6 };
 class SfError extends Error { constructor(code, detail) { super(code); this.code = code; this.detail = detail || ''; } }
 /* code -> [what happened, how to fix it] */
 const SF_WHY = {
   empty:['The file is empty.', 'Check that the export finished, then drop it again.'],
-  image:['This is a picture, and VCR2 cannot read text inside pictures offline (no OCR).', 'Export the original as a text PDF, .xlsx or .docx, or paste the text.'],
-  scanned_pdf:['This PDF is an image: its pages hold no text layer.', 'Export the original document as a text PDF, .xlsx or .docx, or paste the text.'],
+  image:['This is a picture, so it holds no text to read directly.', 'Read it with OCR where that is offered, or export the original as a text PDF, .xlsx or .docx, or paste the text.'],
+  scanned_pdf:['This PDF is an image: its pages hold no text layer.', 'Read it with OCR where that is offered, or export the original document as a text PDF, .xlsx or .docx.'],
   encrypted:['The file is protected by a password or encrypted.', 'Save a copy without the password and drop that copy.'],
   legacy_office:['This is an old Office format (.xls, .doc or .ppt).', 'Open it and use Save As .xlsx, .docx or .pptx.'],
   apple:['Pages, Numbers and Keynote files cannot be read.', 'Export to PDF or to the Office format (.docx, .xlsx, .pptx).'],
   truncated:['The file is damaged or incomplete.', 'Download or export it again.'],
-  too_big:['The file is larger than 25 MB.', 'Export only the tabs or pages you need.'],
+  too_big:['The file is larger than 60 MB.', 'Export only the tabs or pages you need.'],
   bomb:['The archive expands to far more data than its size allows, so it was not opened.', 'Unzip it yourself and drop the files you need.'],
   link:['This is only a link. VCR2 never fetches web pages or online documents.', 'Download the document as PDF, .xlsx or .docx and drop it, or copy the text and paste it.'],
   undecodable_font:['The PDF uses fonts whose letters cannot be decoded without guessing.', 'Export the PDF again from the source application, or paste the text.'],

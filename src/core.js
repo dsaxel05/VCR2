@@ -928,7 +928,7 @@ function runChecks(D) {
     if (rel <= ta.tol) add({ id:'stated_arr', sev:'ok', title:'Deck ARR matches the financials', stated:money(st), computed:money(arr), delta:`within ${ta.tol}%` });
     else add({
       id:'stated_arr', sev: rel > ta.hard ? 'major' : 'minor', title:'Deck ARR does not match the financials', flatter: st > arr,
-      stated:money(st), computed:money(arr), delta:rel.toFixed(0) + '% ' + (st > arr ? 'higher in the deck' : 'lower in the deck'),
+      stated:money(st), computed:money(arr), rawStated:st, rawComputed:arr, delta:rel.toFixed(0) + '% ' + (st > arr ? 'higher in the deck' : 'lower in the deck'),
       text:`The headline ARR in the materials is ${money(st)}. The figure carried in the financials is ${money(arr)}.`,
       ask:'Which definition produces the deck number: is it including signed-but-not-started contracts, annualised last month, or gross bookings?',
     });
@@ -1681,6 +1681,7 @@ function sidebarToggle() {
 }
 function showPage(id) {
   if (id === 'intro') { if (S.example) leaveExample(); renderResumeCard(); }
+  if (document.body && document.body.dataset) document.body.dataset.page = id;   /* the menu marks a section only while a section is open */
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const el = $id('page-' + id);
   if (el) el.classList.add('active');
@@ -1713,7 +1714,7 @@ function updateTopbar(id) {
     right.appendChild(b);
   }
   if (id === 'result') {
-    setHTML(right, '<button class="btn btn-ghost btn-sm" data-click="printMemo">Print memo</button><button class="btn btn-ghost btn-sm" data-click="editData">Edit inputs</button>');
+    setHTML(right, '<button class="btn btn-ghost btn-sm" data-click="presentOpen">Present</button><button class="btn btn-ghost btn-sm" data-click="printMemo">Print memo</button><button class="btn btn-ghost btn-sm" data-click="editData">Edit inputs</button>');
   }
   if (id === 'library' && S.result) {
     setHTML(right, '<button class="btn btn-ghost btn-sm" data-click="backReport">Back to the report</button>');
@@ -1876,13 +1877,18 @@ function renderField(f) {
     ${f.multiline
       ? `<textarea class="field-inp field-area" id="fi-${f.id}" data-fid="${f.id}" rows="4" placeholder="${esc(f.example || fieldExample(f))}"
            data-input="fieldIn" data-a="${esc(f.id)}">${esc(S.vals[f.id] == null ? '' : S.vals[f.id])}</textarea>`
-      : `<input class="field-inp" id="fi-${f.id}" data-fid="${f.id}" type="text"${f.t === 'num' ? ` data-kind="num" autocomplete="off" aria-describedby="fe-${f.id}"` : ''}
+      : `<span class="inp-w"><input class="field-inp" id="fi-${f.id}" data-fid="${f.id}" type="text"${f.t === 'num' ? ` data-kind="num" autocomplete="off" aria-describedby="fe-${f.id}"` : ''}
            value="${esc(S.vals[f.id] == null ? '' : S.vals[f.id])}"
            placeholder="${esc(fieldExample(f))}"
-           data-input="fieldIn" data-a="${esc(f.id)}"${f.t === 'num' ? ' data-b="1"' : ''} />${f.t === 'num' ? `<div class="field-err" id="fe-${f.id}" aria-live="polite"></div>` : ''}`}
+           data-input="fieldIn" data-a="${esc(f.id)}"${f.t === 'num' ? ' data-b="1"' : ''} />${f.t === 'num' ? `<span class="field-echo" id="fo-${f.id}" aria-hidden="true">${esc(fieldEcho(f))}</span>` : ''}</span>${f.t === 'num' ? `<div class="field-err" id="fe-${f.id}" aria-live="polite"></div>` : ''}`}
     ${chips}
     ${meta ? `<div class="field-meta">${meta}</div>` : ''}
   </div>`;
+}
+/* The size of a long figure at a glance, inside its box: 6100000 reads "$6.10M", 12500 reads "12,500". */
+function fieldEcho(f) {
+  const v = parseNum(S.vals[f.id]); if (f.t !== 'num' || v == null || Math.abs(v) < 1000) return '';
+  return f.unit === '$' ? money(v) : f.unit ? '' : Math.round(v).toLocaleString('en-US');
 }
 /* A short example in every empty field, so nobody has to guess the unit or the size of the number. */
 const FIELD_EXAMPLE_BY_UNIT = { '$':'e.g. 1,200,000', '%':'e.g. 70', 'months':'e.g. 18', 'days':'e.g. 90', 'x':'e.g. 2.5', 'years':'e.g. 4' };
@@ -1936,6 +1942,7 @@ function updateFieldCardState(id) {
   const all = SECTIONS.flatMap(s => s.fields), f = all.find(x => x.id === id);
   const el = $id('fc-' + id);
   if (el && f) el.classList.toggle('filled', fieldIsFilled(f));
+  const eo = $id('fo-' + id); if (eo && f) eo.textContent = fieldEcho(f);
   updateSectionProgressUI();
 }
 function updateSectionProgressUI() {
@@ -2019,14 +2026,14 @@ function renderSection(idx) {
     <p class="sec-guide">${esc(intro)}</p>
     ${sectionBanner(sec)}
 
-    <div id="derived-slot"></div>
-
+    <div class="sec-cols"><div class="sec-main">
     ${groupFieldsOf(split.main).map(g => fieldGroupHTML(sec, g)).join('')}
 
     ${split.more.length ? `<details class="more-options"${MORE_OPEN[sec.id] ? ' open' : ''} data-toggle="moreOpen" data-a="${esc(sec.id)}">
       <summary><span>More options</span><span class="more-count">${split.more.length} more field${split.more.length === 1 ? '' : 's'}${moreFilled ? ' &middot; ' + moreFilled + ' filled' : ''}</span></summary>
       ${groupFieldsOf(split.more).map(g => fieldGroupHTML(sec, g)).join('')}
     </details>` : ''}
+    </div><aside class="sec-side" aria-label="What your numbers show so far"><div id="derived-slot"></div></aside></div>
 
     <div class="sec-nav">
       <button class="btn btn-ghost" data-click="prevSec">${idx === 0 ? 'Back' : 'Previous'}</button>

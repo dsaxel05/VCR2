@@ -7,9 +7,9 @@ sys.path.insert(0, str(root/'tools'))
 from jsstrip import strip_js, compact_css as strip_css   # JS: comments and indentation (and the indentation inside HTML templates); CSS: also whitespace (tests/css_compact_test.py)
 src = root/'src' if (root/'src'/'shell.html').exists() else root
 shell = (src/'shell.html').read_text(encoding='utf-8')
-css_files = ['style-tokens.css', 'style.css', 'style-v4.css', 'style-studio.css', 'style-identity.css']
+css_files = ['style-tokens.css', 'style.css', 'style-v4.css', 'style-studio.css', 'style-identity.css', 'style-ledger.css']
 js_files = ['core.js', 'provenance.js', 'util.js', 'ledger.js', 'series.js', 'deal.js', 'market.js', 'sim.js', 'sim-async.js', 'patterns.js', 'checklist.js',
-            'library.js', 'config.js', 'account.js', 'account-sync.js', 'account-vault.js', 'account-ui.js', 'account-lib.js', 'owner.js', 'owner-settings.js', 'owner-diff.js', 'theme.js', 'icons.js', 'charts.js', 'report.js', 'fixlinks.js', 'exports.js', 'sfw-begin', 'xlsx.js', 'smartfill-io.js', 'smartfill-pdf.js', 'smartfill-readers.js', 'smartfill-lang.js', 'smartfill-dict.js', 'smartfill-engine.js', 'smartfill-resolve.js', 'sfw-end', 'smartfill-worker.js', 'smartfill-ui.js', 'intel.js', 'intel-ui.js', 'studio.js', 'studio2.js', 'studio-details.js', 'studio-safety.js', 'studio-smartfill.js', 'studio-accounts.js', 'demo.js', 'motion.js', 'actions.js', 'boot.js']
+            'library.js', 'config.js', 'account.js', 'account-sync.js', 'account-vault.js', 'account-ui.js', 'account-lib.js', 'owner.js', 'owner-settings.js', 'owner-diff.js', 'theme.js', 'icons.js', 'charts.js', 'report-visual.js', 'report.js', 'fixlinks.js', 'exports.js', 'sfw-begin', 'xlsx.js', 'smartfill-io.js', 'smartfill-pdf.js', 'smartfill-readers.js', 'smartfill-lang.js', 'smartfill-dict.js', 'smartfill-phrases.js', 'smartfill-engine.js', 'smartfill-resolve.js', 'sfw-end', 'smartfill-worker.js', 'ws-ocr.js', 'smartfill-ui.js', 'intel.js', 'intel-ui.js', 'studio.js', 'studio2.js', 'studio-details.js', 'studio-safety.js', 'studio-smartfill.js', 'studio-accounts.js', 'demo.js', 'motion.js', 'actions.js', 'boot.js']
 css = '\n'.join((src/f).read_text(encoding='utf-8') for f in css_files if (src/f).exists())
 # the Smart fill reader and engine also run in a background thread, built at run time from the text between these two markers
 SFW = {'sfw-begin': "void 'SFW{';", 'sfw-end': "void '}SFW';"}
@@ -91,11 +91,11 @@ print('built index.html', len(out.splitlines()), 'lines', len(out.encode())//102
 # Its own policy: the same script-hash rule; connect-src adds Google's Drive, Sheets and Docs APIs and the intake address.
 flow_js = ['core.js', 'provenance.js', 'util.js', 'ledger.js', 'series.js', 'deal.js', 'market.js', 'sim.js', 'sim-async.js', 'patterns.js', 'checklist.js',
            'library.js', 'config.js', 'account.js', 'owner.js', 'owner-settings.js', 'owner-diff.js', 'theme.js', 'icons.js', 'exports.js', 'sfw-begin', 'xlsx.js', 'smartfill-io.js', 'smartfill-pdf.js', 'smartfill-readers.js',
-           'smartfill-lang.js', 'smartfill-dict.js', 'smartfill-engine.js', 'smartfill-resolve.js', 'sfw-end', 'smartfill-worker.js',
+           'smartfill-lang.js', 'smartfill-dict.js', 'smartfill-phrases.js', 'smartfill-engine.js', 'smartfill-resolve.js', 'sfw-end', 'smartfill-worker.js',
            'flow-prelude.js', 'ws-core.js', 'ws-lp.js', 'ws-ocr.js', 'ws-google.js', 'ws-store.js', 'ws-run.js', 'ws-ui.js', 'ws-settings.js', 'flow-boot.js', 'ws-lpui.js']
 if (src/'flow-shell.html').exists():
     fshell = re.sub(r'ICON:([a-z]+)', _icon, (src/'flow-shell.html').read_text(encoding='utf-8'))
-    fcss = '\n'.join((src/f).read_text(encoding='utf-8') for f in css_files + ['style-flow.css'] if (src/f).exists())
+    fcss = '\n'.join((src/f).read_text(encoding='utf-8') for f in css_files[:-1] + ['style-flow.css'] + css_files[-1:] if (src/f).exists())
     fjs = '\n'.join(SFW[f] if f in SFW else (src/f).read_text(encoding='utf-8') for f in flow_js if f in SFW or (src/f).exists())
     if not (len(sys.argv) > 1 and sys.argv[1] == '--readable'):
         fcss = strip_css(fcss); fjs = strip_js(fjs, html=True, tight=True)

@@ -177,8 +177,9 @@
           </div>
           <figure class="specimen" aria-label="Example finding from the fictional Northwind Data sample">
             <figcaption class="spec-cap"><span>Northwind Data</span><span class="spec-tag">fictional sample, Series A</span></figcaption>
-            <div class="spec-row"><span class="spec-l">Net revenue retention in the deck</span><b class="spec-v claimed">134%</b></div>
+            <div class="spec-row"><span class="spec-l">Net revenue retention, says the deck</span><b class="spec-v claimed">134%</b></div>
             <div class="spec-row"><span class="spec-l">Rebuilt from the customer ledger</span><b class="spec-v proven"><span class="ev-mark" data-cu-from="134">98.8%</span></b></div>
+            <div class="gap-track" aria-hidden="true"><i class="gap-line" style="left:18%;width:64%"></i><i class="gap-true" style="left:18%"></i><i class="gap-said" style="left:82%"></i></div>
             <div class="spec-gap"><span class="spec-gap-ico" aria-hidden="true">ICON:warn</span><span><b>35.2 points apart</b>, in the company’s favour. Nine more headline figures in this deck disagree with the arithmetic.</span></div>
             <p class="spec-ask"><span>Question for the founders</span>Which cohort and which period does the deck’s NRR cover, and does it include customers who left?</p>
           </figure>
@@ -274,7 +275,9 @@
         <h2 class="pg-title">Give it the source material</h2>
         <p class="pg-desc">The strongest evidence is the company’s own data. Structured files are parsed in your browser, nothing is sent anywhere. Narrative material can optionally be read by a model you choose, and every extracted value keeps the line it came from.</p>
 
-        <div class="block-title">Structured data · parsed locally, no AI</div>
+        <div id="sf-intake"></div>
+
+        <div class="block-title">Or load the two key files one by one</div>
         <div class="intake-grid">
           <div class="intake-box" id="ledger-box">
             <h3>Customer revenue ledger <span class="pill">most valuable</span></h3>
@@ -297,8 +300,6 @@
             <div id="series-status"></div>
           </div>
         </div>
-
-        <div id="sf-intake"></div>
 
         <div class="block-title" style="margin-top:26px">Narrative material · optional AI extraction</div>
         <div class="warnstrip" id="intake-warn">

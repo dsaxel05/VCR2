@@ -216,7 +216,7 @@ function sfLocale(text) {   /* "en" (1,234.5) or "eu" (1.234,5 / 1 234,5), decid
 }
 /* dates are not figures: blanked out (same length, so positions hold) before numbers and their labels are read */
 function sfBlankDates(text) {
-  return String(text == null ? '' : text).replace(/\b(19|20)\d\d-\d\d(-\d\d)?\b|\b\d{1,2}\/\d{1,2}\/(19|20)?\d\d\b|\b(?:au|as of|on|le|al|am|el|il|em|op|per|zum)\s\d{1,2}\/\d{1,2}\b|\b(19|20)\d\d\/\d\d(\/\d\d)?\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?[ -]\d{1,2}(,? (19|20)\d\d)?\b|\b\d{1,2}(?:er|\.)?\s(?:de\s)?(?:jan|feb|f[eé]v|m[aä]r|mrz|mrt|apr|avr|abr|ma[iy]|mag|mei|ju[nli]|giu|lug|aug|ago|ao[uû]|se[pt]|o[ck]t|ott|out|nov|d[eé]c|dez|dic|ene|gen)[a-zà-ÿ]*\.?\s(?:de\s)?(19|20)\d\d\b|\b(q[1-4]|t[1-4]|[1-4]t|h[12]|s[12]|fy|gj|ej)\s?'?(19|20)?\d\d\b|\b(?:in|by|since|until|en|fin|end of|im|seit|bis|ende|nel|dal|desde|hasta|em|sinds|eind|depuis)\s(?:19|20)\d\d\b(?![.,]\d)(?!\s?(?:[%kKmMbB$€£]|bn\b|million))|\bsoc\s?[12]\b|\biso\s?\d{4,5}\b|\bsev(erity)?[- ]?[0-4]\b|\bp[0-4]\b/gi, x => ' '.repeat(x.length)).replace(SF_DAY_MONTH, x => ' '.repeat(x.length));
+  return String(text == null ? '' : text).replace(/\b(19|20)\d\d-\d\d(-\d\d)?\b|\b\d{1,2}\/\d{1,2}\/(19|20)?\d\d\b|\b(?:au|as of|on|le|al|am|el|il|em|op|per|zum)\s\d{1,2}\/\d{1,2}\b|\b(19|20)\d\d\/\d\d(\/\d\d)?\b|\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?[ -]\d{1,2}(?![\d%kKmMbB$€£]|[.,]\d)(,? (19|20)\d\d)?\b|\b\d{1,2}(?:er|\.)?\s(?:de\s)?(?:jan|feb|f[eé]v|m[aä]r|mrz|mrt|apr|avr|abr|ma[iy]|mag|mei|ju[nli]|giu|lug|aug|ago|ao[uû]|se[pt]|o[ck]t|ott|out|nov|d[eé]c|dez|dic|ene|gen)[a-zà-ÿ]*\.?\s(?:de\s)?(19|20)\d\d\b|\b(q[1-4]|t[1-4]|[1-4]t|h[12]|s[12]|fy|gj|ej)\s?'?(19|20)?\d\d\b|\b(?:in|by|since|until|en|fin|end of|im|seit|bis|ende|nel|dal|desde|hasta|em|sinds|eind|depuis)\s(?:19|20)\d\d\b(?![.,]\d)(?!\s?(?:[%kKmMbB$€£]|bn\b|million))|\bsoc\s?[12]\b|\biso\s?\d{4,5}\b|\bsev(erity)?[- ]?[0-4]\b|\bp[0-4]\b/gi, x => ' '.repeat(x.length)).replace(SF_DAY_MONTH, x => ' '.repeat(x.length));
 }
 function sfNumbers(text, ctx) {
   ctx = ctx || {}; const out = [];
@@ -243,6 +243,8 @@ function sfNumbers(text, ctx) {
     else if (/^(months?|mos?\.?|mois|meses|mes|monaten?|monat|mesi|mese|maanden|maand|mnd)$/.test(u)) unit = 'months';
     else if (/^(days?|jours|dias|tagen?|giorni|dagen)$/.test(u)) unit = 'days';
     else if (/^(years?|yrs?|ans|anos|jahren?|anni|jaren|jaar)$/.test(u)) unit = 'years';
+    /* "$260k monthly", "$260k a month": money with its period, not a number of months */
+    if (ccy && /^(months|days|years)$/.test(unit)) { unit = '$'; SF_NUM_RE.lastIndex = m.index + m[0].lastIndexOf(m[9]); }
     if ((mw.length > 1 && mult >= 1e6) || ccy) unit = unit || '$';
     const neg = !!m[3] && (m[3] !== '(' || !!m[8]);
     let value = v * mult * (neg ? -1 : 1);

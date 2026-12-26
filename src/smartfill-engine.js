@@ -176,6 +176,7 @@ function sfFit(n, fld, ctx) {
   return { value:v, note, converted:note.length > 0 };
 }
 
+const SF_ROUND = /^(round_|pool_target|new_|safe_|notes_)/;   /* what the round will be: a plan by nature */
 /* ── candidates from one document ── */
 function sfCandidates(doc, cls, fields, opts) {
   const out = [], rejects = [], notes = [], text = sfDocText(doc), locale = sfOwn().locale || (doc.kind === 'json' ? 'en' : sfLocale(text));   /* JSON numbers always use a dot */
@@ -189,8 +190,17 @@ function sfCandidates(doc, cls, fields, opts) {
   const head0 = doc.blocks.slice(0, 6).map(b => b.text || '').join(' ');
   const head0f = sfFold(head0), docScale = /\$\s?in millions|in (?:[$€£]\s?|(?:usd|eur|gbp|chf|cad|aud|jpy|sek|nok|dkk|pln|inr|sgd)\s)?millions|\(\$\s?m(illions)?\)|en millions/i.test(head0) || sfLRaw('millions').test(head0f) ? 1e6 : /\$\s?in thousands|in (?:[$€£]\s?|(?:usd|eur|gbp|chf|cad|aud|jpy|sek|nok|dkk|pln|inr|sgd)\s)?thousands|en milliers/i.test(head0) || sfLRaw('thousands').test(head0f) ? 1e3 : 1;
   let curHead = '';
+  let ph = null;   /* what the founder-phrasing rules read in the current block (smartfill-phrases.js) */
+  const SF_TWIN = {}; fields.forEach(f => { if (f.d.claim) { SF_TWIN[f.id] = f.d.claim; SF_TWIN[f.d.claim] = f.id; } });
   const add = (fld, value, c) => {
     if (!fld || fld.d.skip) return;
+    if (ph && c.via !== 'phrase' && typeof value === 'number') {
+      const raw = String(c.raw || '');
+      if (ph.fields.has(fld.id)) return;   /* the phrase already gave this field in this block */
+      if ([...ph.claimed].some(r => raw.includes(r))) { reject(fld, 'the figure belongs to another field in its sentence', c.snippet); return; }
+      if (!/vs_primary/.test(fld.id) && [...ph.third].some(r => raw.includes(r))) { reject(fld, 'a figure about another company', c.snippet); return; }
+      if (!SF_ROUND.test(fld.id) && [...ph.future].some(r => raw.includes(r))) { reject(fld, 'a plan or a target, not today’s figure', c.snippet); return; }
+    }
     /* a number under a definitions, footnotes, appendix or assumptions heading explains a figure; it is not the figure (Low at most) */
     if (/definition|footnote|appendix|glossary|methodolog|assumption|basis of preparation/i.test(curHead) || sfLRe('defs').test(sfFold(curHead))) { c = Object.assign({}, c, { struct:(c.struct || 1) * 0.6, notes:(c.notes || []).concat([`under "${curHead.slice(0, 40)}"`]) }); }
     out.push(Object.assign({ field:fld.id, value, file:doc.file, role:cls.role, type:cls.type }, c));
@@ -319,13 +329,47 @@ function sfCandidates(doc, cls, fields, opts) {
       const per = /\b(\d{1,3})\s*(?:months|mos|mois|meses|monaten|monate|mesi|maanden)\b/i.exec(text.slice(n.end, n.end + 40));
       if (/_l12$/.test(m.f.id) && per && +per[1] !== 12) { reject(m.f, `a ${per[1]}-month figure, not 12 months`, clause); return; }
       if (/_l12$/.test(m.f.id) && (/\b(in|during|for)\s+(january|february|march|april|may|june|july|august|september|october|november|december|the (month|quarter)|q[1-4])\b|\b(this|last) (month|quarter)\b|\bper (month|quarter)\b/i.test(text.slice(n.end, n.end + 50)) || SF_ONE_MONTH.test(sfFold(text.slice(n.end, n.end + 50))))) { reject(m.f, 'a one-month or one-quarter figure, not 12 months', clause); return; }
+      if (/_l12$/.test(m.f.id) && cls.type === 'update' && !/12 months|twelve months|\byear\b|\bltm\b|\bttm\b|annual/i.test(clause)) { reject(m.f, 'an update speaks of the month: no word says it is a 12-month figure', clause); return; }
       if (!yoy && (/\b(last year|a year ago|12 months ago|prior year|il y a)\b/i.test(bw + ' ' + text.slice(n.end, n.end + 25).split(/\d/)[0]) || sfLRe('prior').test(sfFold(bw + ' ' + text.slice(n.end, n.end + 30))))) { const pf = m.f.d.prior && byId.get(m.f.d.prior); if (!pf) return; m = { f:pf, s:m.s }; }
       valueOf(m, n.raw, { via:'sentence', loc:b.loc, struct, snippet:clause.trim(), ctx:{ locale, pctHeader:/%|percent/i.test(n.raw) }, foot:/[¹²³*†]/.test(label) });
     });
   };
+  let title = '', titlePage = '', post = null;
+  const pageOf = b => String(b.loc || '').replace(/,.*$/, ''), prose = b => b && (b.type === 'para' || b.type === 'list' || b.type === 'kv' || b.type === 'heading') && !(b.hints && (b.hints.furniture || b.hints.speakerNotes || b.hints.json));
+  const NEAR12 = /\b(12|twelve) months\b|\byear[- ]over[- ]year\b|\byoy\b|\b(last|past|a) year\b/i, ownName = name => { const w = String(name).split(' ')[0].toLowerCase(); return w.length > 2 && ((doc.file || '').toLowerCase().includes(w) || (text.toLowerCase().split(w).length - 1) >= 3 || (typeof S !== 'undefined' && S && String(S.name || '').toLowerCase().includes(w)) || !!sfMatch(name, fields, '')); };
+  const phrases = (b, bi) => {
+    ph = null; const t = b.text || '';
+    if (!prose(b)) return;
+    if (pageOf(b) !== titlePage && /page|slide/i.test(pageOf(b))) { title = ''; titlePage = pageOf(b); }
+    if (!/\d/.test(t)) { if (t.length < 48 && t.split(' ').length <= 6 && !/[.!?,]$/.test(t)) title = t; return; }
+    ph = { fields:new Set(), claimed:new Set(), third:new Set(), future:new Set() };
+    const near = [bi - 2, bi - 1, bi, bi + 1, bi + 2].some(k => prose(doc.blocks[k]) && NEAR12.test(doc.blocks[k].text || ''));
+    for (const seg of t.split(/(?<=[.!?])\s+(?=[A-Z0-9"“($€£])|\s*[|•·;]\s+|\n/).slice(0, 60)) {
+      const r = sfpLine(seg, locale, { title, near12:near, term:cls.type === 'termsheet', own:ownName }); if (!r) continue;
+      const raws = sfNumbers(seg, { locale }).map(n => n.raw);
+      if (r.third) { raws.forEach(x => ph.third.add(x)); continue; }
+      if (r.future) raws.forEach(x => ph.future.add(x));
+      r.claimed.forEach(x => ph.claimed.add(x));
+      for (const c of r.out) {
+        if (c.field === '_post') { post = { c, seg, loc:b.loc }; continue; }
+        const f = byId.get(c.field); if (!f || (r.future && !SF_ROUND.test(c.field))) continue;
+        /* the engine's own plan, target and market words, in every language it knows; and in a language these rules do not
+           cover, a line with two figures of a kind is left to the general matching (which side is today's is a language matter) */
+        if (!SF_ROUND.test(c.field) && !/^(stated_tam|target_accounts|total_raised|founders_count|pmf_very_disappointed)$/.test(c.field) && sfNotActual(seg, f)) { ph.future.add(c.n.raw); reject(f, 'a target, forecast, competitor or market figure', seg); continue; }
+        if (!/^(en|fr)$/.test(_sfLangNow) && (f.unit === '$' ? (r.kinds.$ || 0) + (r.kinds.n || 0) : r.kinds[c.n.unit || 'n']) > 1) { ph.claimed.delete(c.n.raw); continue; }
+        if (f.d && (c.value < f.d.lo || c.value > f.d.hi)) continue;
+        const money = f.unit === '$', cc = c.n.ccy || docCcy;
+        ph.fields.add(c.field); if (SF_TWIN[c.field]) ph.fields.add(SF_TWIN[c.field]);
+        add(f, c.value, { via:'phrase', raw:c.n.raw, loc:b.loc, snippet:seg.trim().slice(0, 160), label:0.96, struct:1, approx:c.n.approx || !!c.n.range, foot:c.n.foot, computed:false,
+          ccy:money ? cc : '', foreign:money && cc !== 'USD', bound:c.n.bound, converted:c.notes.length > 0 && !c.n.range, notes:c.notes });
+      }
+    }
+  };
   doc.blocks.forEach((b, bi) => {
     if (b.type === 'heading') curHead = b.text || '';
-    if (cls.type === 'ledger' && b.type === 'table') return;
+    phrases(b, bi);
+    /* the customer rows of a ledger are not labels; a small label-and-value table in a document that only mentions customers is */
+    if (cls.type === 'ledger' && b.type === 'table' && (cls.conf === 'High' || opts.as === 'ledger' || (b.rows[0] || []).length > 4)) return;
     if (b.type === 'table') { tableCands(b, bi); return; }
     if (b.hints && (b.hints.furniture || b.hints.speakerNotes)) return;
     if (b.type === 'kv') { blockKV(b.rows[0][0], b.rows[0][1], b, bi); return; }
@@ -335,6 +379,15 @@ function sfCandidates(doc, cls, fields, opts) {
     /* a KPI tile split in two blocks (PDF, HTML): a short value block next to a short label block */
     const nxt = doc.blocks[bi + 1], VAL = /^[~≈]?[-(]?[$€£]?\s?\d[\d,.  ]*\s?(%|x|[kKmMbB](n)?|M€|k€|M\$)?\)?[¹²³*†]?$/;
     const isVal = VAL.test(t.trim()) || (t.length < 30 && SF_NUM_CELL.test(sfFold(t.trim())));
+    /* which side the label is on: a run "ARR, $4.8M, NRR, 112%" starts with a label, "$4.8M, ARR, 112%, NRR" with a value */
+    const isV = x => x && (VAL.test((x.text || '').trim()) || ((x.text || '').length < 30 && SF_NUM_CELL.test(sfFold((x.text || '').trim())))), isL = x => x && x.text && x.text.length < 60 && !/\d{2}/.test(x.text) && !isV(x);
+    let side = 1; if (isVal) { let k = bi; while (k > 0 && (isV(doc.blocks[k]) ? isL(doc.blocks[k - 1]) : isV(doc.blocks[k - 1]))) k--; if (!isV(doc.blocks[k]) && sfMatch(doc.blocks[k].text, fields, '')) side = -1; }
+    const lab = doc.blocks[bi + side];
+    if (isVal && isL(lab)) {
+      const whole = side > 0 ? `${t} ${lab.text}` : `${lab.text}: ${t}`, r = sfpLine(whole, locale, { title, near12:false, own:ownName });
+      if (r && r.out.length && !r.third && !r.future) { ph = null; phrases({ type:'para', text:whole, loc:b.loc, hints:{} }, -9); return; }
+    }
+    if (isVal && side < 0 && lab) { const m = sfMatch(lab.text, fields, ''); if (m && m.f.t === 'num') valueOf(m, t, { via:'tile', loc:b.loc, struct:0.9, snippet:`${lab.text}: ${t}`, ctx:{ locale } }); return; }
     if (isVal && nxt && nxt.text && nxt.text.length < 60 && !/\d{2}/.test(nxt.text)) {
       const m = sfMatch(nxt.text, fields, ''); if (m && m.f.t === 'num') valueOf(m, t, { via:'tile', loc:b.loc, struct:0.9, snippet:`${nxt.text}: ${t}`, ctx:{ locale }, foot:/[¹²³*†]/.test(nxt.text) });
       return;
@@ -342,7 +395,11 @@ function sfCandidates(doc, cls, fields, opts) {
     if (isVal) return;
     if (/\d/.test(t)) sentenceCands(b, t);
   });
-  curHead = '';
+  curHead = ''; ph = null;
+  if (post && byId.get('round_pre_money') && !out.some(c => c.field === 'round_pre_money')) {   /* "$20M post": the pre-money is the post-money minus the round */
+    const rs = out.filter(c => c.field === 'round_size').sort((a, z) => (z.label * z.struct) - (a.label * a.struct))[0];
+    if (rs && post.c.value > rs.value) add(byId.get('round_pre_money'), post.c.value - rs.value, { via:'phrase', raw:post.c.n.raw + ' post', loc:post.loc, snippet:post.seg.trim().slice(0, 160), label:0.96, struct:1, computed:true, ccy:post.c.n.ccy || docCcy, foreign:(post.c.n.ccy || docCcy) !== 'USD', notes:[`post-money ${post.c.n.raw} minus the round`] });
+  }
   sfChoices(doc, cls, fields, byId, add, text);
   const restricted = doc.blocks.flatMap(b => (b.type === 'kv' || b.type === 'table') ? b.rows.map(r => { const c = r.filter(Boolean); return [c.find(x => !/^[\d\s,.()-]+$/.test(x)) || '', c.pop() || '']; }) : (/^([^:]{3,80}):\s*(.+)$/.exec(b.text || '') || []).length ? [/^([^:]{3,80}):\s*(.+)$/.exec(b.text).slice(1)] : []).find(r => /restricted|collateral/i.test(r[0]) && !/excluding|excl/i.test(r[0]) && /\d/.test(r[1]));
   const own = sfOwn();

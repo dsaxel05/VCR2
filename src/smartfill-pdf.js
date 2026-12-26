@@ -311,7 +311,9 @@ function sfPdfBlocks(lines, doc, loc, H) {
     }
     if (l.size > body * 1.25 && l.text.length < 120) { flush(); doc.blocks.push({ type:'heading', text:l.text, loc, hints:{ size:l.size } }); i++; continue; }
     const gapAbove = i ? lines[i - 1].y - l.y : 0;
-    if (para && gapAbove < l.size * 1.9 && !/[.!?:]$/.test(para.text) && para.text.length < 600) para.text += (/\w-$/.test(para.text) && /^[a-z]/.test(l.text) ? '' : ' ') + l.text;
+    /* slides: a short line then a line that starts afresh is a new statement, not the rest of the sentence */
+    const afresh = para && i && lines[i - 1].text.length < 58 && /^[A-Z0-9$€£~≈<>+"“(•-]/.test(l.text) && !/(?:[,&(/-]|\b(?:and|or|of|the|a|an|to|in|for|with|at|by|from|our|et|de|la|le|les|des|du))$/i.test(para.text);
+    if (para && !afresh && gapAbove < l.size * 1.9 && !/[.!?:]$/.test(para.text) && para.text.length < 600) para.text += (/\w-$/.test(para.text) && /^[a-z]/.test(l.text) ? '' : ' ') + l.text;
     else { flush(); para = { type:/^[¹²³*†‡]/.test(l.text) ? 'note' : 'para', text:l.text, loc, hints:{ edge:l.y > H * 0.9 || l.y < H * 0.08 } }; }
     i++;
   }

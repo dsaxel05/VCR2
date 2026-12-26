@@ -51,13 +51,15 @@ function renderResult(R) {
   if (REPORT_VIEW_MOVED[_rtab]) _rtab = REPORT_VIEW_MOVED[_rtab];
   if (!tabs.some(t => t[0] === _rtab)) _rtab = 'overview';
 
+  $id('result-content').dataset.tab = _rtab;
   setHTML($id('result-content'), `${evidFileNote()}${typeof acctLedgerNote === 'function' ? acctLedgerNote() : ''}
     <div class="res-hero">
       <div>
         <div class="res-company">${esc(S.name)}</div>
         <div class="res-meta">${esc(stageName)} · ${esc(modelName)} · ${esc(date)}${S.asof ? ' · data as of ' + esc(monthLong(S.asof)) : ''}</div>
-        <div class="res-meta" style="margin-top:3px">${esc(mktInfo().label)} (${esc(curSym())}) · market data ${esc(MARKET_DATA.updated)} · rubric ${esc(sc.rubric)} · run ${esc(R.hash)}${R.LED ? ' · customer ledger' : ''}${S.series ? ' · monthly financials' : ''}</div>${typeof sfReportLine === 'function' && sfReportLine() ? `<div class="res-meta">${esc(sfReportLine())}</div>` : ''}
-        <div class="rule-d" aria-hidden="true"></div>
+        <p class="res-say">${esc(verdictLine(R))}</p>
+        <div class="res-go"><button type="button" class="btn btn-primary" data-click="presentOpen">Walk me through it</button><button type="button" class="btn" data-click="printMemo">Print the IC memo</button></div>
+        <div class="res-run">${esc(mktInfo().label)} (${esc(curSym())}) · market data ${esc(MARKET_DATA.updated)} · rubric ${esc(sc.rubric)} · run ${esc(R.hash)}${R.LED ? ' · customer ledger' : ''}${S.series ? ' · monthly financials' : ''}</div>${typeof sfReportLine === 'function' && sfReportLine() ? `<div class="res-meta">${esc(sfReportLine())}</div>` : ''}
       </div>
       <div class="score-card">${bandHTML(sc)}${blocked
         ? `<div class="verdict-pill vp-avoid gate-pill">${icon('stop')}${sc.gates.length} gate${sc.gates.length === 1 ? '' : 's'} open: resolve before terms</div>` : ''}</div>
@@ -118,7 +120,7 @@ function toggleDetail(b) {
   b.textContent = on ? 'Hide details' : 'Show details'; b.setAttribute('aria-expanded', String(on));
 }
 function rtab(btn, id) {
-  _rtab = id;
+  _rtab = id; $id('result-content').dataset.tab = id;
   document.querySelectorAll('.rtab').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); b.setAttribute('tabindex', '-1'); });
   document.querySelectorAll('.rpane').forEach(p => p.classList.remove('active'));
   btn.classList.add('active'); btn.setAttribute('aria-selected', 'true'); btn.setAttribute('tabindex', '0');
@@ -304,8 +306,9 @@ function glanceRows(R) {
 }
 function paneOverview(R) {
   const next = bottomLines(R).find(l => l[0] === 'Next step');
-  return `<div class="glance">${glanceRows(R).map(r => `<div class="gl-row"><div class="gl-k">${esc(r.k)}</div><div class="gl-v"><b>${esc(r.fig)}</b>${r.sub ? `<span>${esc(r.sub)}</span>` : ''}</div>
-      <button type="button" class="gl-go" data-click="goTab" data-a="${esc(r.tab)}">${esc(r.go)} <span aria-hidden="true">›</span></button></div>`).join('')}
+  const pic = { findings:() => figuresPic(R, 6), revenue:() => sparkline(revValues(R), 'Recurring revenue over time'), runway:() => runwayPic(R), deal:() => pricePic(R), risks:() => riskPic(R) };
+  return `<div class="glance">${glanceRows(R).map(r => { const p = pic[r.tab] ? pic[r.tab]() : ''; return `<div class="gl-row${r.tab === 'risks' ? ' gl-half' : ''}"><div class="gl-h"><div class="gl-k">${esc(r.k)}</div>
+      <button type="button" class="gl-go" data-click="goTab" data-a="${esc(r.tab)}">${esc(r.go)} <span aria-hidden="true">›</span></button></div><div class="gl-v"><b>${esc(r.fig)}</b>${r.sub ? `<span>${esc(r.sub)}</span>` : ''}</div>${p ? `<div class="gl-pic">${p}</div>` : ''}</div>`; }).join('')}
     ${next ? `<div class="gl-row gl-next"><div class="gl-k">Next step</div><div class="gl-v"><b>${esc(next[1])}</b></div></div>` : ''}</div>
     ${intelInviteHTML()}`;
 }

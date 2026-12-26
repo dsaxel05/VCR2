@@ -32,13 +32,13 @@ function renderSfIntake() {
   const el = $id('sf-intake'); if (!el) return;
   if (!sfEnabled()) { setHTML(el, ''); return; }
   const n = SFS.files.length;
-  setHTML(el, `<div class="block-title">Smart fill · reads your documents in this browser, no AI</div>
-    <div class="intake-grid sf-grid">
-      <div class="intake-box">
-        <h3>Drop everything here</h3>
-        <p>Decks, models, term sheets, cap tables, bank letters, updates and exports, or a .zip of the data room. Nothing is uploaded: the documents are read in this browser and forgotten when you close the tab.</p>
-        <div class="drop-zone" id="sf-drop" tabindex="0" role="button" aria-describedby="sf-drop-hint">Drop files, a folder or a .zip here, or press Enter to choose files</div>
-        <div class="field-hint" id="sf-drop-hint">Up to ${SF_LIMIT.files} files, 25 MB each. PDF, Word, PowerPoint, Excel, OpenDocument, e-mail, CSV, JSON, HTML, RTF and text.</div>
+  const done = SFS.files.filter(f => f.status === 'done').length;
+  setHTML(el, `<div class="sf-hero">
+        <h3>Smart fill: drop everything, the form fills itself</h3>
+        <p>Deck, model, cap table, term sheet, bank letter, updates, customer ledger, or the whole data room as a .zip. Everything is read in this browser, with no AI, and forgotten when you close the tab.</p>
+        <div class="drop-zone" id="sf-drop" tabindex="0" role="button" aria-describedby="sf-drop-hint">Drop files, a folder or a .zip here, or click to choose</div>
+        <div class="field-hint" id="sf-drop-hint" style="margin-top:8px">Up to ${SF_LIMIT.files} files, ${Math.round(SF_LIMIT.file / 1048576)} MB each. PDF, Word, PowerPoint, Excel, OpenDocument, e-mail, CSV, JSON, HTML, RTF, text, and scanned decks or screenshots (OCR).</div>
+        ${SFS.reading ? `<div class="sf-prog" role="progressbar" aria-label="Reading the documents" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}"><i style="width:${Math.max(4, Math.round(done / n * 100))}%"></i></div><p class="field-hint">Reading ${Math.min(done + 1, n)} of ${n}</p>` : ''}
         <div class="sf-actions">
           <button class="btn btn-primary" id="sf-read" data-click="sfRead" ${n && !SFS.reading ? '' : 'disabled'}>Read my documents</button>
           ${SFS.reading ? '<button class="btn btn-ghost" data-click="sfCancel">Cancel</button>' : ''}
@@ -47,11 +47,12 @@ function renderSfIntake() {
           ${n ? '<button class="btn btn-ghost" data-click="sfForget">Forget documents</button>' : ''}
         </div>
         <ul class="sf-files" id="sf-files" aria-live="polite">${SFS.files.map(sfChipHTML).join('')}</ul>
-      </div>
-      <div class="intake-box sf-guide" id="sf-guide">${sfGuideHTML()}</div>
+        <details class="more-options sf-guide" id="sf-guide"${SF_GUIDE_OPEN.v ? ' open' : ''}><summary><span>What can I drop, and what is still missing?</span></summary>${sfGuideHTML()}</details>
     </div>`);
+  const gd = $id('sf-guide'); if (gd && gd.addEventListener) gd.addEventListener('toggle', () => { SF_GUIDE_OPEN.v = gd.open; });
   sfWireDrop();
 }
+const SF_GUIDE_OPEN = { v:false };
 const SF_TYPE_NAME = id => (sfGuide().find(g => g.id === id) || { name:id === 'unknown' ? 'Not recognised' : id }).name;
 function sfChipHTML(f, i) {
   const r = f.res, st = f.status || 'waiting', tiers = f.extract ? f.extract.proposals.reduce((a, p) => (a[p.tier] = (a[p.tier] || 0) + 1, a), {}) : {};
@@ -59,7 +60,8 @@ function sfChipHTML(f, i) {
   return `<li class="sf-chip${r && !r.ok ? ' bad' : ''}">
     <div class="sf-chip-h"><b>${esc(f.name)}</b> <span class="field-hint">${esc(sfSize(f.size))}${size ? ' · ' + esc(size) : ''}</span>
       <button class="btn btn-ghost btn-sm" data-click="sfRemove" data-a="#${i}" aria-label="Remove ${esc(f.name)}">×</button></div>
-    ${r && !r.ok ? `<div class="sf-why"><b>Could not read it.</b> ${esc(r.why[0])} <span class="field-hint">Fix: ${esc(r.why[1])}</span></div>` : ''}
+    ${r && !r.ok ? `<div class="sf-why"><b>Could not read it.</b> ${esc(r.why[0])} <span class="field-hint">Fix: ${esc(r.why[1])}</span>${sfCanOcr(r) ? ` <button type="button" class="btn btn-sm" data-click="sfOcr" data-a="#${i}"${f.ocring ? ' disabled' : ''}>${f.ocring ? 'Reading the pictures…' : 'Read it with OCR'}</button>` : ''}</div>` : ''}
+    ${f.ocr ? '<div class="sf-why warn">Read with OCR from pictures: check each figure against the original. Its values are never ticked for you.</div>' : ''}
     ${st === 'reading' ? '<div class="field-hint">Reading…</div>' : ''}
     ${cls ? `<div class="sf-chip-row">
       <span class="pill">${esc(SF_TYPE_NAME(cls.type))} · ${esc(cls.conf.toLowerCase())} confidence</span>
@@ -79,7 +81,8 @@ function sfGuideHTML() {
     <details class="sf-what"><summary>Formats</summary>
       <p><b>Best:</b> the original exports. Excel, CSV, PDF made by the software that wrote it, Word, PowerPoint, JSON from your billing or analytics tool.</p>
       <p><b>Good:</b> Markdown, text, e-mails (.eml), web pages saved as .html, RTF, OpenDocument, a .zip of the data room, pasted text.</p>
-      <p><b>Cannot read:</b> scanned PDFs and pictures (no OCR offline: export the original or paste the text); old .xls, .doc and .ppt (Save As the new format); password-protected files (save a copy without the password); links to Google Docs, Notion, Drive or DocSend (download the file, VCR2 never fetches the web); .pages, .numbers and .key (export to PDF or Office).</p>
+      <p><b>With OCR:</b> scanned PDFs, image-only slides and screenshots, in English. It is slower, and its values are shown for you to check, never ticked.</p>
+      <p><b>Cannot read:</b> old .xls, .doc and .ppt (Save As the new format); password-protected files (save a copy without the password); links to Google Docs, Notion, Drive or DocSend (download the file, VCR2 never fetches the web); .pages, .numbers and .key (export to PDF or Office).</p>
     </details>
     <div class="sf-cov" aria-label="Coverage of the evidence form">${cov.map(c => `<div class="sf-cov-row"><span>${esc(c.title)}</span><span class="m">${c.filled} of ${c.total}</span><span class="sf-bar" aria-hidden="true"><i style="width:${c.total ? Math.round(c.filled / c.total * 100) : 0}%"></i></span>${next[c.id] ? `<span class="field-hint">Best next: ${esc(next[c.id].name)}</span>` : ''}</div>`).join('')}</div>
     <details class="sf-types"><summary>Document types (${Object.keys(byType).length} of ${g.length} provided)</summary>
@@ -239,6 +242,24 @@ function sfUnmapped() {
   return SFS.files.flatMap(f => f.extract ? f.unmapped || [] : []).sort((a, b) => b.w - a.w || (a.file < b.file ? -1 : 1)).slice(0, 40);
 }
 
+/* A document made of pictures (a scan, a screenshot, a deck exported as images): its text is recognised by the OCR thread
+   served from this site (vendor/ocr), then read by the same rules. A misread digit looks like a digit, so nothing is ever ticked. */
+const sfCanOcr = r => !!r && !r.ok && /^(scanned_pdf|image)$/.test(r.code) && typeof wsOcrFile === 'function' && typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
+async function sfOcr(i) {
+  const f = SFS.files[i]; if (!f || f.ocring) return;
+  f.ocring = true; renderSfIntake();
+  try {
+    const u8 = f.u8 || new Uint8Array(await f.file.arrayBuffer()), o = await wsOcrFile(u8.slice(), f.name.split('/').pop());
+    if (!o.ok) { toast(`OCR could not read it: ${o.why}.`, 'err', 6000); return; }
+    f.res = { file:f.name.split('/').pop(), size:f.size, kind:'ocr', ok:true, doc:o.doc }; f.inWorker = false; f.ocr = true; f.status = 'done';
+    f.extract = sfExtract(f.res, { model:S.model, as:f.as || null });
+    f.extract.proposals.forEach(p => { if (p.tier === 'High') p.tier = 'Medium'; p.why = (p.why || []).concat([`read from a picture with OCR (${o.doc.ocrConfidence}% sure of its letters)`]); });
+    f.unmapped = sfUnmappedDoc(f.res, f.extract, sfFields(S.model));
+    sfResolveNow(); toast(`${f.extract.proposals.length} value${f.extract.proposals.length === 1 ? '' : 's'} found in ${f.name}. Check them against the original.`);
+  } catch (e) { toast('OCR could not run in this browser.', 'err'); }
+  finally { f.ocring = false; renderSfIntake(); }
+}
+
 /* ── the review page ── */
 const SF_VIEW = { tier:'', file:'', sort:'section' };
 function sfReview() { if (!SFS.resolved) return; renderSfReview(); showPage('sfreview'); }
@@ -251,19 +272,27 @@ function renderSfReview() {
   const groups = SF_VIEW.sort === 'confidence' ? [['By confidence', rows.filter(r => r.tier !== 'Low')]] : SECTIONS.map(s => [s.label || s.title || s.id, rows.filter(r => r.tier !== 'Low' && secOf(r.field) === s)]).filter(g => g[1].length);
   const low = rows.filter(r => r.tier === 'Low'), foreign = [...new Set(R.rows.filter(r => r.foreign).map(r => r.ccy))];
   setHTML(el, `<div class="pg-eyebrow">Smart fill</div><h2 class="pg-title">Review before anything is written</h2>
-    <p class="pg-desc">${R.rows.length} value${R.rows.length === 1 ? '' : 's'} proposed from ${SFS.extracts.length} document${SFS.extracts.length === 1 ? '' : 's'}. High confidence rows are ticked; Medium rows are shown unticked; Suggestions are never ticked. Figures from a deck or an update fill the “as stated” fields: VCR2 then compares the company’s claim with the evidence.</p>
+    <p class="pg-desc">${R.rows.length} value${R.rows.length === 1 ? '' : 's'} proposed from ${SFS.extracts.length} document${SFS.extracts.length === 1 ? '' : 's'}, each with the line it was read from. Figures from a deck or an update go to “as stated”, so VCR2 can compare the claim with the evidence.</p>
+    <div class="sf-sum" role="group" aria-label="Proposals by confidence">${[['High', 'hi', 'sure, ticked for you'], ['Medium', 'md', 'likely, for you to check'], ['Low', '', 'only suggestions']].map(([t, c, l]) => { const k = R.rows.filter(r => r.tier === t).length; return `<button type="button" class="${c}" aria-pressed="${SF_VIEW.tier === t}" data-click="sfView" data-a="tier" data-b="${SF_VIEW.tier === t ? '' : t}"><b>${k}</b>${l}</button>`; }).join('')}<div class="cf"><b>${R.conflicts.length}</b>conflict${R.conflicts.length === 1 ? '' : 's'} between documents</div></div>
     <div class="sf-filters" role="group" aria-label="Filter the proposals">
       <label>Confidence <select class="mini-sel" data-change="sfView" data-a="tier"><option value="">All</option>${['High', 'Medium', 'Low'].map(t => `<option${SF_VIEW.tier === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>File <select class="mini-sel" data-change="sfView" data-a="file"><option value="">All files</option>${files.map(f => `<option${SF_VIEW.file === f ? ' selected' : ''} value="${esc(f)}">${esc(f)}</option>`).join('')}</select></label>
       <label>Sort <select class="mini-sel" data-change="sfView" data-a="sort"><option value="section"${SF_VIEW.sort === 'section' ? ' selected' : ''}>By form section</option><option value="confidence"${SF_VIEW.sort === 'confidence' ? ' selected' : ''}>By confidence</option></select></label>
       ${foreign.map(c => `<label>1 ${esc(c)} = <input class="form-inp sf-rate" inputmode="decimal" aria-label="Exchange rate, US dollars for one ${esc(c)}" value="${esc(SFS.rate[c] || '')}" data-change="sfRate" data-a="${esc(c)}"> USD <span class="field-hint">(optional: converts ${esc(c)} rows)</span></label>`).join('')}
     </div>
-    <div class="sf-buttons"><button class="btn btn-primary" data-click="sfAccept" data-a="ticked">Accept ticked</button><button class="btn btn-ghost" data-click="sfAccept" data-a="high">Accept all High</button><button class="btn btn-ghost" data-click="sfCancelReview">Cancel</button></div>
+    <div class="sf-buttons sf-stick"><button class="btn btn-primary" data-click="sfAccept" data-a="ticked">Fill the form with <span id="sf-tick-n">${sfTicked()}</span> ticked</button><button class="btn btn-ghost" data-click="sfAccept" data-a="high">Only the sure ones</button><button class="btn btn-ghost" data-click="sfCancelReview">Cancel</button></div>
     ${groups.map(([t, rs]) => `<h3 class="sf-group">${esc(t)}</h3>${rs.map(sfRowHTML).join('')}`).join('')}
     ${R.conflicts.length ? `<h3 class="sf-group">Conflicts (${R.conflicts.length}): two sources disagree, nothing is filled</h3>${R.conflicts.map(c => `<div class="sf-row sf-conflict"><b>${esc(c.label)}</b><ul>${c.sources.map((s, k) => `<li><label><input type="radio" name="sfc-${esc(c.field)}" data-change="sfPickConflict" data-a="${esc(c.field)}" data-b="#${k}"> ${esc(sfShow(s.value, c.field))} <span class="field-hint">${esc(s.file)} › ${esc(s.loc)}: “${esc(s.snippet)}”</span></label></li>`).join('')}</ul><div class="field-hint">A disagreement between documents is diligence information in itself: ask which is right.</div></div>`).join('')}` : ''}
     ${low.length ? `<h3 class="sf-group">Suggestions (${low.length}): never ticked</h3>${low.map(sfRowHTML).join('')}` : ''}
     ${SFS.unmapped.length ? `<h3 class="sf-group">Numbers with no field (${SFS.unmapped.length})</h3>${SFS.unmapped.map((u, k) => `<div class="sf-row"><span>${esc(u.label)}: <b>${esc(u.raw)}</b> <span class="field-hint">${esc(u.file)} › ${esc(u.loc)}</span></span> <label class="field-hint">Assign to field <select class="mini-sel" data-change="sfAssign" data-a="#${k}"><option value="">…</option>${sfFields(S.model).filter(f => f.t === 'num' && !f.d.skip).map(f => `<option value="${esc(f.id)}">${esc(f.lbl)}</option>`).join('')}</select></label></div>`).join('')}` : ''}
-    <div class="sf-buttons"><button class="btn btn-primary" data-click="sfAccept" data-a="ticked">Accept ticked</button><button class="btn btn-ghost" data-click="sfAccept" data-a="high">Accept all High</button><button class="btn btn-ghost" data-click="sfCancelReview">Cancel</button></div>`);
+    `);
+}
+/* ticked rows, counting the default (High and consistent) for the rows not drawn yet */
+const sfTicked = () => SFS.resolved ? SFS.resolved.rows.filter(r => r.ticked == null ? r.tier === 'High' && !(r.inconsistent || []).length : r.ticked).length : 0;
+/* the line the value was read from, with the figure marked in it */
+function sfQuote(r) {
+  const s = String(r.snippet || ''), raw = String(r.raw || '').trim(), k = raw ? s.indexOf(raw) : -1; if (!s) return '';
+  return `<q class="sf-q">${k < 0 ? esc(s) : `${esc(s.slice(0, k))}<mark>${esc(raw)}</mark>${esc(s.slice(k + raw.length))}`}</q>`;
 }
 const sfShow = (v, id) => { const f = ALL_FIELDS().find(x => x.id === id) || {}; if (typeof v === 'boolean') return v ? 'Yes' : 'No'; if (typeof v !== 'number') return String(v); return f.unit === '$' ? money(v) : f.unit === '%' ? v + '%' : f.unit === 'x' ? v + 'x' : f.unit ? `${v} ${f.unit}` : nf.format(v); };
 function sfRowHTML(r) {
@@ -279,24 +308,23 @@ function sfRowHTML(r) {
       <input type="checkbox" id="${id}" ${r.ticked ? 'checked' : ''} data-change="sfTickRow" data-a="#${i}">
       <label for="${id}" class="sf-label">${esc(r.label)}</label>
       ${valueInput}<span class="field-hint">${f.t === 'num' && typeof r.value === 'number' ? esc(f.unit === '$' ? money(r.value) : f.unit === '%' ? r.value + '%' : f.unit ? r.value + ' ' + f.unit : nf.format(r.value)) : ''}</span>
-      <span class="field-hint">as read “${esc(r.raw || String(r.value))}”</span>
       <span class="pill sf-${r.tier.toLowerCase()}">${esc(r.tier)}</span>
-      <span class="sf-src">${esc(r.file)} › ${esc(r.loc || '')}</span>
     </div>
+    <div class="sf-from">${sfQuote(r)}<span class="sf-src">${esc(r.file)} › ${esc(r.loc || '')}</span></div>
     <div class="sf-row-opts">
       ${r.alts && r.alts.length ? `<label class="field-hint">${r.alts.length} other value${r.alts.length > 1 ? 's' : ''} <select class="mini-sel" data-change="sfAlt" data-a="#${i}"><option value="">keep this one</option>${r.alts.map((a, k) => `<option value="${k}">${esc(sfShow(a.value, r.field))} (${esc(a.file)}, ${esc(a.tier)})</option>`).join('')}</select></label>` : ''}
       ${mine ? `<label class="field-hint"><input type="checkbox" data-change="sfOverwrite" data-a="#${i}"${r.overwrite ? ' checked' : ''}> overwrite the value you typed (${esc(String(S.vals[r.field] ?? S.sel[r.field] ?? S.bools[r.field]))})</label>` : ''}
       ${/^stated_/.test(r.field) && r.evidenceField ? `<label class="field-hint"><input type="checkbox" data-change="sfAlso" data-a="#${i}"${r.also ? ' checked' : ''}> also use as evidence for “${esc((ALL_FIELDS().find(x => x.id === r.evidenceField) || { lbl:r.evidenceField }).lbl)}” (tagged Deck or memo)</label>` : ''}
     </div>
     ${(r.inconsistent || []).length ? `<div class="sf-why warn">Inconsistent: ${esc(r.inconsistent.join('; '))}</div>` : ''}
-    <details class="sf-details"><summary>Why this value</summary><p>“${esc(r.snippet || '')}”</p><p class="field-hint">${esc((r.why || []).concat(r.notes || []).join(' · '))} · score ${Math.round(r.score * 100)}%${r.agree && r.agree.length ? ` · also in ${esc(r.agree.join(', '))}` : ''}</p>
+    <details class="sf-details"><summary>Why this value</summary><p class="field-hint">${esc((r.why || []).concat(r.notes || []).join(' · '))} · score ${Math.round(r.score * 100)}%${r.agree && r.agree.length ? ` · also in ${esc(r.agree.join(', '))}` : ''}</p>
       <p><label class="field-hint">Not this field: move to <select class="mini-sel" data-change="sfMove" data-a="#${i}"><option value="">…</option>${sfFields(S.model).filter(x => x.t === f.t && x.id !== r.field && !x.d.skip).map(x => `<option value="${esc(x.id)}">${esc(x.lbl)}</option>`).join('')}</select></label></p>
     </details>
   </div>`;
 }
 function sfView(k, v) { SF_VIEW[k] = v; renderSfReview(); }
 const sfRowAt = i => SFS.resolved && SFS.resolved.rows[i];
-function sfTickRow(i, on) { const r = sfRowAt(i); if (r) r.ticked = on; }
+function sfTickRow(i, on) { const r = sfRowAt(i); if (r) r.ticked = on; const c = $id('sf-tick-n'); if (c) c.textContent = String(sfTicked()); }
 function sfOverwrite(i, on) { const r = sfRowAt(i); if (r) { r.overwrite = on; if (on) r.ticked = true; } }
 function sfAlso(i, on) { const r = sfRowAt(i); if (r) r.also = on; }
 function sfEdit(i, v) {
