@@ -26,7 +26,7 @@ Time per document: median 1 ms, 95th percentile 6 ms, slowest 21 ms. Hostile fil
 <!-- /readers -->
 
 <!-- engine-dev -->
-## Engine, set dev (seed 7), 2026-12-26, commit 0f1e176
+## Engine, set dev (seed 7), 2026-12-26, commit 831b72d
 
 140 documents (8 HTML read in Chromium). Codes: R1 unknown label or not found, R2 wrong period or value, R3 decoy filled, R4 unit or scale, R5 reader failure, R6 structure or extra field, R7 right value at too low a tier.
 
@@ -39,7 +39,7 @@ Time per document: median 1 ms, 95th percentile 6 ms, slowest 21 ms. Hostile fil
 | Wrong values per 100 High fields | 0.0 | 1 or less |
 | Ledgers recognised | 6/6 | all |
 | Same proposals in reverse order | yes | yes |
-| Time per document (read and extract) | median 10 ms, 95th percentile 23 ms | 400 ms, 1.5 s |
+| Time per document (read and extract) | median 9 ms, 95th percentile 22 ms | 400 ms, 1.5 s |
 | Requests to any other site (HTML in Chromium) | 0 | 0 |
 
 Failures by code: {"R1":1}
@@ -331,7 +331,7 @@ Failures by code: {"R1":438}
 <!-- /engine-fuzz -->
 
 <!-- engine-heldout -->
-## Engine, set heldout (seed 1009), 2026-12-26, commit 0f1e176
+## Engine, set heldout (seed 1009), 2026-12-26, commit 831b72d
 
 140 documents (8 HTML read in Chromium). Codes: R1 unknown label or not found, R2 wrong period or value, R3 decoy filled, R4 unit or scale, R5 reader failure, R6 structure or extra field, R7 right value at too low a tier.
 
@@ -344,7 +344,7 @@ Failures by code: {"R1":438}
 | Wrong values per 100 High fields | 0.0 | 1 or less |
 | Ledgers recognised | 6/6 | all |
 | Same proposals in reverse order | yes | yes |
-| Time per document (read and extract) | median 9 ms, 95th percentile 24 ms | 400 ms, 1.5 s |
+| Time per document (read and extract) | median 10 ms, 95th percentile 20 ms | 400 ms, 1.5 s |
 | Requests to any other site (HTML in Chromium) | 0 | 0 |
 
 Failures by code: {"R1":49}

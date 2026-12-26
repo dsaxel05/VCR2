@@ -1881,7 +1881,7 @@ function renderField(f) {
     return `<div class="field-card field-item${filled}" id="fc-${f.id}">
       <div class="field-lbl">${esc(f.lbl)}${req}${provBadge(f.id)}${evidencePicker(f)}</div>
       ${hint}
-      <select class="field-select" data-fid="${f.id}" data-kind="select" data-change="selChange" data-a="${esc(f.id)}">
+      <select class="field-select" data-fid="${f.id}" data-kind="select" data-change="selChange" data-a="${esc(f.id)}" aria-label="${esc(f.lbl)}">
         <option value="">Not answered</option>
         ${f.options.map(o => `<option value="${esc(o)}"${S.sel[f.id] === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}
       </select>
@@ -2491,7 +2491,7 @@ function goVerify() {
       <div class="stat"><span class="stat-n" style="color:${majors.length ? 'var(--red)' : 'var(--green)'}">${majors.length}</span><span class="stat-l">Material</span></div>
       <div class="stat"><span class="stat-n" style="color:${minors.length ? 'var(--amber)' : 'var(--t1)'}">${minors.length}</span><span class="stat-l">Minor</span></div>
       <div class="stat"><span class="stat-n">${oks.length}</span><span class="stat-l">Reconciled</span></div>
-      <div class="stat"><span class="stat-n">${p.pct}%</span><span class="stat-l">Form filled</span></div>
+      <div class="stat"><span class="stat-n">${p.pct}%</span><span class="stat-l">Essentials</span></div>
       ${LED ? `<div class="stat"><span class="stat-n" style="color:${fx.length ? 'var(--amber)' : 'var(--green)'}">${fx.length}</span><span class="stat-l">Forensic flags</span></div>` : ''}
     </div>
 

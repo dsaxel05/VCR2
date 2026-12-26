@@ -36,7 +36,8 @@ ok('Northwind: projected ARR falls short, down-round risk', /down-round risk/.te
 ok('Halcyon: churn mix flagged below 0.8', /flagged: below your 0\.8/.test(HC.F.churn_mix), HC.F.churn_mix);
 ok('Halcyon: sales efficiency not flagged', !/flagged/.test(HC.F.sales_eff), HC.F.sales_eff);
 ok('Halcyon: projected ARR covers the next round', /covers what the next round needs/.test(HC.F.round_arr_at6), HC.F.round_arr_at6);
-eq('run IDs unchanged', [NW.hash, HC.hash], ['784855EB817F5577', '4451404D531EBB1F']);
+/* 7.0.0: new values because both examples now answer "What the company counts as ARR" */
+eq('run IDs unchanged', [NW.hash, HC.hash], ['D57ADBAF236B08CF', '2AD3D53B1BB74291']);
 
 /* The owner's assumptions move the metrics and their flags, never a score or a run ID. */
 const own = { settings:{ salesEffFlag:0.3, churnMixFlag:1.2, nextRoundMultiple:20 } };

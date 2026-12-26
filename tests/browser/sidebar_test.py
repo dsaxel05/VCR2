@@ -42,7 +42,7 @@ async def main():
         check('desktop: the toggle hides the sidebar and the main area takes the width', s1['attr'] == 'hidden' and s1['expanded'] == 'false' and not await pg.evaluate(VISIBLE, '#sidebar') and s1['marginLeft'] == 0, s1)
         check('desktop: a hidden sidebar cannot be reached with the Tab key', s1['inert'] is True, s1)
         w = await pg.evaluate("() => { const f = document.querySelector('.field-grid'); return f ? f.getBoundingClientRect().width : 0; }")
-        check('desktop: the form keeps a comfortable line length (at most 42 rem)', 0 < w <= 42 * 16 * 1.01 * 0.75 * 1.4 and w < 700 * 1.4, w)
+        check('desktop: the form keeps a comfortable line length (two columns, each at most 27 rem)', 0 < w <= 2 * 27 * 16, w)
         chip = await pg.evaluate("() => { const c = document.getElementById('tb-cov'); return c ? [c.textContent.trim(), c.getBoundingClientRect().width > 0] : null; }")
         check('desktop: the coverage percentage stays in the top bar', chip and chip[1] and pct in chip[0], [chip, pct])
         sec = await pg.evaluate("() => { const b = document.getElementById('tb-sections'); return b ? [b.tagName, b.getAttribute('aria-label'), b.options.length, b.getBoundingClientRect().width > 0] : null; }")

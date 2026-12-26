@@ -224,7 +224,7 @@ async def main():
             await pg.select_option('#api-provider', pid)
             await pg.fill('#api-key', cfg['key'])
             await pg.evaluate("() => goIntake()")
-            await pg.fill('#intake-deck', DECK); await pg.fill('#intake-fin', FIN)
+            await pg.evaluate("() => { document.getElementById('ai-intake').open = true; }"); await pg.fill('#intake-deck', DECK); await pg.fill('#intake-fin', FIN)
             await pg.evaluate("() => runExtraction()")
             reqs = cn.requests[before:]
             check(f'{pid}: exactly one request left the page, to {cfg["host"]} only', len(reqs) == 1 and reqs[0]['host'] == cfg['host'] and reqs[0]['method'] == 'POST', [(r['host'], r['method']) for r in reqs])

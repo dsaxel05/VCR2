@@ -21,14 +21,14 @@ Smart fill recognises a file by its content, not its name, so a wrong extension 
 
 | You have | Why it cannot be read | Fix |
 |---|---|---|
-| A scanned or photographed PDF, a picture or a screenshot (.png, .jpg, .heic, .tiff) | There is no text inside, only an image, and there is no OCR offline. | Export the original as a text PDF, .xlsx or .docx, or paste the text. |
+| A scanned or photographed PDF, a picture or a screenshot (.png, .jpg, .heic, .tiff) | There is no text inside, only an image. | Press "Read it with OCR" (English): the values are proposed for you to check, never ticked. The original as a text PDF, .xlsx or .docx is always safer. |
 | An old Office file (.xls, .doc, .ppt) | Old binary formats. | Open it and use Save As .xlsx, .docx or .pptx. |
 | A password-protected or encrypted file | The content is locked. | Save a copy without the password and drop that copy. |
 | A link to Google Docs, Notion, Drive, DocSend or any website | VCR2 never fetches anything from the web. | Download the document as PDF, .xlsx or .docx and drop it, or copy the text and paste it. |
 | Apple Pages, Numbers or Keynote | Not readable without Apple's software. | Export to PDF or to the Office format. |
 | A PDF whose fonts hide their letters | The letters cannot be decoded without guessing, and Smart fill never guesses. | Export the PDF again from the source application, or drop the original file. |
 
-A file that cannot be read gets a plain message with the fix, and the other files are still read. Limits: 25 MB per file, 40 files at a time, 400 PDF pages, 8 seconds per file.
+A file that cannot be read gets a plain message with the fix, and the other files are still read. Limits: 60 MB per file, 40 files at a time, 400 PDF pages, 8 seconds per file.
 
 ## Document types, and what each one fills
 

@@ -43,7 +43,8 @@ function flFirstRun() {
     <label class="acct-field">Scorecard <select class="form-inp" id="fl-new-card">${Object.values(WS_SCORECARDS).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
     <label class="acct-field">Pipeline <select class="form-inp" id="fl-new-pipe">${Object.values(WS_PIPELINES).map(p => `<option value="${esc(p.id)}">${esc(p.name)}: ${esc(p.statuses.join(' → '))}</option>`).join('')}</select></label></div>
     <p><button class="btn btn-primary" data-click="flCreateWs">Create the workspace</button></p>
-    <p class="fl-muted">${FS.store && FS.store.mode === 'cloud' ? 'It is saved to your account; invite your team in Settings, Team.' : 'Not signed in: the workspace stays in this browser. Sign in on the main page to share it with your team.'}</p></section>`;
+    <p class="fl-muted">${FS.store && FS.store.mode === 'cloud' ? 'It is saved to your account; invite your team in Settings, Team.' : 'Not signed in: the workspace stays in this browser. Sign in on the main page to share it with your team.'}</p>
+    <ol class="fl-steps"><li><b>Read</b>Drop a deck, or let founders send theirs with your form.</li><li><b>Check</b>It is compared with your thesis, and every reason is shown.</li><li><b>Score</b>Your scorecard is filled from the figures found, with their source.</li><li><b>File</b>It lands in your table, your Drive and your sheet.</li></ol></section>`;
 }
 
 /* ── dashboard ── */

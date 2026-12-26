@@ -25,6 +25,8 @@ const SF_ROLE_TAG = { export:'export', model:'model', deck:'deck', bank:'bank', 
 function sfClassify(doc) {
   const text = sfDocText(doc).slice(0, 60000), name = doc.file || '';
   const sheets = doc.blocks.filter(b => b.hints && b.hints.sheet).map(b => b.hints.sheet).join(' ');
+  /* an e-mail or an update in sentences is the founder speaking: it is a claim, never an export, whatever words it uses */
+  const table = doc.blocks.some(b => b.type === 'table'), voice = !table && /\b(?:we|our|we're|i|nous|notre|nos)\b/i.test(text);
   const ranked = SF_TYPES.map(t => {
     const xl = SF_TYPES_INTL[t.id] || [];
     let s = t.name.test(name) || (xl[0] && xl[0].test(name)) ? 3 : 0;
@@ -35,6 +37,9 @@ function sfClassify(doc) {
     if (doc.kind === 'json' && t.id === 'metrics') s += 3;
     if ((doc.kind === 'pptx' || doc.slides) && t.id === 'deck') s += 3;
     if (doc.kind === 'eml' && t.id === 'update') s += 2;
+    if (!table && t.id === 'ledger') s = 0;
+    if (voice && /^(?:export|bank)$/.test(t.role) && !t.name.test(name)) s = 0;
+    if (voice && t.id === 'update') s += 0.5;
     return { id:t.id, role:t.role, score:Math.round(s * 10) / 10 };
   }).sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
   if (sfLedgerTable(doc)) ranked.unshift({ id:'ledger', role:'export', score:99 });

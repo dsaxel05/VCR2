@@ -55,7 +55,7 @@
   --shadow-2: 0 1px 2px rgba(11,50,43,.05), 0 8px 22px -14px rgba(11,50,43,.22); --shadow-lift: 0 2px 4px rgba(11,50,43,.06), 0 18px 34px -16px rgba(11,50,43,.3);
   --shadow-main: 0 2px 4px rgba(11,50,43,.06), 0 24px 48px -26px rgba(11,50,43,.4);
   --gold: #D6B062; --gold-text: #946F2C; --butter: #F3D98F; --glow: rgba(111,208,160,.20);
-  --blob-1: #CDE8D8; --blob-2: #DCEFE4; --blob-3: #F6EBC8; --blob-o: .7;
+  --blob-1: #CDE8D8; --blob-2: #DCEFE4; --blob-3: #E3F1E8; --blob-o: .7;
 }
 /* ── PRIVATE BANK, night ── */
 :root[data-theme="dark"] {
@@ -78,7 +78,7 @@
   --glass: rgba(16,52,46,.8); --glass-strong: rgba(16,52,46,.95); --ring: rgba(213,179,111,.45);
   --shadow-2: 0 30px 56px -34px rgba(0,0,0,.7); --shadow-lift: 0 36px 60px -28px rgba(0,0,0,.8);
   --shadow-main: var(--shadow-2), 0 0 0 6px rgba(16,52,46,.4), 0 0 0 7px var(--ring);
-  --gold-text: #F3D98F; --glow: rgba(213,179,111,.16); --blob-1: #2F6B55; --blob-2: #6B4A2E; --blob-3: #5E5A2C; --blob-o: .35;
+  --gold-text: #F3D98F; --glow: rgba(111,208,160,.12); --blob-1: #2F6B55; --blob-2: #24584A; --blob-3: #2C5A48; --blob-o: .35;
 }
 /* ── Accent presets (Studio: Look & feel > Accent) ── */
 :root[data-accent="garnet"] { --accent-line: #8E1F2F; --accent-text: #8E1F2F; }

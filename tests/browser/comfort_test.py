@@ -1,5 +1,5 @@
 """The comfortable look (owner's three points of 2026-10-13): ivory page and sidebar, light by default, large type with minimums,
-text-size setting, one-column form with 52 px fields, "More options", "Show details", frames only where intended.
+text-size setting, two-column form with 52 px fields, "More options", "Show details", frames only where intended.
 No external request, no token. python tests/browser/comfort_test.py   (or through run_all.py)"""
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
@@ -12,7 +12,7 @@ results = []
 def check(name, ok, info=''):
     results.append((ok, name, info)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else f'  -> {str(info)[:300]}'))
 
-IVORY = 'rgb(246, 239, 223)'   # --surface-page, golden warmth (#F6EFDF)
+PAPER = 'rgb(241, 246, 242)'   # --surface-page, golden warmth (#F6EFDF)
 LOAD = "() => { S.name = 'Halcyon Labs'; loadHalcyon(); }"
 FORM = "(i) => { S.section = i; renderSection(i); showPage('section'); }"
 
@@ -47,10 +47,10 @@ async def main():
         await pg.evaluate("() => { localStorage.clear(); applyLook(); }"); await pg.reload(); await pg.wait_for_timeout(400)
         a = await pg.evaluate("() => [document.documentElement.getAttribute('data-theme'), document.documentElement.getAttribute('data-text'), getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.getElementById('sidebar')).backgroundColor, getComputedStyle(document.body).backgroundColor, getComputedStyle(document.getElementById('sidebar')).backdropFilter]")
         check('the default theme is light even when the device prefers dark', a[0] == 'light', a)
-        # Golden warmth (5.0.4): the ivory sits on <html> so the glow and the pastel lights show through a transparent body;
-        # the sidebar is frosted ivory over it, never a green panel.
-        check('the page background is the ivory of the template', a[2] == IVORY and a[4] == 'rgba(0, 0, 0, 0)', [a[2], a[4]])
-        check('the sidebar is frosted ivory (no green panel)', a[3] == 'rgba(255, 250, 240, 0.8)' and 'blur' in (a[5] or ''), [a[3], a[5]])
+        # Ledger paper (7.0.0): the paper sits on <html> so the glow and the pastel lights show through a transparent body;
+        # the sidebar is frosted white over it, never a green panel.
+        check('the page background is the pale ledger green (7.0.0)', a[2] == PAPER and a[4] == 'rgba(0, 0, 0, 0)', [a[2], a[4]])
+        check('the sidebar is light and frosted (no green panel)', a[3] == 'rgba(255, 255, 255, 0.97)' and 'blur' in (a[5] or ''), [a[3], a[5]])
         check('the default text size is Normal (body 16 px)', a[1] == 'normal', a[1])
 
         # "follow the device" is an owner option
@@ -82,22 +82,22 @@ async def main():
         check('body 16, labels 14, help 13, buttons 14 at Normal', m['body'] >= 16 and m['label'] >= 14 and m['help'] >= 13 and m['btn'] >= 14, m)
         check('line height 1.6', abs(m['lh'] - 1.6) < 0.01, m['lh'])
 
-        # one column, 52 px fields, 28 px between fields
+        # two columns, 52 px fields
         g = await pg.evaluate("""() => { const cards = [...document.querySelectorAll('.field-group:first-of-type .field-card')].slice(0, 3);
           const r = cards.map(c => c.getBoundingClientRect()); const inp = document.querySelector('.field-inp').getBoundingClientRect();
           return { n: cards.length, x: r.map(b => Math.round(b.left)), gap: r.length > 1 ? Math.round(r[1].top - r[0].bottom) : null, h: Math.round(inp.height) }; }""")
-        check('one column', g['n'] >= 2 and len(set(g['x'])) == 1, g)
-        check('21 px between fields (28 px less 25 %)', g['gap'] == 21, g)
+        check('two columns beside the live figures (one on a phone)', g['n'] >= 2 and len(set(g['x'])) == 2, g)
+        check('the first two fields share a row', g['gap'] < 0, g)
         check('fields are at least 39 px tall (52 px less 25 %)', g['h'] >= 39, g)
 
         # progress line and the "More options" disclosure
         pl = await pg.inner_text('#sec-field-count')
-        check('a quiet progress line ("n of m filled")', ' of ' in pl and pl.endswith('filled'), pl)
-        mo = await pg.evaluate("() => { const d = document.querySelector('.more-options'); return d ? [d.open, d.querySelector('summary').textContent.trim(), document.querySelectorAll('.more-options .field-card').length] : null; }")
+        check('a quiet progress line on the essentials', 'essentials' in pl, pl)
+        mo = await pg.evaluate("() => { const d = document.querySelector('#section-content .more-options'); return d ? [d.open, d.querySelector('summary').textContent.trim(), document.querySelectorAll('.more-options .field-card').length] : null; }")
         check('secondary fields sit behind "More options", closed by default', mo is not None and mo[0] is False and mo[2] > 0 and 'More options' in mo[1], mo)
         vis = await pg.evaluate("() => [...document.querySelectorAll('.more-options .field-card')].every(c => !c.checkVisibility())")
         check('the fields in it are not shown until it is opened', vis)
-        await pg.click('.more-options > summary'); await settle(pg)
+        await pg.click('#section-content .more-options > summary'); await settle(pg)
         vis2 = await pg.evaluate("() => [...document.querySelectorAll('.more-options .field-card')].every(c => c.checkVisibility())")
         check('opening it shows them', vis2)
         ph = await pg.evaluate("() => { S.vals = {}; S.sel = {}; renderSection(0); const e = document.querySelector('.field-inp'); return e.placeholder; }")
@@ -110,9 +110,8 @@ async def main():
         await pg.evaluate(LOAD); await pg.evaluate("() => { runAnalysis(); }")
         await pg.wait_for_function("() => document.getElementById('page-result').classList.contains('active')", timeout=20000); await settle(pg)
         hero = await pg.evaluate("() => [getComputedStyle(document.querySelector('.res-hero')).boxShadow, !!document.querySelector('.res-hero .rule-d'), document.querySelectorAll('#page-result .rule-d').length, getComputedStyle(document.querySelector('.res-hero')).borderTopWidth]")
-        # the double frame is now the gold hairline plus a second gold ring outside it (two spread shadows)
-        check('the report header keeps its double frame and one diamond divider', hero[0].count(' 0px 0px 0px ') >= 2 and hero[3] == '1px' and hero[1] and hero[2] == 1, hero)
-        h = await pg.inner_text('.res-meta + .res-meta')
+        check('the report opens on one deep-green panel, with no frame or divider (7.0.0)', hero[3] == '0px' and not hero[1], hero)
+        h = await pg.inner_text('.res-hero')
         import re
         check('the run ID is 16 hex digits', re.search(r'run [0-9A-F]{16}\b', h) is not None, h)
         s = await small_text(pg, 13)
@@ -142,7 +141,7 @@ async def main():
         await mp.goto(BASE); await mp.wait_for_timeout(400)
         await mp.evaluate(LOAD); await mp.evaluate(FORM, 0); await settle(mp)
         w1 = await mp.evaluate("() => [document.documentElement.scrollWidth, getComputedStyle(document.documentElement).backgroundColor]")
-        check('the form fits a phone and is ivory', w1[0] <= 392 and w1[1] == IVORY, w1)
+        check('the form fits a phone and is on the paper colour', w1[0] <= 392 and w1[1] == PAPER, w1)
         s = await small_text(mp, 13)
         check('nothing on the phone form is smaller than 13 px', not s, s)
         await mp.evaluate("() => runAnalysis()")
@@ -170,7 +169,7 @@ async def main():
         await sp.click('label.look-pill:has(input[name="st-corners"][value="square"])'); await sp.wait_for_timeout(200)
         await sp.click('label.look-pill:has(input[name="st-sizeTitle"][value="xlarge"])'); await sp.wait_for_timeout(200)
         after = await sp.evaluate("() => [getComputedStyle(document.querySelector('.btn')).borderTopLeftRadius, parseFloat(getComputedStyle(document.querySelector('.block-title')).fontSize), document.documentElement.getAttribute('data-corners'), document.documentElement.getAttribute('data-sz-t')]")
-        check('round (pill) buttons are the built-in shape', base_px[0] == '999px', base_px)
+        check('softly rounded buttons are the built-in shape (7.0.0)', base_px[0] == '10px', base_px)
         check('square corners apply to buttons', after[2] == 'square' and after[0] == '0px', after)
         check('the largest title size multiplies the heading size by 1.3', abs(after[1] / base_px[1] - 1.3) < 0.02, [base_px, after])
         await sp.evaluate("() => { setLookView('revenue', false); setLookView('deal', true); }"); await sp.wait_for_timeout(200)

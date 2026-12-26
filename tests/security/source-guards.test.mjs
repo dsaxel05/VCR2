@@ -66,8 +66,8 @@ console.log('Source guards');
     /* Deal flow adds one worker: the self-hosted OCR thread (src/ws-ocr.js), started through the same policy */
     if (k === 'worker') ok('worker: the helper in src/core.js and the OCR thread in src/ws-ocr.js, nothing else', inSrc.length === 2 && inSrc.some(x => x.startsWith('src/core.js:')) && inSrc.some(x => x.startsWith('src/ws-ocr.js:')) && /new Worker\(TT \? TT\.createScriptURL\(u\) : u\)/.test(SRC['src/ws-ocr.js']), inSrc);
     else ok(`${k}: ${want ? 'only the helper in src/core.js' : 'never used'}`, inSrc.length === want && (!want || inSrc[0].startsWith('src/core.js:')), inSrc);
-    const inBuilt = findAll(re, { 'index.html': INDEX });
-    ok(`${k}: the built page matches the source (${want} use)`, inBuilt.length === want, inBuilt);
+    const inBuilt = findAll(re, { 'index.html': INDEX }), built = k === 'worker' ? 2 : want;   /* since 7.0.0 the analysis page reads scans too, with the same OCR thread */
+    ok(`${k}: the built page matches the source (${built} use${built === 1 ? '' : 's'})`, inBuilt.length === built, inBuilt);
   }
   const core = SRC['src/core.js'];
   ok('the helper passes HTML through the vcr2 policy (htmlOf) before innerHTML, outerHTML and the DOMParser', /\.innerHTML\s*=\s*htmlOf\(/.test(core) && /\.outerHTML\s*=\s*htmlOf\(/.test(core) && /parseFromString\(\s*htmlOf\(/.test(core));

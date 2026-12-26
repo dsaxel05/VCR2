@@ -104,7 +104,7 @@ async def main():
             return JSON.stringify({ stated_arr:{ value:5000000, line:'We closed the year at $5M ARR' }, stated_nrr:{ value:130, line:'NRR 130%' }, gross_margin:{ value:'78', line:'GM 78%' }, round_size:{ value:10000000, line:'Raising $10M' } });
           };
         }""")
-        await pg.fill('#intake-deck', 'We closed the year at $5M ARR. NRR 130%. GM 78%. Raising $10M.')
+        await pg.evaluate("() => { document.getElementById('ai-intake').open = true; }"); await pg.fill('#intake-deck', 'We closed the year at $5M ARR. NRR 130%. GM 78%. Raising $10M.')
         await pg.evaluate("runExtraction()"); await pg.wait_for_timeout(400)
         print('extracted:', await pg.evaluate("JSON.stringify({a:S.vals.stated_arr, n:S.vals.stated_nrr, gm:S.vals.gross_margin, r:S.vals.round_size, prov:S.prov.stated_arr})"))
 

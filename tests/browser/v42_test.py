@@ -20,11 +20,11 @@ async def main():
         t = await pg.inner_text('#section-content')
         check('Exit scenarios section renders', 'target annual return' in t.lower() and 'first chicago' in t.lower(), t[:200])
         await pg.evaluate("() => jumpTo(SECTIONS.findIndex(s => s.id === 'deal'))")
-        await pg.click('.more-options > summary')   # secondary fields sit behind "More options"
+        await pg.click('#section-content .more-options > summary')   # secondary fields sit behind "More options"
         t = (await pg.inner_text('#section-content')).lower()
         check('Term sheet group renders', 'anti-dilution' in t and 'participation cap' in t and 'note valuation cap' in t, t[:300])
         await pg.evaluate("() => jumpTo(SECTIONS.findIndex(s => s.id === 'market'))")
-        await pg.click('.more-options > summary')   # secondary fields sit behind "More options"
+        await pg.click('#section-content .more-options > summary')   # secondary fields sit behind "More options"
         t = (await pg.inner_text('#section-content')).lower()
         check('PMF and moat fields render', 'very disappointed' in t and 'net promoter score' in t and 'why now' in t)
         # full run through the UI pipeline

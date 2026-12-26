@@ -4,7 +4,7 @@ Smart fill is an optional, offline, deterministic document reader. It opens the 
 
 ## The rules (S1 to S14)
 
-**S1 No AI.** No model, API key, network call, remote script, font or OCR. Only JavaScript rules, dictionaries, grammars and scoring. It works from `file://` and from the live site. The optional AI extraction (`runExtraction` and the provider settings) is unchanged, and Smart fill never calls it. The browser tests assert zero network requests while reading.
+**S1 No AI.** No model, API key, network call, remote script or font. The one exception to "rules only" is the self-hosted OCR reader, used for pictures when the user asks for it. Only JavaScript rules, dictionaries, grammars and scoring. It works from `file://` and from the live site. The optional AI extraction (`runExtraction` and the provider settings) is unchanged, and Smart fill never calls it. The browser tests assert zero network requests while reading.
 
 **S2 Optional in three ways.** Nothing runs until the user clicks **Read my documents**. Ignoring Smart fill changes nothing. A Studio master switch (Site > Smart fill, on by default) hides it completely.
 
@@ -56,8 +56,9 @@ Reading and extraction run in a background thread (a Web Worker from a Blob URL,
 
 ## Known limits
 
-- No OCR: scanned PDFs and pictures are refused with the fix.
-- Wording the dictionary has never seen is often missed. On a held-out set written with new phrasings, recall was 80.4% against 98.7% on the development set, with no wrong value at High or Medium. A miss leaves the field empty; the owner can add the company's wording in the Studio, and a user can teach it from the review screen.
+- OCR reads English only. It starts when you press "Read it with OCR", runs in the browser (vendor/ocr), and its values are capped at Medium and never ticked.
+- Founders' own phrasing is read by `src/smartfill-phrases.js`: each line becomes a template with typed slots, read by a short list of rules. Four sets of documents were each scored once before being used to improve the rules: 67%, 70%, 71% and 78% of the values found, with 6, 1, 4 and 0 wrong (v6.4.0 on the same sets: 55%, 54%, 54%, 59%, with 10, 4, 5 and 4 wrong). They are now permanent tests (`node tests/smartfill-founders.test.mjs`).
+- Wording the dictionary has never seen is often missed. On a held-out set written with new phrasings, recall was 93.9% against 99.9% on the development set, with no wrong value at High or Medium. A miss leaves the field empty; the owner can add the company's wording in the Studio, and a user can teach it from the review screen.
 - Amounts in another currency are suggested, never converted.
 - A PDF font without a usable character map is reported, not guessed.
 - A very long text with a different label on every line is slow: a 3.6 MB file of 60,000 "Note N: ..." lines takes about 17 s to analyse (measured in Node). It runs in the background thread, so the page stays usable, but the wait is long. Ordinary documents take a few milliseconds (median 4 ms on the development set).

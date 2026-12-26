@@ -46,7 +46,7 @@ async def main():
 
         # 1. one name per concept
         side = re.sub(r'\s+', ' ', await pg.evaluate("() => $id('sidebar').textContent + ' ' + $id('tb-cov').textContent"))
-        check('the form-progress figure is called "Form filled" (sidebar and top bar)', side.count('Form filled') >= 2 and 'Input coverage' not in side and 'Coverage' not in side, side[:200])
+        check('the form-progress figure is called "Essentials" (sidebar and top bar)', side.count('Essentials') >= 2 and 'Input coverage' not in side and 'Coverage' not in side, side[:200])
         await pg.evaluate("() => { loadHalcyon(); S.result = assessAll(); showPage('result'); renderResult(S.result); }")
         await pg.wait_for_timeout(300)
         rep = re.sub(r'\s+', ' ', await pg.evaluate("() => $id('page-result').textContent"))
@@ -67,7 +67,7 @@ async def main():
         check('the gate is titled with "material discrepancies", not "figures do not reconcile"', any('material discrepancies' in g for g in gates) and not any(re.match(r'^\d+ figures do not reconcile$', g) for g in gates), gates)
         await pg.evaluate("() => { goVerify(); }"); await pg.wait_for_timeout(300)
         ver = re.sub(r'\s+', ' ', await pg.evaluate("() => $id('verify-content').textContent"))
-        check('the verification page uses the same two names', 'Form filled' in ver and 'Inputs filled' not in ver and 'material discrepancies' in ver, ver[:300])
+        check('the verification page uses the same two names', 'Essentials' in ver and 'Inputs filled' not in ver and 'material discrepancies' in ver, ver[:300])
 
         # 2. plain sentences for shares of a market
         om = await pg.evaluate("() => [ofMarket(1786, 'the whole market reachable in five years'), ofMarket(161, 'the bottom-up market (TAM)'), ofMarket(30, 'the bottom-up market (TAM)'), ofMarket(4.2, 'the market'), ofMarket(null, 'x')]")

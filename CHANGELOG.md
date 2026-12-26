@@ -1,5 +1,17 @@
 # Changelog
 
+## v7.0.0: 2026-12-26
+
+- **A new look, Ledger paper.** Pale accounting green, white cards, deep-green ink. Three colours carry a meaning everywhere: brass is what the company says, emerald is what its own numbers give, coral is the gap between the two.
+- **The report shows instead of telling.** It opens on the verdict in one sentence. The overview is a board of pictures: the stated figure against the rebuilt one on a line, the cash, the price, the risks. "Walk me through it" plays the report full screen, one idea at a time (arrows, Escape). The IC memo has a new first page that stands on its own.
+- **Smart fill reads the way founders write.** "$3.1M ARR, up from $1.2M a year ago", "went from 18 months to 10", a series of dated figures, "win 1 in 3". On documents it had never seen: 78% of the values found, none wrong (v6.4.0: 59%, 4 wrong). A figure from a quarter is no longer taken for a yearly one, and an e-mail is never taken for a customer ledger.
+- **Scans, screenshots and pasted text.** OCR runs in the browser on request, its values never ticked for you. An e-mail can be pasted and read without AI.
+- **Fewer questions first.** Each section asks its essentials (about 50 in all, out of 140) and folds the rest under "More options"; progress counts the essentials.
+- **"What the company counts as ARR"**, a new question and check: live subscriptions, signed contracts (CARR), last month times twelve, or pilots included. Smart fill finds it in the fine print. Not scored; the definition follows a16z's "16 Startup Metrics".
+- **Sources of December 2026, each read on the publisher's own page.** Cooley Q3 2026, SaaS Capital 2026 growth, High Alpha and Visible 2026, Benchmarkit 2026 Rule of 40, High Alpha ARR per employee, David Sacks on the burn multiple; PitchBook Q3 2026 Series A median and PitchBook-NVCA Q1 2026 seed median; Clouded Judgement of 18 December (4.2x). The Carta option-pool figure could not be found on its page any more and is gone. The scoring bars were compared with the new data and hold: scores do not change. A return left on the market exit multiple moves with it (4.7x to 4.2x).
+- **Text no longer touches the edge of its box**, on any screen: `tests/browser/edges_test.py` measures it, on a desktop and a phone, with Deal flow included.
+- Every drop-down of the form now has a name for screen readers.
+
 ## v6.4.0: 2026-12-15
 
 - **One purpose per section, each result in one place.** The report goes from 13 views to 11. Consistency ledger joins Findings (discrepancies as cards, the checks that match in a table that opens on request); Forensics joins Revenue (the tests on the billing data under the revenue charts); All metrics joins Scoring (every scored metric and every computed figure, each in a fold). A new Risks section holds the risk and strength cards by type; a discrepancy or a billing-data flag appears there as one line that opens its own section. Documents to request move to Questions. Old links and saved Studio choices open the section that now holds them.

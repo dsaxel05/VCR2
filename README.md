@@ -105,7 +105,7 @@ No account, no API key. To use your own data, choose **Start an assessment** and
 - **Scores you can explain.** Evidence changes the score (good news needs a source), and "What drove this score" shows where every point comes from.
 - **Stricter cross-checks.** A stated figure against a computed zero, SAFE and note conversion solved exactly, impossible deal inputs reported.
 - **A sidebar that gets out of the way.** Hide it in one click (Alt + M) to focus on the data.
-- **One designed look.** Ivory page, deep-green ink, thin brass lines, large readable type, in light and night.
+- **One designed look.** Pale ledger-green page, white cards, deep-green ink, large readable type, in light and night. Brass is what the company says, emerald is what its numbers give, coral is the gap.
 - **No third-party request at run time**, and a simulation that runs off the main thread.
 - **An Owner Studio that can change anything without code.**
 
@@ -124,8 +124,8 @@ Full history in the [changelog](CHANGELOG.md).
 
 Most of the evidence form is in documents the company has already sent. **Smart fill** reads them in your browser and proposes the values:
 
-- **What it reads.** Excel, CSV, PDF with a text layer, Word, PowerPoint, OpenDocument, e-mails with their attachments, JSON, HTML, RTF, Markdown and text, a folder or a .zip of the data room, or pasted text. Scanned PDFs, pictures, old .xls/.doc/.ppt and password-protected files are refused, each with the fix. Full list: **[DOCUMENTS.md](docs/DOCUMENTS.md)**.
-- **How.** Rules, a number grammar and a label dictionary of about 150 fields in English and French. No AI, no network, the same output for the same files. Big files are read in a background thread, so the page stays responsive.
+- **What it reads.** Excel, CSV, PDF with a text layer, Word, PowerPoint, OpenDocument, e-mails with their attachments, JSON, HTML, RTF, Markdown and text, a folder or a .zip of the data room, or pasted text. Scanned PDFs, image-only slides and screenshots are read with OCR on request (English, self-hosted, nothing sent). Old .xls/.doc/.ppt and password-protected files are refused, each with the fix. Full list: **[DOCUMENTS.md](docs/DOCUMENTS.md)**.
+- **How.** Rules, a number grammar and a label dictionary of about 150 fields, and about a hundred rules for the way founders write ("$3.1M ARR, up from $1.2M a year ago"). No AI, no network, the same output for the same files. Big files are read in a background thread, so the page stays responsive.
 - **You decide.** High-confidence values are ticked, medium ones unticked, low ones only suggested. Each row shows the file, the cell, page or line, the quoted text and the score. A value you typed is never replaced unless you say so, and **Undo last Smart fill** puts the form back.
 - **Claims stay claims.** A figure from a deck or a founder update fills the "as stated" field, so VCR2 can still compare the claim with the evidence. Two documents that disagree are shown as a conflict, not averaged.
 - **The owner tunes it** in the Studio: labels and veto terms per field, ranges, confidence thresholds, document types, forecast words, with a label tester.
@@ -196,7 +196,7 @@ See [SECURITY.md](SECURITY.md).
 - Default thresholds are **editable calibrations, not market statistics**. Recalibrating on your own library makes them yours.
 - Forensic tests are **reasons to look, never proof**. Price lists, annual true-ups and seasonal businesses produce some of the same shapes, and each test says so.
 - The simulation is only as good as its inputs: growth, volatility and spend growth come from the company's own history when available, and every assumption is shown and editable.
-- Smart fill misses wording its dictionary has never seen (on new phrasings, it found 80% of the values instead of 99%) and has no OCR. A miss leaves the field empty; it does not guess.
+- Smart fill misses wording it has never met: on founder documents scored for the first time it found 78% of the values, none wrong; on its test corpus, 99.9%. A miss leaves the field empty; it does not guess. Scans and screenshots are read with OCR in English, and those values are never ticked for you.
 - The deal model uses standard conventions (post-money SAFEs, pari passu preferred) and says when it is estimating a missing input.
 
 ## Requirements

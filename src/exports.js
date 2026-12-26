@@ -40,17 +40,21 @@ function memoHTML(R) {
   const myReq = new Set((CFG.requests || []).map(r => r.text)), docs = requests.slice(0, RN).concat(requests.slice(RN).filter(r => myReq.has(r)));
   const qs = questions.slice(0, QN).concat(questions.slice(QN).filter(q => q.custom));
   return `
-  <header class="p-head">
-    <div class="p-kicker">Investment committee memo · draft</div>
+  <header class="p-head"><div class="p-head-t">
+    <div class="p-kicker">Investment committee memo, draft</div>
     <h1>${esc(S.name)}</h1>
+    <p class="p-say">${esc(verdictLine(R))}</p>
     <div class="p-meta">${esc(stageName)} · ${esc(modelName)} · ${esc(new Date(R.at).toLocaleDateString('en-GB', { year:'numeric', month:'long', day:'numeric' }))}${S.asof ? ' · data as of ' + esc(monthLong(S.asof)) : ''}</div>
-    <div class="p-meta">Prepared with VCR2 · rubric ${esc(sc.rubric)} · run ${esc(R.hash)} · evidence strength ${sc.evidence != null ? Math.round(sc.evidence * 100) + '%' : 'n/a'}</div>
+    <div class="p-meta">Prepared with VCR2 · rubric ${esc(sc.rubric)} · run ${esc(R.hash)} · evidence strength ${sc.evidence != null ? Math.round(sc.evidence * 100) + '%' : 'n/a'}</div></div>
+    ${sc.overall != null ? `<div class="p-score"><b>${sc.overall}</b><span>out of 100</span></div>` : ''}
   </header>
+  ${sc.overall != null ? `<div class="p-dims">${sc.dimensions.filter(d => d.score != null).map(d => `<div><span>${esc(d.label)}</span><b>${d.score}</b><i><em style="width:${clamp(d.score, 0, 100)}%"></em></i></div>`).join('')}</div>` : ''}
   ${sec(no('glance'), 'At a glance', `
     <div class="p-verdict ${sc.gates.length ? 'blocked' : ''}">${sc.gates.length
       ? `${sc.overall != null ? `<b>Score ${sc.overall}/100</b> (likely range ${sc.band[0]} to ${sc.band[1]}), with ` : ''}<b>${sc.gates.length} gate${sc.gates.length === 1 ? '' : 's'} open</b>, to resolve before terms: ${sc.gates.map(g => esc(g.title)).join('; ')}.`
       : sc.overall != null ? `<b>${sc.overall}/100</b> (likely ${sc.band[0]} to ${sc.band[1]}, ${sc.confidence.toLowerCase()} confidence, scoring weight covered ${Math.round(sc.coverage * 100)}%).` : 'Not enough scored inputs for a score.'}</div>
     <dl class="p-bline">${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    ${gapRows(checks).length ? `<h3>What the deck says against what the numbers give</h3><div class="p-gap">${gapChart(checks, 5, true)}${gapKey()}</div>` : ''}
     ${first.length ? `<h3>${sc.gates.length ? 'After the gates, look at these' : 'Look at these first'}</h3>
     <ol class="p-first">${first.map(x => `<li><span class="p-k ${x.cls}">${esc(x.k)}</span> <b>${esc(x.t)}</b>${x.d ? `: ${esc(x.d)}` : ''}${where[x.tab] ? ` <span class="p-ev">(section ${where[x.tab]})</span>` : ''}</li>`).join('')}</ol>` : ''}
     <h3>Key figures</h3>
