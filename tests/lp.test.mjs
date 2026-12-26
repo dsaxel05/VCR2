@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { root, appSource, installStubs } from './_harness.mjs';
 
 installStubs();
-const src = ['ws-core.js', 'ws-lp.js', 'ws-ocr.js', 'ws-run.js'].map(f => readFileSync(join(root, 'src', f), 'utf8')).join('\n;');
+const src = ['ws-core.js', 'ws-lp.js', 'ws-run.js'].map(f => readFileSync(join(root, 'src', f), 'utf8')).join('\n;');
 (0, eval)(appSource() + '\n;' + src + '\n;globalThis.__L = { wsNew, wsNormalize, wsIcTally, wsIcRecord, wsImportProcess, wsApplyImport, wsDdpHTML, wsLpEntries, wsLpFlags, wsLpOpenFlags, wsLpAccept, wsLpFix, wsLpLeaks, wsLpHTML, wsLpCSV, wsChecklist, wsTick, wsStageAge, wsProcessItem, wsSheetPlan, wsAutoMap, wsFieldValue, wsScoreOf, WS_PIPELINES };');
 const L = globalThis.__L, results = []; let section = '';
 const ok = (name, cond, detail) => results.push({ name:(section ? section + ': ' : '') + name, ok:!!cond, detail });

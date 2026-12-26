@@ -3,12 +3,12 @@
  "items": {
   "exit_multiple": {
    "us": {
-    "value": 4.7,
-    "date": "2026-11-13",
+    "value": 4.2,
+    "date": "2026-12-18",
     "src": "Clouded Judgement (Jamin Ball, Altimeter): public software index",
     "kind": "vc",
-    "url": "https://cloudedjudgement.substack.com/p/clouded-judgement-111326-the-frontier",
-    "note": "Median EV ÷ next-12-month revenue. By projected growth: above 22%: 13.4x, 15 to 22%: 5.9x, below 15%: 3.3x."
+    "url": "https://cloudedjudgement.substack.com/p/clouded-judgement-121826-price-per",
+    "note": "Median EV ÷ next-12-month revenue. By projected growth: above 22%: 13.2x, 15 to 22%: 5.6x, below 15%: 2.8x."
    },
    "eu": {
     "value": 2.1,
@@ -22,8 +22,12 @@
   },
   "round_pre_a": {
    "us": {
-    "value": null,
-    "note": "No verified source yet: Carta and PitchBook-NVCA give it only in their full reports, behind a download form. Add the figure each quarter from the report."
+    "value": 58700000,
+    "date": "2026-11-10",
+    "src": "PitchBook, Q3 2026 US VC Valuations Report",
+    "kind": "vc",
+    "url": "https://pitchbook.com/news/reports/q3-2026-us-vc-valuations-report",
+    "note": "2.8 times the 2020 level; pushed up by AI rounds."
    },
    "eu": {
     "value": null,
@@ -32,8 +36,12 @@
   },
   "round_pre_seed": {
    "us": {
-    "value": null,
-    "note": "No verified source yet: Carta and PitchBook-NVCA give it only in their full reports, behind a download form. Add the figure each quarter from the report."
+    "value": 18400000,
+    "date": "2026-03-31",
+    "src": "PitchBook-NVCA Venture Monitor, Q1 2026 (seed)",
+    "kind": "vc",
+    "url": "https://nvca.org/wp-content/uploads/2026/04/Q1-2026-PitchBook-NVCA-Venture-Monitor.pdf",
+    "note": "Seed rounds only. The Q3 2026 edition gives the later figure only inside a chart, so the last one printed in the text is used."
    },
    "eu": {
     "value": 4800000,

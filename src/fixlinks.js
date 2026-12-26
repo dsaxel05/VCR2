@@ -10,7 +10,7 @@ const CHECK_FIELDS = {
   burn_check:['net_burn', 'headcount_now', 'avg_loaded_comp', 'gross_margin'],
   burn_bridge:['net_burn', 'gross_burn', 'arr_now'],
   tam_check:['stated_tam', 'target_accounts', 'arr_now', 'customers_now'],
-  deferred:['deferred_revenue', 'arr_now'], ar:['ar_over_90', 'arr_now'], services:['services_pct'],
+  deferred:['deferred_revenue', 'arr_now'], ar:['ar_over_90', 'arr_now'], services:['services_pct'], arr_basis:['arr_basis', 'arr_now'],
   stated_customers:['stated_customers', 'customers_now'],
   logo_bridge:['customers_now', 'customers_12mo', 'new_customers_l12', 'logos_lost_l12'],
   series_cash:['cash_on_hand'], series_burn:['net_burn'], cash_raise:['cash_on_hand', 'total_raised', 'debt_outstanding'],

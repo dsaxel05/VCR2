@@ -26,18 +26,17 @@ const MD_ITEMS = [
 ];
 /* The snapshot built into the page (tier 3). Official figures are refreshed weekly by the data job; VC figures each quarter. */
 const MARKET_BUILTIN = {
-  updated:'2026-11-19', version:'2026-11-19',
+  updated:'2026-12-26', version:'2026-12-26',
   items:{
     exit_multiple:{
-      us:{ value:4.7, date:'2026-11-13', src:'Clouded Judgement (Jamin Ball, Altimeter): public software index', kind:'vc', url:'https://cloudedjudgement.substack.com/p/clouded-judgement-111326-the-frontier',
-        note:'Median EV ÷ next-12-month revenue. By projected growth: above 22%: 13.4x, 15 to 22%: 5.9x, below 15%: 3.3x.' },
+      us:{ value:4.2, date:'2026-12-18', src:'Clouded Judgement (Jamin Ball, Altimeter): public software index', kind:'vc', url:'https://cloudedjudgement.substack.com/p/clouded-judgement-121826-price-per', note:'Median EV ÷ next-12-month revenue. By projected growth: above 22%: 13.2x, 15 to 22%: 5.6x, below 15%: 2.8x.' },
       eu:{ value:2.1, date:'2026-11-19', src:'Multiples.vc European B2B SaaS Index (50 largest listed European B2B SaaS companies)', kind:'vc', url:'https://multiples.vc/sector-indexes/multiples-european-b2b-saas-index', feeds:false,
         note:'Median EV ÷ next-12-month revenue. Shown for reference only: this index is not yet on VCR2’s list of trusted VC sources, so the built-in exit multiple is used.' },
     },
-    fx_usd:{ eu:{ value:1.0992, date:'2026-11-19', src:'European Central Bank reference rate', kind:'official', url:'https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A' } },
+    fx_usd:{ eu:{ value:1.0707, date:'2026-12-21', src:'European Central Bank reference rate', kind:'official', url:'https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A' } },
     risk_free_10y:{
-      us:{ value:5.04, date:'2026-11-19', src:'US Treasury daily par yield curve, 10-year', kind:'official', url:'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve' },
-      eu:{ value:3.41, date:'2026-11-18', src:'ECB euro area yield curve (AAA), 10-year spot', kind:'official', url:'https://data.ecb.europa.eu/data/datasets/YC/YC.B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y' },
+      us:{ value:4.98, date:'2026-12-18', src:'US Treasury daily par yield curve, 10-year', kind:'official', url:'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve' },
+      eu:{ value:3.1661, date:'2026-12-11', src:'ECB euro area yield curve (AAA), 10-year spot', kind:'official', url:'https://data.ecb.europa.eu/data/datasets/YC/YC.B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y' },
     },
     firms_mid:{
       us:{ value:88023, date:'2021', src:'US Census, Statistics of US Businesses (firms with 100 to 499 employees)', kind:'official', url:'https://www.census.gov/programs-surveys/susb.html' },
@@ -52,12 +51,12 @@ const MARKET_BUILTIN = {
       eu:{ value:33004, date:'2024', src:'Eurostat, enterprises in software publishing (NACE J58.2), EU27', kind:'official', url:'https://ec.europa.eu/eurostat/databrowser/view/sbs_sc_ovw/default/table' },
     },
     round_pre_seed:{
-      us:{ value:null, note:'No verified source yet: Carta and PitchBook-NVCA give it only in their full reports, behind a download form. Add the figure each quarter from the report.' },
+      us:{ value:18400000, date:'2026-03-31', src:'PitchBook-NVCA Venture Monitor, Q1 2026 (seed)', kind:'vc', url:'https://nvca.org/wp-content/uploads/2026/04/Q1-2026-PitchBook-NVCA-Venture-Monitor.pdf', note:'Seed rounds only. The Q3 2026 edition gives the later figure only inside a chart, so the last one printed in the text is used.' },
       eu:{ value:4800000, date:'2026-11-17', src:'PitchBook, Q3 2026 European VC Valuations Report', kind:'vc', url:'https://pitchbook.com/news/reports/q3-2026-european-vc-valuations-report',
         note:'In euros. The only stage whose median valuation fell year on year.' },
     },
     round_pre_a:{
-      us:{ value:null, note:'No verified source yet: Carta and PitchBook-NVCA give it only in their full reports, behind a download form. Add the figure each quarter from the report.' },
+      us:{ value:58700000, date:'2026-11-10', src:'PitchBook, Q3 2026 US VC Valuations Report', kind:'vc', url:'https://pitchbook.com/news/reports/q3-2026-us-vc-valuations-report', note:'2.8 times the 2020 level; pushed up by AI rounds.' },
       eu:{ value:null, note:'No verified source yet: PitchBook gives it only in the full European report, behind a download form. Add the figure each quarter from the report.' },
     },
   },

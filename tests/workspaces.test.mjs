@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { root, appSource, installStubs } from './_harness.mjs';
 
 installStubs();
-const src = ['ws-core.js', 'ws-lp.js', 'ws-ocr.js', 'ws-run.js'].map(f => readFileSync(join(root, 'src', f), 'utf8')).join('\n;');
+const src = ['ws-core.js', 'ws-lp.js', 'ws-run.js'].map(f => readFileSync(join(root, 'src', f), 'utf8')).join('\n;');
 (0, eval)(appSource() + '\n;' + src + '\n;globalThis.__ws = { wsNew, wsNormalize, wsThesisRun, wsFacts, wsScorecard, wsScoreOf, wsCardProblems, wsSetPillar, wsMarkComplete, wsSuggestPillar, wsConfirmAi, wsParseAi, wsAiPrompt, wsRescoreDiff, wsDistribution, wsFlags, wsTriage, wsKpis, wsDigest, wsFindDup, wsMerge, wsKey, wsAutoMap, wsSheetPlan, wsPickOption, wsMatchRow, wsMemoData, wsMemoHTML, wsMemoText, wsExportDeal, wsWebhookBody, wsProcessItem, wsAddEvidence, wsSyncSheet, wsMakeMemo, wsSafeCell, wsColLetter, WS_SCORECARDS, WS_PIPELINES, WS_MEMO_TEMPLATE, sfReadText, blankState, loadNorthwind, assessAll, setS:v => { S = v; }, getS:() => S };');
 const W = globalThis.__ws;
 const results = []; let section = '';

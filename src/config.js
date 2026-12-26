@@ -902,7 +902,7 @@ const BUILTIN = {
   checks:[['waterfall','ARR waterfall closes'],['stated_arr','Deck ARR vs financials'],['stated_nrr','NRR'],['stated_grr','GRR'],['stated_growth','Growth rate'],['stated_runway','Runway'],
     ['stated_rule40','Rule of 40'],['stated_burn_multiple','Burn multiple'],['stated_magic_number','Magic number'],['stated_acv','ACV'],['stated_cac','CAC'],['stated_cac_payback','CAC payback'],
     ['stated_ltv_cac','LTV:CAC'],['stated_customers','Customer count'],['logo_bridge','Customer count bridge'],['stated_take_rate','Take rate'],['conc','Concentration ordering'],['gm_check','Gross margin vs COGS'],
-    ['burn_check','Burn vs headcount'],['burn_bridge','Gross burn − revenue vs net burn'],['tam_check','Stated TAM vs bottom-up'],['deferred','Deferred revenue vs ARR'],['ar','Aged receivables'],['services','Non-recurring revenue'],
+    ['burn_check','Burn vs headcount'],['burn_bridge','Gross burn − revenue vs net burn'],['tam_check','Stated TAM vs bottom-up'],['deferred','Deferred revenue vs ARR'],['ar','Aged receivables'],['services','Non-recurring revenue'],['arr_basis','What is counted as ARR'],
     ['cash_raise','Cash vs equity raised'],['ledger','Form vs customer ledger'],['series_cash','Cash vs monthly financials'],['series_burn','Burn vs monthly financials']],
   forensics:[['final_spike','Final-month bookings spike'],['quarter_end','Quarter-end concentration'],['one_offs','One-month customers'],['dupes','Duplicate customers'],
     ['spike_revert','One-off charges as recurring'],['negatives','Negative entries'],['smoothness','Growth smoothness'],['reactivation','Reactivations'],['benford','Benford first digit']],

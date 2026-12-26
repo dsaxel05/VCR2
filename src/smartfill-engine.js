@@ -190,10 +190,14 @@ function sfCandidates(doc, cls, fields, opts) {
   const head0 = doc.blocks.slice(0, 6).map(b => b.text || '').join(' ');
   const head0f = sfFold(head0), docScale = /\$\s?in millions|in (?:[$€£]\s?|(?:usd|eur|gbp|chf|cad|aud|jpy|sek|nok|dkk|pln|inr|sgd)\s)?millions|\(\$\s?m(illions)?\)|en millions/i.test(head0) || sfLRaw('millions').test(head0f) ? 1e6 : /\$\s?in thousands|in (?:[$€£]\s?|(?:usd|eur|gbp|chf|cad|aud|jpy|sek|nok|dkk|pln|inr|sgd)\s)?thousands|en milliers/i.test(head0) || sfLRaw('thousands').test(head0f) ? 1e3 : 1;
   let curHead = '';
+  let title = '';
   let ph = null;   /* what the founder-phrasing rules read in the current block (smartfill-phrases.js) */
   const SF_TWIN = {}; fields.forEach(f => { if (f.d.claim) { SF_TWIN[f.id] = f.d.claim; SF_TWIN[f.d.claim] = f.id; } });
+  /* a flow over the last twelve months cannot come from a quarter's or a month's recap */
+  const L12 = /_l12$/, SHORT = /\bq[1-4]\b|\bquarter(?:ly)?\b|\b(?:this|in the|last|the) month\b|\btrimestre\b|\bquartal\b/i, YEARLY = /\b(?:ltm|ttm|l12m?|trailing|12[- ]months?|twelve[- ]months?|(?:last|past|full|fiscal) year|annual|yoy|12 mois|ytd)\b/i;
   const add = (fld, value, c) => {
     if (!fld || fld.d.skip) return;
+    if (L12.test(fld.id) && /^(kv|sentence|phrase|tile)$/.test(c.via) && !YEARLY.test(c.snippet || '') && (SHORT.test(c.snippet || '') || SHORT.test(title) || SHORT.test(curHead))) { reject(fld, 'a quarter or a month, not the last twelve months', c.snippet); return; }
     if (ph && c.via !== 'phrase' && typeof value === 'number') {
       const raw = String(c.raw || '');
       if (ph.fields.has(fld.id)) return;   /* the phrase already gave this field in this block */
@@ -334,21 +338,21 @@ function sfCandidates(doc, cls, fields, opts) {
       valueOf(m, n.raw, { via:'sentence', loc:b.loc, struct, snippet:clause.trim(), ctx:{ locale, pctHeader:/%|percent/i.test(n.raw) }, foot:/[¹²³*†]/.test(label) });
     });
   };
-  let title = '', titlePage = '', post = null;
+  let titlePage = '', post = null;
   const pageOf = b => String(b.loc || '').replace(/,.*$/, ''), prose = b => b && (b.type === 'para' || b.type === 'list' || b.type === 'kv' || b.type === 'heading') && !(b.hints && (b.hints.furniture || b.hints.speakerNotes || b.hints.json));
   const NEAR12 = /\b(12|twelve) months\b|\byear[- ]over[- ]year\b|\byoy\b|\b(last|past|a) year\b/i, ownName = name => { const w = String(name).split(' ')[0].toLowerCase(); return w.length > 2 && ((doc.file || '').toLowerCase().includes(w) || (text.toLowerCase().split(w).length - 1) >= 3 || (typeof S !== 'undefined' && S && String(S.name || '').toLowerCase().includes(w)) || !!sfMatch(name, fields, '')); };
   const phrases = (b, bi) => {
-    ph = null; const t = b.text || '';
+    ph = null; const t = sfpWords(b.text || '');
     if (!prose(b)) return;
     if (pageOf(b) !== titlePage && /page|slide/i.test(pageOf(b))) { title = ''; titlePage = pageOf(b); }
-    if (!/\d/.test(t)) { if (t.length < 48 && t.split(' ').length <= 6 && !/[.!?,]$/.test(t)) title = t; return; }
+    if (!/\d/.test(t.replace(/\bq[1-4]\b|\b20\d\d\b|\b(?:last|past) 12 months\b/gi, ''))) { if (t.length < 48 && t.split(' ').length <= 6 && !/[.!?,]$/.test(t)) title = t; return; }
     ph = { fields:new Set(), claimed:new Set(), third:new Set(), future:new Set() };
     const near = [bi - 2, bi - 1, bi, bi + 1, bi + 2].some(k => prose(doc.blocks[k]) && NEAR12.test(doc.blocks[k].text || ''));
-    for (const seg of t.split(/(?<=[.!?])\s+(?=[A-Z0-9"“($€£])|\s*[|•·;]\s+|\n/).slice(0, 60)) {
-      const r = sfpLine(seg, locale, { title, near12:near, term:cls.type === 'termsheet', own:ownName }); if (!r) continue;
+    for (const seg of sfpYearAgo(t).split(/(?<=[.!?])(?<![ (][A-Za-zçéûä]{3,5}\.(?=\s20\d\d))\s+(?=[A-Z0-9"“($€£])|\s*[|•·;]\s+|\n/).slice(0, 60)) {
+      const r = sfpLine(seg, locale, { title, near12:near, term:cls.type === 'termsheet', own:ownName, arr:/\barr\b/i.test(t) && !/\bmrr\b/i.test(t), cust:/customers|clients/i.test(t) }); if (!r) continue;
       const raws = sfNumbers(seg, { locale }).map(n => n.raw);
       if (r.third) { raws.forEach(x => ph.third.add(x)); continue; }
-      if (r.future) raws.forEach(x => ph.future.add(x));
+      if (r.future) raws.forEach(x => ph.future.add(x)); else r.plan.forEach(x => ph.future.add(x));
       r.claimed.forEach(x => ph.claimed.add(x));
       for (const c of r.out) {
         if (c.field === '_post') { post = { c, seg, loc:b.loc }; continue; }
@@ -360,8 +364,8 @@ function sfCandidates(doc, cls, fields, opts) {
         if (f.d && (c.value < f.d.lo || c.value > f.d.hi)) continue;
         const money = f.unit === '$', cc = c.n.ccy || docCcy;
         ph.fields.add(c.field); if (SF_TWIN[c.field]) ph.fields.add(SF_TWIN[c.field]);
-        add(f, c.value, { via:'phrase', raw:c.n.raw, loc:b.loc, snippet:seg.trim().slice(0, 160), label:0.96, struct:1, approx:c.n.approx || !!c.n.range, foot:c.n.foot, computed:false,
-          ccy:money ? cc : '', foreign:money && cc !== 'USD', bound:c.n.bound, converted:c.notes.length > 0 && !c.n.range, notes:c.notes });
+        add(f, c.value, { via:'phrase', raw:c.n.raw, loc:b.loc, snippet:seg.trim().slice(0, 160), label:c.label || 0.96, struct:1, approx:c.n.approx || !!c.n.range, foot:c.n.foot, computed:false,
+          ccy:money ? cc : '', foreign:money && cc !== 'USD', bound:c.n.bound, converted:c.notes.length > 0 && !c.n.range, notes:c.notes, when:sfpWhen(seg) });
       }
     }
   };
@@ -381,7 +385,11 @@ function sfCandidates(doc, cls, fields, opts) {
     const isVal = VAL.test(t.trim()) || (t.length < 30 && SF_NUM_CELL.test(sfFold(t.trim())));
     /* which side the label is on: a run "ARR, $4.8M, NRR, 112%" starts with a label, "$4.8M, ARR, 112%, NRR" with a value */
     const isV = x => x && (VAL.test((x.text || '').trim()) || ((x.text || '').length < 30 && SF_NUM_CELL.test(sfFold((x.text || '').trim())))), isL = x => x && x.text && x.text.length < 60 && !/\d{2}/.test(x.text) && !isV(x);
-    let side = 1; if (isVal) { let k = bi; while (k > 0 && (isV(doc.blocks[k]) ? isL(doc.blocks[k - 1]) : isV(doc.blocks[k - 1]))) k--; if (!isV(doc.blocks[k]) && sfMatch(doc.blocks[k].text, fields, '')) side = -1; }
+    let side = 1; if (isVal) { let k = bi; while (k > 0 && (isV(doc.blocks[k]) ? isL(doc.blocks[k - 1]) : isV(doc.blocks[k - 1]))) k--; if (!isV(doc.blocks[k]) && sfMatch(doc.blocks[k].text, fields, '')) side = -1;
+      /* the side on which more figures of the run have a label of their own kind (money, %, count) */
+      let e = bi; while (doc.blocks[e + 1] && (isV(doc.blocks[e]) ? isL(doc.blocks[e + 1]) : isV(doc.blocks[e + 1]))) e++;
+      const fit = d => { let n = 0; for (let j = k; j <= e; j++) { if (!isV(doc.blocks[j])) continue; const l = doc.blocks[j + d], m = isL(l) && sfMatch(l.text, fields, ''), u = (sfNumbers(doc.blocks[j].text, { locale })[0] || {}).unit || ''; if (m && m.f.t === 'num' && (m.f.unit === u || (!m.f.unit && !u))) n++; } return n; };
+      const after = fit(1), before = fit(-1); if (after !== before) side = after > before ? 1 : -1; }
     const lab = doc.blocks[bi + side];
     if (isVal && isL(lab)) {
       const whole = side > 0 ? `${t} ${lab.text}` : `${lab.text}: ${t}`, r = sfpLine(whole, locale, { title, near12:false, own:ownName });
@@ -470,6 +478,14 @@ function sfChoices(doc, cls, fields, byId, add, text) {
       const mo = /network effect/.test(L) ? 'Network effects' : /proprietary data/.test(L) ? 'Proprietary data' : /switching cost/.test(L) ? 'High switching costs' : /\bbrand\b/.test(L) ? 'Brand'
         : /patent|proprietary tech/.test(L) ? 'Proprietary technology or patents' : /economies of scale/.test(L) ? 'Economies of scale' : null;
       if (mo) put('moat_type', mo, x, 0.75);
+    }
+    /* the fine print that says what "ARR" means here: contracted, a run-rate, or with pilots and one-off fees */
+    if (/\bc?arr\b|annual(ly)? recurring|run.?rate/.test(L)) {
+      const ex = /(exclud|net of|without|does not include|not includ|hors |sans |ohne |exclusief|sin )/.test(L);
+      const ab = !ex && /(includ|incl\.|counts?|plus|with) [^.]*\b(pilots?|one.?(off|time)|implementation fees?|setup fees?|non-recurring)/.test(L) ? 2
+        : /\bcarr\b|contracted arr|committed arr|(includ|incl\.|incluye|inclusief|inklusive|einschlie|y compris|inclu)[^.]*(signed|contracted|not yet live|getekende|unterzeichn|unterschrieben|firmad|sign[ée]s|firmat|assinad)/.test(L) && !ex ? 1
+        : /(last month|latest month|current month|this month)[^.]*(× ?12|x ?12|times twelve|annuali[sz]ed)[^.]*usage|annuali[sz]ed run.?rate[^.]*usage/.test(L) ? 3 : 0;
+      if (ab) put('arr_basis', ab === 1 ? 'Signed contracts, including not live yet (CARR)' : ab === 2 ? 'Includes pilots or one-off fees' : 'Last month × 12, including usage', x, 0.8);
     }
     if (/independent auditor.s report|in our opinion[^.]*present fairly/.test(L)) put('audited_financials', 'Audited', x, 0.95);
     let m;
@@ -579,6 +595,13 @@ function sfExtract(res, opts) {
     scored.push(Object.assign(c, sc, { tag:SF_ROLE_TAG[cls.role] || '' }));
   }
   /* best per field (score, then document order); a number fills one field only */
+  /* the same figure at several dates ("Jan 2026: $400K ARR", "Nov 2026: $2.3M ARR"): the latest is today's, and the one exactly a year before it is the opening figure */
+  const dated = scored.filter(c => c.when != null && /^(arr_now|stated_arr)$/.test(c.field));
+  if (dated.length > 1) {
+    const top = Math.max(...dated.map(c => c.when)), old = dated.find(c => c.when === top - 12), f12 = byId.get('arr_12mo');
+    if (old && f12 && !scored.some(c => c.field === 'arr_12mo')) { const c = Object.assign({}, old, { field:'arr_12mo', evidenceField:undefined }), sc = sfScore(c, f12); if (sc.tier) scored.push(Object.assign(c, sc, { tag:SF_ROLE_TAG[cls.role] || '' })); }
+    for (let i = scored.length - 1; i >= 0; i--) if (dated.includes(scored[i]) && scored[i].when < top) scored.splice(i, 1);
+  }
   scored.sort((a, b) => b.score - a.score || (a.loc < b.loc ? -1 : a.loc > b.loc ? 1 : 0) || (a.field < b.field ? -1 : 1));
   const used = new Set(), byField = new Map();
   for (const c of scored) {

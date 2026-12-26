@@ -92,6 +92,9 @@ const SECTIONS = [
         hint:'Contracted recurring revenue only. Exclude one-off services and unsigned pipeline.' },
       { g:'Position', id:'arr_12mo',  lbl:'ARR 12 months ago',      t:'num', unit:'$', req:true,
         hint:'Same definition, same date last year. Growth is computed from this: do not enter a growth rate.' },
+      { g:'Position', id:'arr_basis', lbl:'What the company counts as ARR', t:'select',
+        options:['Live subscriptions only','Signed contracts, including not live yet (CARR)','Last month × 12, including usage','Includes pilots or one-off fees'],
+        hint:'Not scored. AI companies in particular use “ARR” for four different things, and only the first can be compared with another company’s ARR.' },
       { g:'Movement (last 12 months)', id:'new_arr_l12',        lbl:'New-logo ARR added', t:'num', unit:'$',
         hint:'ARR from customers who were not customers 12 months ago.' },
       { g:'Movement (last 12 months)', id:'expansion_arr_l12',  lbl:'Expansion ARR',      t:'num', unit:'$',
@@ -257,7 +260,7 @@ const SECTIONS = [
   },
   {
     id:'govern', label:'Governance, cap table & technical risk', em:'⚖️', ibg:'#1e0a1e',
-    desc:'Four of these are hard gates. A gate does not lower the score: it is flagged at the top of the report as a deal-breaker to resolve before terms.',
+    desc:'Five of these are hard gates. A gate does not lower the score: it is flagged at the top of the report as a deal-breaker to resolve before terms.',
     fields:[
       { g:'Gates', id:'ip_assignments', lbl:'Every employee and contractor has signed IP assignment', t:'bool', gate:'no',
         hint:'Gate. One unsigned contractor can mean the company does not own its own product.' },
@@ -1038,6 +1041,23 @@ function runChecks(D) {
       text:'A meaningful share of revenue is non-recurring, which inflates every multiple calculated on the ARR figure.',
       ask:'Can subscription and services be shown as two separate revenue lines for the last eight quarters?' });
 
+  /* 20 — what is counted as ARR. Only live, recurring contracts are ARR (definition: a16z, “16 Startup Metrics”). */
+  const basis = gs('arr_basis');
+  if (basis) {
+    if (/^Live/.test(basis)) add({ id:'arr_basis', sev:'ok', title:'ARR definition', stated:'live subscriptions only', computed:'the usual definition', delta:'comparable' });
+    else {
+      const k = /^Signed/.test(basis) ? 0 : /^Last month/.test(basis) ? 1 : 2;
+      add({ id:'arr_basis', sev: k === 2 ? 'major' : 'minor', title:'The “ARR” is not ARR',
+        stated:['contracted ARR', 'last month × 12', 'pilots or one-off fees included'][k], computed:'live subscriptions only', delta:'definition',
+        text:['Contracted ARR counts customers who are signed but not live and not paying yet. Growth, the entry multiple and the burn multiple all look better than they are.',
+          'A monthly run-rate moves with usage: one strong month, multiplied by twelve, is not revenue that customers have committed to.',
+          'Pilots and one-off fees do not recur. Every ratio built on this figure (growth, retention, multiple) is overstated until they are taken out.'][k],
+        ask:['How much of the ARR is live and invoiced today, and when does the rest go live, customer by customer?',
+          'What is the ARR on committed minimums only, and what did monthly usage revenue look like over the last twelve months?',
+          'What is the ARR without pilots, one-off fees and implementation work, and how many pilots became paid contracts in the last year?'][k] });
+    }
+  }
+
   /* 21 — customer count */
   if (has(gv('stated_customers'), gv('customers_now'))) {
     const st = gv('stated_customers'), cp = gv('customers_now'), d = Math.abs(st - cp), rel = cp > 0 ? d / cp * 100 : 0, tc = tolOf('stated_customers', 3, 10);
@@ -1631,7 +1651,7 @@ function sectionProgress(sec) {
 }
 function allProgress() {
   let f = 0, t = 0;
-  SECTIONS.filter(s => !s.deal).forEach(s => { const p = sectionProgress(s); f += p.filled; t += p.total; });
+  SECTIONS.filter(s => !s.deal && !sectionHidden(s)).forEach(s => { const p = essentialProgress(s); f += p.filled; t += p.total; });
   return { filled:f, total:t, pct: t ? Math.round(f / t * 100) : 0 };
 }
 
@@ -1741,7 +1761,7 @@ function updateProgress() {
 function refreshNavCounts() {
   SECTIONS.forEach((sec, i) => {
     const el = $id('ni-' + i); if (!el) return;
-    const p = sectionProgress(sec);
+    const p = essentialProgress(sec);
     const c = el.querySelector('.nav-count'); if (c) c.textContent = p.filled + '/' + p.total;
     el.classList.toggle('done', p.filled === p.total);
     el.classList.toggle('active', i === S.section);
@@ -1755,7 +1775,7 @@ function buildNav() {
     <button type="button" class="nav-item${sec.deal ? ' deal' : ''}" id="ni-${i}" data-sec="${esc(sec.id)}" data-click="jumpTo" data-a="#${i}">
       <span class="nav-dot"></span>
       <span class="nav-label">${esc(sec.label)}</span>
-      <span class="nav-count">0/${visibleFields(sec).length}</span>
+      <span class="nav-count">0/${sectionSplit(sec).main.length}</span>
     </button>`).join('') +
     `<button type="button" class="nav-item nav-verify" data-click="goVerify">
       <span class="nav-dot"></span><span class="nav-label">Verification &amp; report</span><span class="nav-count" aria-hidden="true">${icon('arrow', 'ico-sm')}</span></button>`);
@@ -1945,11 +1965,15 @@ function updateFieldCardState(id) {
   const eo = $id('fo-' + id); if (eo && f) eo.textContent = fieldEcho(f);
   updateSectionProgressUI();
 }
+function essentialText(sec) {
+  const p = essentialProgress(sec), extra = sectionProgress(sec).filled - p.filled;
+  return (p.filled >= p.total ? 'All essentials answered' : `${p.filled} of ${p.total} essentials`) + (extra ? `, ${extra} optional` : '');
+}
 function updateSectionProgressUI() {
   const sec = SECTIONS[S.section]; if (!sec) return;
-  const p = sectionProgress(sec);
+  const p = essentialProgress(sec);
   const t = $id('sec-field-count'), fill = $id('sec-field-fill');
-  if (t) t.textContent = `${p.filled} of ${p.total} filled`;
+  if (t) t.textContent = essentialText(sec);
   if (fill) fill.style.width = p.pct + '%';
   updateProgress();
 }
@@ -1977,12 +2001,24 @@ function boolKeydown(e, id) {
 }
 
 /* ── SECTION PAGE ── */
-/* Which fields are shown at once: the first group, and anything required or a gate. The rest sits behind "More options". */
+/* The questions worth asking first: the ones that move the score and its coverage the most per answer (measured on the example
+   companies), the five gates and the four headline claims. Everything else is optional and sits behind "More options". */
+const ESSENTIAL = new Set(('arr_now arr_12mo new_arr_l12 expansion_arr_l12 churned_arr_l12 contraction_arr_l12 gross_margin services_pct arr_basis ' +
+  'cash_on_hand net_burn total_raised customers_now customers_12mo logos_lost_l12 top5_pct sm_spend_l12 new_customers_l12 win_rate ' +
+  'headcount_now headcount_12mo founder_domain_years founders_years_together target_accounts mission_critical switching_cost win_rate_vs_primary ' +
+  'gm_12mo inference_pct gmv_now gmv_12mo repeat_gmv_pct contrib_margin loss_rate licence_model volume_now volume_12mo audited_financials ' +
+  'stated_arr stated_growth stated_nrr stated_runway round_size round_pre_money our_check fund_size').split(' '));
+const isEssential = f => ESSENTIAL.has(f.id) || !!f.req || !!f.gate || !!f._custom;
 function sectionSplit(sec) {
-  const vis = visibleFields(sec), first = vis.length ? (vis[0].g || '') : '';
-  let main = vis.filter(f => (f.g || '') === first || f.req || f.gate), more = vis.filter(f => !main.includes(f));
-  if (more.length <= 2) { main = vis; more = []; }
+  const vis = visibleFields(sec);
+  let main = vis.filter(isEssential), more = vis.filter(f => !main.includes(f));
+  if (!main.length || more.length === 1) { main = vis; more = []; }
   return { main, more };
+}
+/* Progress on the essentials: what the form asks for. An answer to an optional question never counts against it. */
+function essentialProgress(sec) {
+  const m = sectionSplit(sec).main, filled = m.filter(fieldIsFilled).length;
+  return { filled, total:m.length, pct:m.length ? Math.round(filled / m.length * 100) : 0 };
 }
 function groupFieldsOf(list) {
   const groups = [];
@@ -2004,7 +2040,7 @@ function fieldGroupHTML(sec, g) {
 }
 const MORE_OPEN = {};
 function renderSection(idx) {
-  const sec = SECTIONS[idx], p = sectionProgress(sec), split = sectionSplit(sec);
+  const sec = SECTIONS[idx], p = essentialProgress(sec), split = sectionSplit(sec);
   const shown = SECTIONS.filter(s => !sectionHidden(s)), step = Math.max(1, shown.indexOf(sec) + 1);
   const moreFilled = split.more.filter(fieldIsFilled).length;
   const intro = sec.claims
@@ -2018,7 +2054,7 @@ function renderSection(idx) {
       <h2 class="sec-title">${esc(sec.label)}</h2>
       <p class="sec-desc">${esc(sec.desc)}</p>
       <div class="sec-field-progress" role="status">
-        <span class="sec-counter" id="sec-field-count">${p.filled} of ${p.total} filled</span>
+        <span class="sec-counter" id="sec-field-count">${esc(essentialText(sec))}</span>
         <div class="sec-field-track"><div class="sec-field-fill" id="sec-field-fill" style="width:${p.pct}%"></div></div>
       </div>
     </div>
@@ -2030,7 +2066,7 @@ function renderSection(idx) {
     ${groupFieldsOf(split.main).map(g => fieldGroupHTML(sec, g)).join('')}
 
     ${split.more.length ? `<details class="more-options"${MORE_OPEN[sec.id] ? ' open' : ''} data-toggle="moreOpen" data-a="${esc(sec.id)}">
-      <summary><span>More options</span><span class="more-count">${split.more.length} more field${split.more.length === 1 ? '' : 's'}${moreFilled ? ' &middot; ' + moreFilled + ' filled' : ''}</span></summary>
+      <summary><span>More options</span><span class="more-count">${split.more.length} optional question${split.more.length === 1 ? '' : 's'}${moreFilled ? ' &middot; ' + moreFilled + ' filled' : ''}</span></summary>
       ${groupFieldsOf(split.more).map(g => fieldGroupHTML(sec, g)).join('')}
     </details>` : ''}
     </div><aside class="sec-side" aria-label="What your numbers show so far"><div id="derived-slot"></div></aside></div>

@@ -26,20 +26,20 @@ Time per document: median 1 ms, 95th percentile 6 ms, slowest 21 ms. Hostile fil
 <!-- /readers -->
 
 <!-- engine-dev -->
-## Engine, set dev (seed 7), 2026-11-25, commit 4b5073c
+## Engine, set dev (seed 7), 2026-12-26, commit 0f1e176
 
 140 documents (8 HTML read in Chromium). Codes: R1 unknown label or not found, R2 wrong period or value, R3 decoy filled, R4 unit or scale, R5 reader failure, R6 structure or extra field, R7 right value at too low a tier.
 
 | Measure | Measured | Target (dev) |
 |---|---|---|
-| High-tier precision | 588/588 (100.0%) | 98% or better |
-| Medium-tier precision | 405/405 (100.0%) | 90% or better |
+| High-tier precision | 604/604 (100.0%) | 98% or better |
+| Medium-tier precision | 389/389 (100.0%) | 90% or better |
 | Recall (High and Medium, plus Low where the gold is Low) | 1071/1072 (99.9%) | 92% clean, 75% messy |
 | Decoys filled (must_not_fill) | 0 of 1077 proposals | 0.5% or less |
 | Wrong values per 100 High fields | 0.0 | 1 or less |
 | Ledgers recognised | 6/6 | all |
 | Same proposals in reverse order | yes | yes |
-| Time per document (read and extract) | median 11 ms, 95th percentile 28 ms | 400 ms, 1.5 s |
+| Time per document (read and extract) | median 10 ms, 95th percentile 23 ms | 400 ms, 1.5 s |
 | Requests to any other site (HTML in Chromium) | 0 | 0 |
 
 Failures by code: {"R1":1}
@@ -48,8 +48,8 @@ Failures by code: {"R1":1}
 
 | Predicted tier | Proposals | Correct | Observed precision |
 |---|---|---|---|
-| High | 588 | 588 | 100.0% |
-| Medium | 405 | 405 | 100.0% |
+| High | 604 | 604 | 100.0% |
+| Medium | 389 | 389 | 100.0% |
 | Low | 84 | 78 | 92.9% |
 
 ### By format
@@ -140,12 +140,13 @@ Failures by code: {"R1":1}
 
 | Layout | Proposals | Wrong at High or Medium |
 |---|---|---|
-| clause | 148 | 0 |
+| clause | 138 | 0 |
 | computed | 57 | 0 |
-| kv | 315 | 0 |
-| sentence | 70 | 0 |
+| kv | 254 | 0 |
+| phrase | 153 | 0 |
+| sentence | 18 | 0 |
 | table | 424 | 0 |
-| tile | 63 | 0 |
+| tile | 33 | 0 |
 
 ### The 20 worst failures
 
@@ -330,20 +331,20 @@ Failures by code: {"R1":438}
 <!-- /engine-fuzz -->
 
 <!-- engine-heldout -->
-## Engine, set heldout (seed 1009), 2026-11-25, commit 4b5073c
+## Engine, set heldout (seed 1009), 2026-12-26, commit 0f1e176
 
 140 documents (8 HTML read in Chromium). Codes: R1 unknown label or not found, R2 wrong period or value, R3 decoy filled, R4 unit or scale, R5 reader failure, R6 structure or extra field, R7 right value at too low a tier.
 
 | Measure | Measured | Target (dev) |
 |---|---|---|
-| High-tier precision | 384/384 (100.0%) | 98% or better |
-| Medium-tier precision | 351/351 (100.0%) | 90% or better |
+| High-tier precision | 447/447 (100.0%) | 98% or better |
+| Medium-tier precision | 288/288 (100.0%) | 90% or better |
 | Recall (High and Medium, plus Low where the gold is Low) | 753/802 (93.9%) | 92% clean, 75% messy |
 | Decoys filled (must_not_fill) | 0 of 759 proposals | 0.5% or less |
 | Wrong values per 100 High fields | 0.0 | 1 or less |
 | Ledgers recognised | 6/6 | all |
 | Same proposals in reverse order | yes | yes |
-| Time per document (read and extract) | median 10 ms, 95th percentile 26 ms | 400 ms, 1.5 s |
+| Time per document (read and extract) | median 9 ms, 95th percentile 24 ms | 400 ms, 1.5 s |
 | Requests to any other site (HTML in Chromium) | 0 | 0 |
 
 Failures by code: {"R1":49}
@@ -352,8 +353,8 @@ Failures by code: {"R1":49}
 
 | Predicted tier | Proposals | Correct | Observed precision |
 |---|---|---|---|
-| High | 384 | 384 | 100.0% |
-| Medium | 351 | 351 | 100.0% |
+| High | 447 | 447 | 100.0% |
+| Medium | 288 | 288 | 100.0% |
 | Low | 24 | 18 | 75.0% |
 
 ### By format
@@ -446,8 +447,9 @@ Failures by code: {"R1":49}
 |---|---|---|
 | clause | 20 | 0 |
 | computed | 52 | 0 |
-| kv | 107 | 0 |
-| sentence | 230 | 0 |
+| kv | 59 | 0 |
+| phrase | 208 | 0 |
+| sentence | 70 | 0 |
 | table | 350 | 0 |
 
 ### The 20 worst failures
