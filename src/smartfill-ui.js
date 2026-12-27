@@ -42,7 +42,7 @@ function renderSfIntake() {
         <div class="sf-actions">
           ${found && !unread ? `<button class="btn btn-primary" data-click="sfReview">Review ${found} value${found === 1 ? '' : 's'}</button>` : `<button class="btn btn-primary" id="sf-read" data-click="sfRead" ${n && !SFS.reading ? '' : 'disabled'}>Read my documents</button>`}
           ${SFS.reading ? '<button class="btn btn-ghost" data-click="sfCancel">Cancel</button>' : ''}
-          ${typeof _sfUndo !== 'undefined' && _sfUndo ? '<button class="btn btn-ghost" data-click="sfUndoClick">Undo last Smart fill</button>' : ''}
+          ${typeof sfCanUndo === 'function' && sfCanUndo() ? '<button class="btn btn-ghost" data-click="sfUndoClick">Undo last Smart fill</button>' : ''}
           ${n ? '<button class="btn btn-ghost" data-click="sfForget">Forget documents</button>' : ''}
         </div>
         ${SFS.reading ? '' : `<details class="paste sf-paste"><summary>Or paste an e-mail, an update or a slide’s text</summary><textarea class="intake-ta" id="sf-paste" placeholder="We closed November at $3.1M ARR, up from $1.2M a year ago, with 64 customers and 16 months of runway."></textarea>
@@ -271,7 +271,7 @@ async function sfOcr(i) {
 
 /* ── the review page ── */
 const SF_VIEW = { tier:'', file:'', sort:'section' };
-function sfTickLikely() { SFS.resolved.rows.forEach(r => { if (r.tier === 'Medium' && !(r.inconsistent || []).length) r.ticked = true; }); renderSfReview(); }
+function sfTickLikely() { SFS.resolved.rows.forEach(r => { if (r.tier === 'Medium' && !r.ocr && !(r.inconsistent || []).length) r.ticked = true;   /* a figure read from a picture is ticked by hand, one by one */ }); renderSfReview(); }
 function sfReview() { if (!SFS.resolved) return; renderSfReview(); showPage('sfreview'); }
 function renderSfReview() {
   const R = SFS.resolved, el = $id('sfreview-content'); if (!el || !R) return;

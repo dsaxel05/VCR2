@@ -69,12 +69,15 @@ function sfNames(doc) {
   const n = new Map(), bl = doc.blocks.filter(b => b.type !== 'table' && b.text), own = new Set(), file = sfFold(doc.file || ''), re = /(?<![\wÀ-ÿ’'])[A-ZÀ-Ý][a-zà-ÿ]{3,}(?:[A-Z][a-z]+)?(?![\wÀ-ÿ])/g;
   const low = new Set((bl.map(b => b.text).join(' ').match(/(?<![\wÀ-ÿ])[a-zà-ÿ]{4,}/g) || []).map(sfFold));
   bl.forEach((b, i) => (b.text.match(re) || []).forEach(w => { const f = sfFold(w); if (low.has(f)) return; n.set(f, (n.get(f) || 0) + 1); if (file.includes(f) || (typeof S !== 'undefined' && S && sfFold(S.name || '').includes(f)) || (i < 2 && (b.type === 'heading' || b.text.length < 60) && !/\b(?:has|have|had|is|was|are|a|ont|vient|raised|pay|pays|bought)\b/.test(b.text) && !/^(?:hi|hello|dear|hey|bonjour|salut|cher|to|from|re)\b/i.test(b.text)) || (i >= bl.length - 2 && b.text.length < 60)) own.add(f); }));
+  /* "don't mix it up with Kelbrake": in the file name or not, that one is not ours */
+  for (const m of bl.map(b => b.text).join(' ').matchAll(/(?:mix(?:ed)? (?:it |them |us )?up with|confuse[d]? (?:it |us )?with|(?:pas |à ne pas )?confondre avec) ([A-ZÀ-Ý][\wÀ-ÿ-]+)/g)) { own.delete(sfFold(m[1])); low.delete(sfFold(m[1])); }
   if (!own.size && n.size) own.add([...n].sort((a, b) => b[1] - a[1])[0][0]);
-  return { own, low, we:bl.some(b => /\b(?:we|our|nous|notre|nos)\b/i.test(b.text)), call:/\b(?:reference|customer) (?:call|check)|appel (?:de )?r[ée]f[ée]rence/i.test((doc.file || '') + ' ' + bl.slice(0, 2).map(b => b.text).join(' ')) };
+  return { own, low, we:bl.some(b => /\b(?:we|our|nous|notre|nos)\b/i.test(b.text)), fix:bl.some((b, i) => i > 2 && /^\W*(?:correction|erratum|rectificatif|corrigendum)\b/i.test(b.text)),   /* added under a report; a message that is itself the correction is fine */
+    call:/\b(?:reference|customer) (?:call|check)|appel (?:de )?r[ée]f[ée]rence|\bcase study\b|[ée]tude de cas|success story/i.test((doc.file || '') + ' ' + bl.slice(0, 2).map(b => b.text).join(' ')) };
 }
 const SF_WORDCAP = /^(?:janu|febr|marc|apri|june|july|augu|sept|octo|nove|dece|janv|fevr|avri|juin|juil|aout|mond|tues|wedn|thur|frid|satu|sund|lund|mard|merc|jeud|vend|same|dima|seri|euro|unit|stat|king|fran|germ|ital|spai|amer|brit|cana|safe|note|vent|bank|capi|part|angel|fund|class|vers|page|slid|nous|notr|leur|elle|avec|dans|pour|sans|thes|they|this|that|with|from|when|what|gros|gross|cash|team|cust|clie|reve|arr|annu|mont|quar|year|sale|mark|head|empl|debt|burn|runw|pool|liqu|post|valu|roun|rais|tour|leve|tres|marg|rete|croi|equi|sala|cons|encai|dette|emis|plaf|taux|prix|chur|grow|usag|serv|proc|tech|prod|engi|deve|plus|also|over|abou|arou|roug|some|most|each|ever|both|alre|curr|toda|last|next|firs|seco|thir|star|clos|endi|open|tota|aver|medi|nett|nets|desc|summ|high|over|upda|metr|figu|numb|stat|key|okay|than|merc|best|rega|cord|kind)/;
 function sfDoubt(c, fld, names) {
-  const s = String(c.snippet || ''), raw = String(c.raw || ''), at = s.indexOf(raw); if (names.call) return 'a call with a customer: its figures may be the customer\u2019s'; if (at < 0 || !raw) return '';
+  const s = String(c.snippet || ''), raw = String(c.raw || ''), at = s.indexOf(raw); if (names.call) return 'told by or about a customer: its figures may be the customer\u2019s'; if (names.fix) return 'the document corrects some of its own figures'; if (at < 0 || !raw) return '';
   const bf = s.slice(0, at), af = s.slice(at + raw.length), near = bf.slice(-40) + '|' + af.slice(0, 24), round = SF_ROUND.test(fld.id);
   if (!round && !/^pmf/.test(fld.id) && !SF_NOWISH.test(near) && SF_LATER.test(s.replace(/\bif you\b[^.]*|\bwould (?:renew|recommend|be (?:very )?disappointed)\b/gi, ' '))) return 'the sentence speaks of a plan or a condition';
   if (!/^(?:pre_money|months_since_round|total_raised|arr_12mo|.*_12mo)$/.test(fld.id) && SF_BEFORE.test(s) && !SF_NOWISH.test(near.replace(/(?:until|up to) now/i, ' '))) return 'the sentence speaks of an earlier time';
@@ -83,15 +86,17 @@ function sfDoubt(c, fld, names) {
   /* "went from -12 last autumn to 31 now": the first of the two is the older one */
   if (!/_12mo$/.test(fld.id) && /\b(?:from|de|d['’])\s*$/i.test(bf) && /^[^.;]{0,34}\b(?:to|[àa])\s+[$€£]?-?\d/i.test(af)) return 'the earlier of two figures';
   /* "Feb 2024  Seed, $3.5M at $11M pre", "the 2024 seed was done at 6M": a round already closed */
-  if (/^round_/.test(fld.id) && (/^\s*(?:[a-zà-ÿ]{3,9}\.? )?20\d\d\b/i.test(s) || /\b(?:seed|amor[çc]age|series [a-d]|s[ée]rie [a-d]|round|tour|lev[ée]e) (?:round )?(?:de|of|in|en|was|had been|s['’][ée]tait) (?:20\d\d|done|closed|fait)/i.test(s) || /pour m[ée]moire/i.test(s) || /\b(?:closed|raised|boucl[ée]e?|lev[ée]e?|cl[ôo]tur[ée]e?)\b[^.;]{0,24}\b(?:seed|series [a-d]|s[ée]rie [a-d]|amor[çc]age|round|tour)\b/i.test(bf))) return 'a round already closed';
+  if (/^round_/.test(fld.id) && (/^\s*(?:(?:in|en) )?(?:[a-zà-ÿ]{3,9}\.? )?20\d\d\b/i.test(s) || /\b(?:seed|amor[çc]age|series [a-d]|s[ée]rie [a-d]|round|tour|lev[ée]e) (?:round )?(?:de|of|in|en|was|had been|s['’][ée]tait) (?:20\d\d|done|closed|fait)/i.test(s) || /pour m[ée]moire/i.test(s) || /\b(?:closed|raised|boucl[ée]e?|lev[ée]e?|cl[ôo]tur[ée]e?)\b[^.;]{0,24}\b(?:seed|series [a-d]|s[ée]rie [a-d]|amor[çc]age|round|tour)\b/i.test(bf))) return 'a round already closed';
   if (!round && /(?:^|[.!?]\s+)(?:it|they|elle|ils) (?:had|avait|avaient)\b[^.!?]*$/i.test(bf)) return 'the sentence tells what another company had';
   if (/^win_rate$/.test(fld.id) && /\b(?:when|if|against|versus|vs|face|quand|contre|lorsque)\b/i.test(s)) return 'a win rate under a condition';
   if (/\b(?:reference|customer) (?:call|check)|\bhead of [A-Za-z]+ at\b|\bat a [a-z ]+ (?:group|company|chain|firm) \(/i.test(bf)) return 'a customer or a reference, not the company';
+  if (/\bportfolio companies\b|\bsoci[ée]t[ée]s en portefeuille\b|\b(?:manages|g[èe]re) an? /i.test(s)) return 'the investor speaks of itself';
+  if (/customers/.test(fld.id) && /\b(?:sans contrat|gratuite?s?|gratuitement|non payants?|unpaid|free (?:users?|plan|tier)|not paying|without (?:a )?(?:paid )?contract)\b/i.test(near + af.slice(0, 60))) return 'they may not be paying';
   if (/growth/.test(fld.id) && /\b(?:tam|sam|market|march[ée])\b/i.test(bf)) return 'the growth of a market';
   if (/^(?:founder|round_|total_raised|debt|safe|notes|new_|liq|pool|cash)/.test(fld.id)) return '';
   if (!/^(en|fr)$/.test(_sfLangNow)) return '';   /* German writes every noun with a capital */
   /* the first word of a sentence has a capital anyway: it is a name only when a comma, a colon or a company's verb follows */
-  const ws = (bf.replace(/\[\d\d?[:h]\d\d\] ?[\wÀ-ÿ]+ ?:/g, ' ').replace(/(^|\s)[a-z\d]\) /g, '. ').match(/(?<=[^.!?:;•–—>\-"“«\s|]\s+)(?<![\wÀ-ÿ’'])[A-ZÀ-Ý][a-zà-ÿ]{3,}(?:[A-Z][a-z]+)?(?![\wÀ-ÿ])|(?<![\wÀ-ÿ’'])[A-ZÀ-Ý][a-zà-ÿ]{3,}(?:[A-Z][a-z]+)?(?=,| ?:| \(| (?:[A-Z][a-z]+ )?(?:has|had|have|is|was|raised|reported|does|did|claims|employs|makes|a|avait|fait|faisait|compte)\b)/g) || []).filter(w => { const f = sfFold(w); return !names.own.has(f) && !names.low.has(f) && !SF_WORDCAP.test(f) && !SFP_OWN.test(w); });
+  const ws = (bf.replace(/\[\d\d?[:h]\d\d\] ?[\wÀ-ÿ]+ ?:/g, ' ').replace(/(^|\s)[a-z\d]\) /g, '. ').match(/(?<=[^.!?:;•–—>\-"“«\s|]\s+)(?<![\wÀ-ÿ’'])[A-ZÀ-Ý][a-zà-ÿ]{3,}(?:[A-Z][a-z]+)?(?![\wÀ-ÿ])|(?<![\wÀ-ÿ’'])[A-ZÀ-Ý][a-zà-ÿ]{3,}(?:[A-Z][a-z]+)?(?=,| ?:| \(| (?:[A-Z][a-z]+ )?(?:has|had|have|is|was|raised|reported|does|did|claims|employs|makes|runs|operates|manages|generates|posted|compte|emploie|r[ée]alise|a|avait|fait|faisait|compte)\b)/g) || []).filter(w => { const f = sfFold(w); return !names.own.has(f) && !names.low.has(f) && !SF_WORDCAP.test(f) && !SFP_OWN.test(w); });
   if (ws.length && !/\b(?:we|our|us|nous|notre|nos|on|they have|the company)\b/i.test(bf.slice(bf.lastIndexOf(ws[ws.length - 1])))) return `the sentence names ${ws[ws.length - 1]}`;
   return '';
 }
@@ -310,7 +315,7 @@ function sfCandidates(doc, cls, fields, opts) {
   const tableCands = (b, bi) => {
     let rows = b.rows; if (!rows.length) return;
     rows = sfPeerTable(rows, ownName); if (!rows) return;
-    rows = sfPeerColumns(rows, ownName); if (!rows) return;
+    rows = sfPeerColumns(sfYearCols(rows), ownName); if (!rows) return;
     /* a unit written on every row ("USD m", "USD k") belongs to its row; only then is the top of the table not a scale for all of it */
     const perRow = rows.filter(r => sfUnitScale(r.filter(c => !/\d/.test(c)).join(' | '))).length > 1;
     const header0 = rows[0] && !/\d/.test(String(rows[0][0] || '').replace(/000/g, '')) ? rows[0][0] : '';   /* "USD m", "En k€", "ARR bridge (US$ thousand)" in the corner */
@@ -610,6 +615,11 @@ function sfRoundsTable(rows, header, hi, byId, valueOf, loc, scale, locale) {
 /* a table of companies side by side: only the row marked "(us)", or bearing this company's name, is read; none, and nothing is */
 /* the same grid the other way round, one company per column: ours is "(us)" or our name; without one, no column is */
 const SF_COLWORD = /\d|\b(?:actuals?|budget|plan|forecast|target|today|now|current|latest|prior|previous|last|total|group|groupe|consolidated|combined|value|valeur|amount|montant|units?|unit[ée]|notes?|comments?|source|change|variation|delta|average|avg|moyenne|usd|eur|gbp|chf|share|part|status|date|owner|month|quarter|year|mois|ann[ée]e|trimestre|before|after|avant|apr[èe]s|post|pre|name|metric|kpi|low|high|base|bear|bull|case|goal|reel|r[ée]el|pr[ée]vu|objectif|ist|plan|headcount|arr|mrr|revenue|customers?|clients?|cash|burn|rate|price|cap|discount|type|class|shares|holder|cost|ltd|limited|inc|llc|gmbh|sas|as|ab|bv)\b/i;
+/* French accounts head their columns N (this year), N-1 (last year), N-2: said in words, so the rest of the reader knows them */
+function sfYearCols(rows) {
+  const h = (rows[0] || []).map(x => String(x || '').trim()); if (!h.some(x => /^N ?[-–−] ?1$/i.test(x))) return rows;
+  return [h.map(x => /^N$/i.test(x) ? 'current' : /^N ?[-–−] ?1$/i.test(x) ? 'last year' : /^N ?[+] ?\d$/i.test(x) ? 'forecast' : x)].concat(rows.slice(1));
+}
 function sfPeerColumns(rows, own) {
   const h = rows[0] || [], c = h.map((x, k) => ({ k, x:String(x || '').trim() })).slice(1).filter(x => x.x);
   if (rows.length < 3 || c.length < 2 || !rows.slice(1).some(r => /\d/.test(r[1] || ''))) return rows;

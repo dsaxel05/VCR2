@@ -111,14 +111,17 @@ function sfApply(rows) {
     S.evid[id] = r.evid != null ? r.evid : (SF_EVID[r.role] || '');
     done.push(id);
   }
-  if (done.length) _sfUndo = snap;
+  /* what was written, and into which analysis: undo leaves alone a value changed since, and never touches another analysis */
+  if (done.length) { const set = {}; done.forEach(id => { set[id] = sfNowOf(id); }); _sfUndo = { snap, set, of:S }; }
   saveDraft(); updateProgress();
   return { done, skipped };
 }
+const sfNowOf = id => JSON.stringify([S.vals[id], S.bools[id], S.sel[id]]);
+function sfCanUndo() { return !!_sfUndo && _sfUndo.of === S; }
 function sfUndo() {
-  if (!_sfUndo) return 0;
-  let n = 0;
-  for (const k of ['vals', 'bools', 'sel', 'prov', 'evid']) for (const [id, v] of Object.entries(_sfUndo[k])) { if (v === null) delete S[k][id]; else S[k][id] = v; if (k === 'vals') n++; }
+  if (!sfCanUndo()) return 0;
+  const u = _sfUndo, ids = Object.keys(u.set).filter(id => sfNowOf(id) === u.set[id]), n = ids.length;
+  for (const k of ['vals', 'bools', 'sel', 'prov', 'evid']) for (const id of ids) { const v = u.snap[k][id]; if (v === null || v === undefined) delete S[k][id]; else S[k][id] = v; }
   _sfUndo = null; saveDraft(); updateProgress();
   return n;
 }

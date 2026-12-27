@@ -83,6 +83,12 @@ R.sfApply(R.sfResolveAll(X(model, bank), 'saas').rows);
 const n = R.sfUndo();
 ok('undo: everything Smart fill wrote is gone, the typed value is back', n > 0 && R.S.vals.cash_on_hand == null && R.S.prov.cash_on_hand == null && R.S.vals.net_burn === '999', [n, R.S.vals]);
 ok('undo twice does nothing', R.sfUndo() === 0);
+/* undo after a correction, and in another analysis */
+R.S = R.blankState(); R.sfApply(R.sfResolveAll(X(model, bank), 'saas').rows); R.S.vals.net_burn = '275000';
+const n2 = R.sfUndo();
+ok('undo: a value you corrected after the fill stays, the untouched ones go', n2 > 0 && R.S.vals.net_burn === '275000' && R.S.vals.cash_on_hand == null, [n2, R.S.vals]);
+R.S = R.blankState(); R.sfApply(R.sfResolveAll(X(model, bank), 'saas').rows); R.S = R.blankState(); R.S.vals.cash_on_hand = '1';
+ok('undo: never touches another analysis opened since', R.sfUndo() === 0 && R.S.vals.cash_on_hand === '1', R.S.vals);
 
 /* ── determinism (test plan): every fixture read, extracted and resolved in three shuffled orders gives the same result ── */
 {

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   OCR for image-only decks (Deal flow only). The pictures inside a scanned PDF, an image-only PowerPoint or an image file are
+   OCR for image-only decks (the analysis page and Deal flow). The pictures inside a scanned PDF, an image-only PowerPoint or an image file are
    read by tesseract.js in a background thread (vendor/ocr/, self-hosted, loaded only when needed). The text then goes through
    the same rule-based reading as any other document; every value keeps "OCR" in its place so a reviewer knows to check it.
    ═══════════════════════════════════════════════════════════════ */
