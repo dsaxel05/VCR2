@@ -246,11 +246,11 @@ function sfNumbers(text, ctx) {
     /* "$260k monthly", "$260k a month": money with its period, not a number of months */
     if (ccy && /^(months|days|years)$/.test(unit)) { unit = '$'; SF_NUM_RE.lastIndex = m.index + m[0].lastIndexOf(m[9]); }
     if ((mw.length > 1 && mult >= 1e6) || ccy) unit = unit || '$';
-    const neg = !!m[3] && (m[3] !== '(' || !!m[8]);
+    const at0 = m.index + lead, neg = (!!m[3] && (m[3] !== '(' || !!m[8])) || (!!m[2] && !m[3] && /(?:^|[\s(|])[-−]$/.test(s.slice(0, at0)) && !/[\d%kmb]\s*[-−]$/i.test(s.slice(0, at0)));   /* "-$38K": the sign stands before the currency */
     let value = v * mult * (neg ? -1 : 1);
     const hi = m[5] != null ? sfToNum(m[5], ctx.locale) * mult : null;
     const approx = !!m[1], bound = !!m[1] && /over|under|up to|more than|less than|above|below|plus de|moins de|at least|at most|[<>≤≥]/i.test(m[1]);
-    out.push({ value, unit, ccy, mult, approx, bound, range:hi != null ? [value, hi] : null, foot:!!m[10], raw:m[0].trim(), start:m.index, end:SF_NUM_RE.lastIndex, scaled:mult !== 1, unitWord:/[a-z]/i.test(m[9] || '') ? m[9] : '' });
+    out.push({ value, unit, ccy, mult, approx, bound, range:hi != null ? [value, hi] : null, foot:!!m[10], raw:(neg && !m[3] ? '-' : '') + m[0].trim(), start:m.index - (neg && !m[3] && !lead ? 1 : 0), end:SF_NUM_RE.lastIndex, scaled:mult !== 1, unitWord:/[a-z]/i.test(m[9] || '') ? m[9] : '' });
   }
   return out;
 }
