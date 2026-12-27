@@ -53,7 +53,7 @@ function sfResolveAll(extracts, model) {
     const agree = cs.slice(1).filter(c => sfSame(c.value, top.value, f) && c.file !== top.file);
     const differ = cs.slice(1).filter(c => !sfSame(c.value, top.value, f) && c.tier !== 'Low');
     const row = Object.assign({}, top, { label:f.lbl, unit:f.unit, t:f.t, agree:agree.map(c => c.file), alts:cs.slice(1).map(c => ({ value:c.value, file:c.file, loc:c.loc, tier:c.tier, role:c.role })) });
-    if (agree.length && row.tier === 'Medium' && !row.foreign && !row.computed) { row.tier = 'High'; row.why = (row.why || []).concat([`${agree.length + 1} documents agree`]); }
+    if (agree.length && row.tier === 'Medium' && !row.foreign && !row.computed && !row.ocr) { row.tier = 'High'; row.why = (row.why || []).concat([`${agree.length + 1} documents agree`]); }
     if (differ.length) row.why = (row.why || []).concat([`${differ.length} other value${differ.length > 1 ? 's' : ''} in ${[...new Set(differ.map(c => c.file))].length} document${differ.length > 1 ? 's' : ''}: a ${SF_ROLE_RANK[top.role] > SF_ROLE_RANK[differ[0].role] ? 'more reliable' : 'stronger'} source was kept`]);
     rows.push(row);
   }

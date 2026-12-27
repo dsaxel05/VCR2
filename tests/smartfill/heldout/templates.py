@@ -39,6 +39,7 @@ def model_doc(c, rnd):
             ('new_arr_l12', 'ARR movement'), ('expansion_arr_l12', 'ARR movement'), ('churned_arr_l12', 'ARR movement'), ('contraction_arr_l12', 'ARR movement')]}
     gold['net_burn'] = (round(T['net_burn'] * 1.0), mt(c, 'x', 0, 'High'), 'Annual summary')
     gold['gross_margin'] = (round(T['gross_margin'], 1), 'High', 'Annual summary')
+    if c['model'] in ('ai_app', 'saas'): gold['gm_12mo'] = (round(T['gross_margin'] - 1, 1), 'High', 'Annual summary')   # the FY before the latest one, as printed; the form only asks these two models
     return {'title': f'{c["name"]} annual summary', 'role': 'model', 'type': 'model', 'sheets': sheets}, gold, []
 
 

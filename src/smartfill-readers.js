@@ -323,24 +323,30 @@ function sfReadText(text, file, kind) {
 function sfTextBlocks(text, doc) {
   const lines = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
   let i = 0, para = null;
+  let gap = false; const push0 = doc.blocks.push.bind(doc.blocks);
+  doc.blocks.push = b => { if (gap) { b.gap = true; gap = false; } return push0(b); };   /* a blank line before a block ends what the lines above were about */
   const flush = () => { if (para) { doc.blocks.push(para); para = null; } };
   const cellsOf = l => l.trim().replace(/^\||\|$/g, '').split('|').map(sfClean);
   const aligned = l => l.trim().split(/\s{2,}|\t/).map(sfClean).filter(x => x !== '');
   while (i < lines.length) {
     if ((i & 4095) === 0) sfTick();
     const raw = lines[i], l = raw.trim(), loc = `line ${i + 1}`;
-    if (!l || /^(-{3,}|\*{3,}|_{3,}|<!--.*-->)$/.test(l)) { flush(); i++; continue; }
+    if (!l || /^(-{3,}|\*{3,}|_{3,}|<!--.*-->)$/.test(l)) { flush(); gap = true; i++; continue; }
     if (/^\|.*\|\s*$/.test(l)) {   /* markdown table */
       flush(); const rows = [];
       while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { if (!/^\s*\|?\s*:?-{2,}/.test(lines[i])) rows.push(cellsOf(lines[i])); i++; }
       doc.blocks.push({ type:'table', rows:sfTrim(rows), loc, hints:{ md:true } }); continue;
     }
+    /* "ARR | NRR | CAC payback" above "3.1m | 112% | 14 months": a table without outer bars */
+    const bars = x => (x || '').trim().split(/\s\|\s/).length;
+    if (bars(l) >= 3 && bars(lines[i + 1]) === bars(l)) { flush(); const rows = []; while (i < lines.length && bars(lines[i]) === bars(l)) { rows.push(cellsOf(lines[i])); i++; } doc.blocks.push({ type:'table', rows:sfTrim(rows), loc, hints:{ md:true } }); continue; }
     const qa = /^Q\s*[:.)]\s*(.{4,160})$/i.exec(l), an = qa && /^A\s*[:.)]\s*(\S.*)$/i.exec((lines[i + 1] || '').trim());
     if (qa && an) { flush(); doc.blocks.push({ type:'kv', text:`${sfClean(qa[1])}: ${sfClean(an[1])}`, rows:[[sfClean(qa[1]).replace(/\?$/, ''), sfClean(an[1])]], loc, hints:{ qa:true } }); i += 2; continue; }
     const a = aligned(raw);
     if (a.length >= 2 && !/[:=]\s/.test(l.slice(0, 60)) && /\d/.test(l)) {   /* columns aligned with spaces or tabs: a text table */
       let j = i, rows = [];
       while (j < lines.length && aligned(lines[j]).length >= 2 && Math.abs(aligned(lines[j]).length - a.length) <= 1) { rows.push(aligned(lines[j])); j++; }
+      if (rows.length >= 2 && /^\s{3,}/.test(raw) && rows.slice(1).every(r => r.length === rows[0].length + 1)) rows[0].unshift('');   /* a header row starts above the figures, not above the labels */
       if (rows.length >= 2) { flush(); doc.blocks.push({ type:'table', rows:sfTrim(rows), loc, hints:{ aligned:true } }); i = j; continue; }
     }
     let m;
@@ -348,15 +354,15 @@ function sfTextBlocks(text, doc) {
       flush(); doc.blocks.push({ type:'heading', text:sfClean(m ? m[1] : l).replace(/[*_]/g, ''), loc, hints:{} }); i += m || !(i + 1 < lines.length && /^(=+|-+)\s*$/.test(lines[i + 1].trim())) ? 1 : 2; continue;
     }
     const bullet = /^([-*•·▪◦]|\d{1,2}[.)])\s+/.test(l), body = l.replace(/^([-*•·▪◦]|\d{1,2}[.)])\s+/, '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/<\/?(sub|sup|b|i|br)\s*\/?>/gi, '');
-    if ((m = /^(.{2,90}?)\s*(?:\.{3,}|:|\s[-\u2013]\s|\t)\s*(\S.*)$/.exec(body)) && !/^https?$/i.test(m[1]) && m[1].split(' ').length <= 12) {
+    if ((m = /^(.{2,90}?)\s*(?:\.{3,}|:|\s[-\u2013]\s|\t)\s*(\S.*)$/.exec(body)) && !/^https?$/i.test(m[1]) && m[1].split(' ').length <= 12 && !/\([^)]*$|[.!?]\s+[A-ZÀ-Ý]/.test(m[1])) {   /* not inside a bracket: "NPS 61 (category average: 31)" */
       flush(); doc.blocks.push({ type:'kv', text:`${sfClean(m[1])}: ${sfClean(m[2])}`, rows:[[sfClean(m[1]), sfClean(m[2])]], loc, hints:{ bullet } }); i++; continue;
     }
     if (bullet) { flush(); doc.blocks.push({ type:'list', text:sfClean(body), loc, hints:{} }); i++; continue; }
     /* a short line followed by a line that starts afresh (a capital, a figure, a currency) is a line of its own, as on a slide;
        wrapped prose has long lines or goes on in lower case */
-    const slide = para && lines[i - 1].trim().length < 58 && /^[A-Z0-9$€£~≈<>+"“(]/.test(body) && !/(?:[,&(/-]|\b(?:and|or|of|the|a|an|to|in|for|with|at|by|from|our|et|de|la|le|des|du|y|und|von))$/i.test(para.text);
+    const fig = /^[~≈+-]?[$€£]?\d/, slide = para && (lines[i - 1].trim().length < 58 || (fig.test(body) && fig.test(para.text))) && /^[A-Z0-9$€£~≈<>+"“(]/.test(body) && !/(?:[,&(/-]|\b(?:and|or|of|the|a|an|to|in|for|with|at|by|from|our|et|de|la|le|des|du|y|und|von))$/i.test(para.text);
     if (para && !slide && !/[.!?:]$/.test(para.text) && para.text.length < 400) para.text += (/\w-$/.test(para.text) && /^[a-z]/.test(body) ? '' : ' ') + sfClean(body);
-    else { flush(); para = { type:/^<sub>|^[¹²³*†‡]/.test(l) ? 'note' : 'para', text:sfClean(body), loc, hints:{} }; }
+    else { flush(); para = { type:/^<sub>|^[¹²³†‡]|^\*(?!\*)/.test(l) ? 'note' : 'para', text:sfClean(body), loc, hints:{} }; }
     i++;
   }
   flush();

@@ -185,8 +185,8 @@ async function sfRead() {
       await sfYield();   /* reading and extracting run as separate tasks, so the page stays responsive */
       f.extract = null; f.children = null;
       try {
-        if (f.res.ok && f.res.children) f.children = f.res.children.filter(c => c.ok && c.doc).map(c => sfExtract(c, { model:S.model }));
-        else if (f.res.ok) f.extract = sfExtract(f.res, { model:S.model, as:f.as || null });
+        if (f.res.ok && f.res.children) f.children = f.res.children.filter(c => c.ok && c.doc).map(c => sfExtract(c, { model:S.model, ccy:sfHome() }));
+        else if (f.res.ok) f.extract = sfExtract(f.res, { model:S.model, as:f.as || null, ccy:sfHome() });
         f.unmapped = f.extract ? sfUnmappedDoc(f.res, f.extract, sfFields(S.model)) : [];
       } catch (e) {   /* one file that cannot be read never stops the others (S8) */
         f.extract = null; f.children = null; f.unmapped = [];
@@ -235,8 +235,8 @@ function sfRemove(i) { const f = SFS.files[i]; if (f && f.inWorker) sfWorkerAsk(
 async function sfReadAs(i, v) {
   const f = SFS.files[i]; if (!f) return; f.as = v || null; f.dirty = true;
   if (f.res && f.res.ok && !f.res.children) {
-    if (f.inWorker) { const r = await sfWorkerAsk({ op:'extract', id:f.wid, model:S.model, as:f.as }); if (r.err || r.page) { f.inWorker = false; f.res = null; f.extract = null; f.status = 'waiting'; sfResolveNow(); renderSfIntake(); return; } f.extract = r.extract; f.unmapped = r.unmapped; }
-    else { f.extract = sfExtract(f.res, { model:S.model, as:f.as }); f.unmapped = sfUnmappedDoc(f.res, f.extract, sfFields(S.model)); }
+    if (f.inWorker) { const r = await sfWorkerAsk({ op:'extract', id:f.wid, model:S.model, as:f.as, ccy:sfHome() }); if (r.err || r.page) { f.inWorker = false; f.res = null; f.extract = null; f.status = 'waiting'; sfResolveNow(); renderSfIntake(); return; } f.extract = r.extract; f.unmapped = r.unmapped; }
+    else { f.extract = sfExtract(f.res, { model:S.model, as:f.as, ccy:sfHome() }); f.unmapped = sfUnmappedDoc(f.res, f.extract, sfFields(S.model)); }
     f.dirty = false;
   }
   sfResolveNow(); renderSfIntake();
@@ -260,7 +260,7 @@ async function sfOcr(i) {
     const u8 = f.u8 || new Uint8Array(await f.file.arrayBuffer()), o = await wsOcrFile(u8.slice(), f.name.split('/').pop());
     if (!o.ok) { toast(`OCR could not read it: ${o.why}.`, 'err', 6000); return; }
     f.res = { file:f.name.split('/').pop(), size:f.size, kind:'ocr', ok:true, doc:o.doc }; f.inWorker = false; f.ocr = true; f.status = 'done';
-    f.extract = sfExtract(f.res, { model:S.model, as:f.as || null });
+    f.extract = sfExtract(f.res, { model:S.model, as:f.as || null, ccy:sfHome() });
     f.extract.proposals.forEach(p => { if (p.tier === 'High') p.tier = 'Medium'; p.why = (p.why || []).concat([`read from a picture with OCR (${o.doc.ocrConfidence}% sure of its letters)`]); });
     f.unmapped = sfUnmappedDoc(f.res, f.extract, sfFields(S.model));
     sfResolveNow(); toast(`${f.extract.proposals.length} value${f.extract.proposals.length === 1 ? '' : 's'} found in ${f.name}. Check them against the original.`);
@@ -289,7 +289,7 @@ function renderSfReview() {
       <label>Confidence <select class="mini-sel" data-change="sfView" data-a="tier"><option value="">All</option>${['High', 'Medium', 'Low'].map(t => `<option${SF_VIEW.tier === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>File <select class="mini-sel" data-change="sfView" data-a="file"><option value="">All files</option>${files.map(f => `<option${SF_VIEW.file === f ? ' selected' : ''} value="${esc(f)}">${esc(f)}</option>`).join('')}</select></label>
       <label>Sort <select class="mini-sel" data-change="sfView" data-a="sort"><option value="section"${SF_VIEW.sort === 'section' ? ' selected' : ''}>By form section</option><option value="confidence"${SF_VIEW.sort === 'confidence' ? ' selected' : ''}>By confidence</option></select></label>
-      ${foreign.map(c => `<label>1 ${esc(c)} = <input class="form-inp sf-rate" inputmode="decimal" aria-label="Exchange rate, US dollars for one ${esc(c)}" value="${esc(SFS.rate[c] || '')}" data-change="sfRate" data-a="${esc(c)}"> USD <span class="field-hint">(optional: converts ${esc(c)} rows)</span></label>`).join('')}
+      ${foreign.map(c => `<label>1 ${esc(c)} = <input class="form-inp sf-rate" inputmode="decimal" aria-label="Exchange rate, ${sfHome() === 'EUR' ? 'euros' : 'US dollars'} for one ${esc(c)}" value="${esc(SFS.rate[c] || '')}" data-change="sfRate" data-a="${esc(c)}"> ${sfHome()} <span class="field-hint">(optional: converts ${esc(c)} rows)</span></label>`).join('')}
     </div>
     <div class="sf-buttons sf-stick"><button class="btn btn-primary" data-click="sfAccept" data-a="ticked">Fill the form with <span id="sf-tick-n">${sfTicked()}</span> ticked</button><button class="btn btn-ghost" data-click="sfAccept" data-a="high">Only the sure ones</button>${R.rows.some(r => r.tier === 'Medium' && !r.ticked) ? '<button class="btn btn-ghost" data-click="sfTickLikely">Tick the likely ones too</button>' : ''}<button class="btn btn-ghost" data-click="sfCancelReview">Cancel</button></div>
     ${groups.map(([t, rs]) => `<h3 class="sf-group">${esc(t)}</h3>${rs.map(sfRowHTML).join('')}`).join('')}
@@ -346,7 +346,7 @@ function sfEdit(i, v) {
 function sfAlt(i, k) { const r = sfRowAt(i); if (!r || k === '') return; const a = r.alts[+k]; r.alts[+k] = { value:r.value, file:r.file, loc:r.loc, tier:r.tier, role:r.role }; Object.assign(r, { value:a.value, file:a.file, loc:a.loc, tier:a.tier, role:a.role, snippet:`(chosen from the other values) ${a.file} › ${a.loc}` }); renderSfReview(); }
 function sfRate(c, v) {
   const n = parseNum(v); SFS.rate[c] = n || '';
-  SFS.resolved.rows.filter(r => r.foreign && r.ccy === c).forEach(r => { if (r.orig == null) r.orig = r.value; r.value = n ? Math.round(r.orig * n) : r.orig; r.notes = (r.notes || []).filter(x => !/converted at/.test(x)).concat(n ? [`converted at 1 ${c} = ${n} USD (your rate)`] : []); });
+  SFS.resolved.rows.filter(r => r.foreign && r.ccy === c).forEach(r => { if (r.orig == null) r.orig = r.value; r.value = n ? Math.round(r.orig * n) : r.orig; r.notes = (r.notes || []).filter(x => !/converted at/.test(x)).concat(n ? [`converted at 1 ${c} = ${n} ${sfHome()} (your rate)`] : []); });
   renderSfReview();
 }
 function sfPickConflict(field, k) {

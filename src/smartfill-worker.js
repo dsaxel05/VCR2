@@ -35,8 +35,8 @@ function sfWorkerMain() {
   };
   const answer = (res, m) => {
     let extract = null, children = null, unmapped = [];
-    if (res.ok && res.children) children = res.children.filter(c => c.ok && c.doc).map(c => sfExtract(c, { model:m.model }));
-    else if (res.ok) { extract = sfExtract(res, { model:m.model, as:m.as || null }); unmapped = sfUnmappedDoc(res, extract, sfFields(m.model)); }
+    if (res.ok && res.children) children = res.children.filter(c => c.ok && c.doc).map(c => sfExtract(c, { model:m.model, ccy:m.ccy }));
+    else if (res.ok) { extract = sfExtract(res, { model:m.model, as:m.as || null, ccy:m.ccy }); unmapped = sfUnmappedDoc(res, extract, sfFields(m.model)); }
     return { res:lite(res), extract, children, unmapped };
   };
   self.onmessage = async e => {
@@ -102,7 +102,7 @@ function sfWorkerCtxData() {
 async function sfReadInWorker(f, u8) {
   if (!sfWorker()) return false;
   f.wid = f.wid || ++_sfWId;
-  const r = await sfWorkerAsk({ op:'read', id:f.wid, u8, name:f.name.split('/').pop(), model:S.model, as:f.as || null });
+  const r = await sfWorkerAsk({ op:'read', id:f.wid, u8, name:f.name.split('/').pop(), model:S.model, as:f.as || null, ccy:sfHome() });
   if (r.err === 'timeout') {
     f.inWorker = false; f.extract = null; f.children = null; f.unmapped = [];
     f.res = { file:f.name.split('/').pop(), size:u8.length, ok:false, code:'timeout', why:SF_WHY.timeout };

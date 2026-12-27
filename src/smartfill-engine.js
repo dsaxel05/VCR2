@@ -46,10 +46,50 @@ function sfClassify(doc) {
   const top = ranked[0], conf = top.score >= 4 ? 'High' : top.score >= 2 ? 'Medium' : 'Low';
   return { type:top.score > 0 ? top.id : 'unknown', role:top.score > 0 ? top.role : 'unknown', conf, ranked:ranked.slice(0, 4) };
 }
-const sfDocText = doc => doc.blocks.map(b => b.text || (b.rows || []).slice(0, 200).map(r => r.join(' ')).join('\n')).join('\n');
+const sfDocText = (doc, sep) => doc.blocks.map(b => b.text || (b.rows || []).slice(0, 200).map(r => r.join(sep || ' ')).join('\n')).join('\n');
+/* the currency the form is in: euros when the analysis is set to Europe */
+const sfHome = opts => (opts && opts.ccy) || (typeof mktId === 'function' && mktId() === 'eu' ? 'EUR' : 'USD');
+/* the words after a figure that make it a quarter's or a year's */
+const SF_SPAN = /^\s*(?:net|gross)?\s*(?:(?:in|for|during|over|across|on|sur|au|pour)\s+(?:the\s+|le\s+|l['’])?(?:(?:last|past|full|first|second|third|fourth|dernier|whole)\s+)?(?:q[1-4]\b|t[1-4]\b|quarter|trimestre|h[12]\b|half|fy|year|ann[ée]e|(?:3|three|6|six|12|twelve) months)|(?:a|per|each) (?:quarter|year)|\/ ?(?:q|qtr|yr|year)\b|par (?:trimestre|an)\b)/i;
+/* a unit written beside a figure or in a header: "USD m", "($k)", "k€", "in €000" */
+function sfUnitScale(s) {
+  const t = sfFold(String(s || ''));
+  if (/(?:usd|eur|gbp|chf|[$€£])\s?(?:bn|b)\b|\bbn\s?(?:usd|eur|gbp|[$€£])/.test(t)) return 1e9;
+  if (/(?:usd|eur|gbp|chf|[$€£])\s?(?:m|mm|mio|millions?)\b|\b(?:m|mm|mio|millions?)\s?(?:usd\b|eur\b|gbp\b|[$€£])/.test(t)) return 1e6;
+  if (/(?:usd|eur|gbp|chf|[$€£])\s?(?:k|000s?|thousands?)\b|\b(?:k|000s?|thousands?)\s?(?:usd\b|eur\b|gbp\b|[$€£])/.test(t)) return 1e3;
+  return 0;
+}
+/* what a sentence says that no rule understood. A figure read from prose is only proposed (High or Medium) when nothing around it
+   says "later", "before", "someone else" or "a quarter": otherwise it is shown as Low, never ticked. Tables have their own checks. */
+const SF_LATER = /\b(?:they model|we model|vis(?:ent|ons|er|ant)|atteindre|atteindra\w*|once|model(?:s|led)|assum(?:e|es|ed|ing)|would|could|should|might|if|aim(?:s|ing)?|hop(?:e|es|ing)|wants?|attendons|pensons|esp[ée]r\w+|pr[ée]vo(?:it|yons|ient)|si|serai(?:t|ent)|sera|seront|pourrait|d['’]ici|(?:fin|by|in|end of|en) 20[3-9]\d|until|jusqu\S+|potential\w*|scenario|sc[ée]nario|pro forma)\b/i;
+const SF_BEFORE = /\b(?:until now|up to now|so far we ha|rappel|as a reminder|previously|formerly|used to|au m[êe]me [âa]ge|at the same (?:age|stage)|at the time|back then|[àa] l['’][ée]poque|initially|originally|auparavant|pr[ée]c[ée]demment)\b/i;
+const SF_NOWISH = /\b(?:today|now|currently|aujourd['’]?hui|actuellement|d[ée]sormais|as of|at present|it is|c['’]est|are at|sont [àa])\b/i;
+/* the company's own names: in the file name, the title or signature lines, or the name the document uses most */
+function sfNames(doc) {
+  const n = new Map(), bl = doc.blocks.filter(b => b.type !== 'table' && b.text), own = new Set(), file = sfFold(doc.file || ''), re = /(?<![\wÀ-ÿ’'])[A-ZÀ-Ý][a-zà-ÿ]{3,}(?:[A-Z][a-z]+)?(?![\wÀ-ÿ])/g;
+  const low = new Set((bl.map(b => b.text).join(' ').match(/(?<![\wÀ-ÿ])[a-zà-ÿ]{4,}/g) || []).map(sfFold));
+  bl.forEach((b, i) => (b.text.match(re) || []).forEach(w => { const f = sfFold(w); if (low.has(f)) return; n.set(f, (n.get(f) || 0) + 1); if (file.includes(f) || (typeof S !== 'undefined' && S && sfFold(S.name || '').includes(f)) || (i < 2 && !/^(?:hi|hello|dear|hey|bonjour|salut|cher|to|from|re)\b/i.test(b.text)) || (i >= bl.length - 2 && b.text.length < 60)) own.add(f); }));
+  if (!own.size && n.size) own.add([...n].sort((a, b) => b[1] - a[1])[0][0]);
+  return { own, low };
+}
+const SF_WORDCAP = /^(?:janu|febr|marc|apri|june|july|augu|sept|octo|nove|dece|janv|fevr|avri|juin|juil|aout|mond|tues|wedn|thur|frid|satu|sund|lund|mard|merc|jeud|vend|same|dima|seri|euro|unit|stat|king|fran|germ|ital|spai|amer|brit|cana|safe|note|vent|bank|capi|part|angel|fund|class|vers|page|slid|nous|notr|leur|elle|avec|dans|pour|sans|thes|they|this|that|with|from|when|what|gros|gross|cash|team|cust|clie|reve|arr|annu|mont|quar|year|sale|mark|head|empl|debt|burn|runw|pool|liqu|post|valu|roun|rais|tour|leve|tres|marg|rete|croi|equi|sala|cons|encai|dette|emis|plaf|taux|prix|chur|grow|usag|serv|proc|tech|prod|engi|deve|plus|also|over|abou|arou|roug|some|most|each|ever|both|alre|curr|toda|last|next|firs|seco|thir|star|clos|endi|open|tota|aver|medi|nett|nets|desc|summ|high|over|upda|metr|figu|numb|stat|key|okay|than|merc|best|rega|cord|kind)/;
+function sfDoubt(c, fld, names) {
+  const s = String(c.snippet || ''), raw = String(c.raw || ''), at = s.indexOf(raw); if (at < 0 || !raw) return '';
+  const bf = s.slice(0, at), af = s.slice(at + raw.length), near = bf.slice(-40) + '|' + af.slice(0, 24), round = SF_ROUND.test(fld.id);
+  if (!round && !/^pmf/.test(fld.id) && !SF_NOWISH.test(near) && SF_LATER.test(s.replace(/\bif you\b[^.]*|\bwould (?:renew|recommend|be (?:very )?disappointed)\b/gi, ' '))) return 'the sentence speaks of a plan or a condition';
+  if (!/^(?:pre_money|months_since_round|total_raised|arr_12mo|.*_12mo)$/.test(fld.id) && SF_BEFORE.test(s) && !SF_NOWISH.test(near.replace(/(?:until|up to) now/i, ' '))) return 'the sentence speaks of an earlier time';
+  if (/\b(?:reference|customer) (?:call|check)|\bhead of [A-Za-z]+ at\b|\bat a [a-z ]+ (?:group|company|chain|firm) \(/i.test(bf)) return 'a customer or a reference, not the company';
+  if (/growth/.test(fld.id) && /\b(?:tam|sam|market|march[ée])\b/i.test(bf)) return 'the growth of a market';
+  if (/^(?:founder|round_|total_raised|debt|safe|notes|new_|liq|pool|cash)/.test(fld.id)) return '';
+  if (!/^(en|fr)$/.test(_sfLangNow)) return '';   /* German writes every noun with a capital */
+  /* the first word of a sentence has a capital anyway: it is a name only when a comma, a colon or a company's verb follows */
+  const ws = (bf.match(/(?<=[^.!?:;•–—>\-"“«\s|]\s+)(?<![\wÀ-ÿ’'])[A-ZÀ-Ý][a-zà-ÿ]{3,}(?:[A-Z][a-z]+)?(?![\wÀ-ÿ])|(?<![\wÀ-ÿ’'])[A-ZÀ-Ý][a-zà-ÿ]{3,}(?:[A-Z][a-z]+)?(?=,| ?:| \(| (?:[A-Z][a-z]+ )?(?:has|had|have|is|was|raised|reported|does|did|claims|employs|makes|a|avait|fait|faisait|compte)\b)/g) || []).filter(w => { const f = sfFold(w); return !names.own.has(f) && !names.low.has(f) && !SF_WORDCAP.test(f) && !SFP_OWN.test(w); });
+  if (ws.length && !/\b(?:we|our|us|nous|notre|nos|on|they have|the company)\b/i.test(bf.slice(bf.lastIndexOf(ws[ws.length - 1])))) return `the sentence names ${ws[ws.length - 1]}`;
+  return '';
+}
 /* a customer ledger: one row per customer, six or more month columns */
 function sfLedgerTable(doc) {
-  return doc.blocks.some(b => b.type === 'table' && b.rows.length >= 4 && (b.rows[0] || []).filter(c => /^(20\d\d[-/.]\d{1,2}|\d{1,2}[/.]20\d\d)$/.test(c) || SF_MON_RX.test(sfFold(c))).length >= 6);
+  return doc.blocks.some(b => b.type === 'table' && b.rows.length >= 4 && b.rows.filter(r => /\b(?:arr|mrr|headcount|cash|burn|gross margin|(?:paying )?customers|tresorerie|marge|effectifs?)\b/.test(sfFold(r[0] || ''))).length < 3 && (b.rows[0] || []).filter(c => /^(20\d\d[-/.]\d{1,2}|\d{1,2}[/.]20\d\d)$/.test(c) || SF_MON_RX.test(sfFold(c))).length >= 6);
 }
 
 /* ── label matching: exact > synonym inside the label > shared words; a veto term rules the field out ── */
@@ -184,18 +224,21 @@ function sfFit(n, fld, ctx) {
 const SF_ROUND = /^(round_|pool_target|new_|safe_|notes_)/;   /* what the round will be: a plan by nature */
 /* ── candidates from one document ── */
 function sfCandidates(doc, cls, fields, opts) {
-  const out = [], rejects = [], notes = [], text = sfDocText(doc), locale = sfOwn().locale || (doc.kind === 'json' ? 'en' : sfLocale(text));   /* JSON numbers always use a dot */
+  /* the number format is judged cell by cell: two cells side by side ("52,000" "49,000") are not "000 49" */
+  const out = [], rejects = [], notes = [], text = sfDocText(doc), locale = sfOwn().locale || (doc.kind === 'json' ? 'en' : sfLocale(sfDocText(doc, ' | ')));   /* JSON numbers always use a dot */
   _sfLangNow = sfLang(text);
   const reject = (f, why, snippet) => { if (f && rejects.length < 500) rejects.push({ field:f.id, why, snippet:String(snippet || '').slice(0, 120) }); };
   const ccyDoc = (/all figures in (eur|gbp|chf)|en (euros|livres)/i.exec(text) || [])[1];
   const counts = { USD:(text.match(/\$|USD/g) || []).length, EUR:(text.match(/€|EUR/g) || []).length, GBP:(text.match(/£|GBP/g) || []).length };
   const ccy = ccyDoc ? ccyDoc.toUpperCase() : Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
-  const docCcy = counts[ccy] ? ccy : 'USD';
+  const home = sfHome(opts), docCcy = counts[ccy] ? ccy : home;
   const byId = new Map(fields.map(f => [f.id, f]));
   const head0 = doc.blocks.slice(0, 6).map(b => b.text || '').join(' ');
   const head0f = sfFold(head0), docScale = /\$\s?in millions|in (?:[$€£]\s?|(?:usd|eur|gbp|chf|cad|aud|jpy|sek|nok|dkk|pln|inr|sgd)\s)?millions|\(\$\s?m(illions)?\)|en millions/i.test(head0) || sfLRaw('millions').test(head0f) ? 1e6 : /\$\s?in thousands|in (?:[$€£]\s?|(?:usd|eur|gbp|chf|cad|aud|jpy|sek|nok|dkk|pln|inr|sgd)\s)?thousands|en milliers/i.test(head0) || sfLRaw('thousands').test(head0f) ? 1e3 : 1;
   let curHead = '';
-  let title = '';
+  const top = doc.blocks.slice(0, 5).map(b => b.text || '').join(' '), safeDoc = /\bsafes?\b|bsa[- ]?air/i.test(top), note = /convertible (?:loan )?notes?\b|obligat\w+ convertible|bridge notes?\b/i.test(top), existing = /existing (?:instruments|preferred|preferences?|securities)|instruments existants/i.test(top);   /* what the document is about */
+  const terms = cls.type === 'termsheet' || ['pre-?money', 'pr[ée]f[ée]ren|preferential', 'particip', 'dividend', 'pool', 'redemption|rachat', 'anti-?dilution', 'exclusivi'].filter(w => new RegExp(w, 'i').test(text)).length >= 3;
+  let title = '', lastPrior = null;
   let ph = null;   /* what the founder-phrasing rules read in the current block (smartfill-phrases.js) */
   const SF_TWIN = {}; fields.forEach(f => { if (f.d.claim) { SF_TWIN[f.id] = f.d.claim; SF_TWIN[f.d.claim] = f.id; } });
   /* a flow over the last twelve months cannot come from a quarter's or a month's recap */
@@ -203,6 +246,16 @@ function sfCandidates(doc, cls, fields, opts) {
   const add = (fld, value, c) => {
     if (!fld || fld.d.skip) return;
     if (L12.test(fld.id) && /^(kv|sentence|phrase|tile)$/.test(c.via) && !YEARLY.test(c.snippet || '') && (SHORT.test(c.snippet || '') || SHORT.test(title) || SHORT.test(curHead))) { reject(fld, 'a quarter or a month, not the last twelve months', c.snippet); return; }
+    if (/^(?:arr_|stated_arr)/.test(fld.id) && c.via !== 'phrase' && !c.computed && /\bmrr\b/i.test(String(c.snippet || '').split(String(c.raw || '\u0001'))[0]) && !/\barr\b/i.test(String(c.snippet || '').split(String(c.raw || '\u0001'))[0])) { reject(fld, 'a monthly figure, not a year of it', c.snippet); return; }
+    if (/^(?:arr_|stated_arr)/.test(fld.id) && c.via !== 'phrase' && !/12|year|annual|ltm/i.test(c.snippet || '')) { const s = String(c.snippet || ''), at = s.indexOf(String(c.raw || '\u0001')); if (at >= 0 && /^\s*(?:this month|for the month|a month|per month|\/ ?mo(?:nth)?\b|ce mois|par mois|mensuels?)/i.test(s.slice(at + String(c.raw).length))) { reject(fld, 'a monthly figure, not a year of it', c.snippet); return; } }
+    const around = () => { const s = String(c.snippet || ''), at = s.indexOf(String(c.raw || '\u0001')); return at < 0 ? ['', ''] : [s.slice(0, at), s.slice(at + String(c.raw).length)]; };
+    /* "Net burn was $540k in Q3": a quarter's or a year's burn is not a month's */
+    if (/^(?:net|gross)_burn$/.test(fld.id) && c.via !== 'table') { const [bf, af] = around(); if (!/^[^.;,\d]{0,24}(?:month|\bmo\b|mois|mensuel)/i.test(af) && (SF_SPAN.test(af) || (/(?:quarterly|\bq[1-4]\b(?: ?20\d\d)?|annual|trimestriel\w*)\s+(?:net |gross )?(?:cash )?burn|burn,? \(?(?:in |for )?(?:the )?(?:q[1-4]\b|quarter)/i.test(bf) && !/month|mensuel|mois|average|avg/i.test(bf)))) { reject(fld, 'a quarter or a year, not a month', c.snippet); return; } }
+    if (typeof value === 'number' && c.via !== 'table' && !c.computed && /^(?:19|20)\d\d$/.test(String(c.raw || '').trim())) { reject(fld, 'a year, not a figure', c.snippet); return; }
+    if (fld.id === 'cash_on_hand' && c.via !== 'table' && /(?:consomm|br[ûu]l|burn|spent|used|d[ée]pens)[^.;,]{0,20}$/i.test(around()[0])) { reject(fld, 'money spent, not money in the bank', c.snippet); return; }
+    if (fld.unit === '$' && typeof value === 'number' && value !== 0 && Math.abs(value) < (/^(?:arr|stated_arr|cash|round_|gmv|volume)/.test(fld.id) ? 10000 : 1000) && !/^(?:table|calc)$/.test(c.via) && !/^(?:stated_(?:cac|acv)|ar_over_90)$/.test(fld.id)) c = Object.assign({}, c, { tiny:true });
+    if (existing && /^new_(?:liq_pref|participating)$/.test(fld.id)) { const old = byId.get(fld.id === 'new_liq_pref' ? 'liq_pref' : 'participating'); if (old) fld = old; }
+    if (ph && ph.last && /^round_/.test(fld.id)) { reject(fld, 'the price of the round before this one', c.snippet); return; }
     if (ph && c.via !== 'phrase' && typeof value === 'number') {
       const raw = String(c.raw || '');
       if (ph.fields.has(fld.id)) return;   /* the phrase already gave this field in this block */
@@ -215,7 +268,11 @@ function sfCandidates(doc, cls, fields, opts) {
     out.push(Object.assign({ field:fld.id, value, file:doc.file, role:cls.role, type:cls.type }, c));
   };
   /* a label and its value (kv blocks, "Label: value" paragraphs) */
+  const docT = sfPeriodT(((/\b(\d{1,2})[/.](\d{1,2})[/.](20\d\d)\b/.exec(text) || []).slice(2).reverse().join('-')) || '');
   const blockKV = (l, v, b, bi) => {
+    /* "Clients payants il y a un an: 52", "ARR au 30/06/2025: 910 000" in a sheet dated 30/06/2026 */
+    { const dm = /\b\d{1,2}[/.](\d{1,2})[/.](20\d\d)\b/.exec(l), ago = /\b(?:il y a (?:un an|12 mois)|a year ago|12 months ago|same month last year|l['\u2019]an dernier)\b/i.exec(l), old = ago || (dm && docT && Math.abs(docT - (+dm[2] + +dm[1] / 12) - 1) < 0.05 ? dm : null);
+      if (old) { const m = sfMatch(l.replace(ago ? ago[0] : /\b(?:au |at |as at |as of )?\d{1,2}[/.]\d{1,2}[/.]20\d\d/, '').trim(), fields, ''), base = m && byId.get(SF_TWIN[m.f.id]), pf = m && byId.get(m.f.d.prior || (base && base.d.prior)); if (pf) { valueOf({ f:pf, s:m.s }, v, { via:'kv', loc:b.loc, struct:1, snippet:`${l}: ${v}`, ctx:{ locale } }); return; } if (m) return; } }
     const m = sfMatch(l, fields, '');
     if (m && sfNotActual(l, m.f)) reject(m.f, 'a target, forecast, competitor or market figure', `${l}: ${v}`);
     if (m && !sfNotActual(l, m.f)) {
@@ -227,14 +284,21 @@ function sfCandidates(doc, cls, fields, opts) {
   };
   /* a table: header row, label column, the column holding the latest actual and the one a year earlier */
   const tableCands = (b, bi) => {
-    const rows = b.rows; if (!rows.length) return;
-    const all = rows.map(r => r.join(' ')).join(' '), scaleText = (doc.blocks[bi - 1] && doc.blocks[bi - 1].text || '') + ' ' + rows.slice(0, 4).map(r => r.join(' ')).join(' ') + ' ' + (b.hints.sheet || '');
-    const scaleF = sfFold(scaleText), scale = /in (?:[$€£]\s?|(?:usd|eur|gbp|chf|cad|aud|jpy|sek|nok|dkk|pln|inr|sgd)\s)?thousands|\(000s?\)|\$ ?000|\$k\b|en milliers|k€|€k|thousands\)/i.test(scaleText) || sfLRaw('thousands').test(scaleF) ? 1e3 : /in (?:[$€£]\s?|(?:usd|eur|gbp|chf|cad|aud|jpy|sek|nok|dkk|pln|inr|sgd)\s)?millions|\(\$m\)|\$mm|en millions/i.test(scaleText) || sfLRaw('millions').test(scaleF) ? 1e6 : docScale;
+    let rows = b.rows; if (!rows.length) return;
+    rows = sfPeerTable(rows, ownName); if (!rows) return;
+    /* a unit written on every row ("USD m", "USD k") belongs to its row; only then is the top of the table not a scale for all of it */
+    const perRow = rows.filter(r => sfUnitScale(r.filter(c => !/\d/.test(c)).join(' | '))).length > 1;
+    const header0 = rows[0] && !/\d/.test(String(rows[0][0] || '').replace(/000/g, '')) ? rows[0][0] : '';   /* "USD m", "En k€", "ARR bridge (US$ thousand)" in the corner */
+    const scaleText = (doc.blocks[bi - 1] && doc.blocks[bi - 1].text || '') + ' ' + rows.slice(0, perRow ? 1 : 4).map(r => r.join(' ')).join(' ') + ' ' + (b.hints.sheet || '');
+    const scaleF = sfFold(scaleText), scale = /in (?:[$€£]\s?|(?:usd|eur|gbp|chf|cad|aud|jpy|sek|nok|dkk|pln|inr|sgd)\s)?thousands|\(000s?\)|\$ ?000|\$k\b|en milliers|k€|€k|thousands\)/i.test(scaleText) || sfLRaw('thousands').test(scaleF) ? 1e3 : /in (?:[$€£]\s?|(?:usd|eur|gbp|chf|cad|aud|jpy|sek|nok|dkk|pln|inr|sgd)\s)?millions|\(\$m\)|\$mm|en millions/i.test(scaleText) || sfLRaw('millions').test(scaleF) ? 1e6 : (header0 && sfUnitScale(header0)) || docScale;
     if (b.hints.hidden) return;
-    const isNum = c => sfNumbers(c, { locale }).length === 1 && (/^[^A-Za-z]*\d[^A-Za-z]*(%|x|k|m|bn|mm|days|months)?[^A-Za-z]*$/i.test(c) || SF_NUM_CELL.test(sfFold(c)));
+    /* one row per customer: names and amounts, not labels; only its totals and shares say something */
+    const isNum = c => sfNumbers(c, { locale }).length === 1 && (/^[^A-Za-z]*\d[^A-Za-z]*(%|x|k|m|b|bn|mm|days|months?|mos?|mois|yrs?|jours)?[^A-Za-z]*$/i.test(c) || SF_NUM_CELL.test(sfFold(c)));
     const isPeriod = c => /^((fy|cy)\s?'?\d{2,4}[a-z]?|(19|20)\d\d([a-z]| ?\(?[a-z ]+\)?)?|[qt][1-4]\s?'?\d{2,4}|[1-4]t\s?'?\d{2,4}|h[12]\s?'?\d{2,4}|[a-zà-ÿ]{3,10}\.?[- ]?'?\d{2,4}|ltm.*|ttm.*|actual.*|forecast.*|budget.*|plan.*|real.*|ist.*|presupuesto.*|previsi.*|prognose.*|or[cç]amento.*|begroting.*|consuntivo.*)$/i.test(String(c).trim());
+    const w0 = rows.reduce((m, r) => Math.max(m, r.length), 0);
     const hi = rows.findIndex((r, ri) => ri < 6 && r.filter(Boolean).length >= 2 && r.filter(c => c && (!isNum(c) || isPeriod(c))).length === r.filter(Boolean).length && r.slice(1).some(c => c));
-    let hi2 = hi; if (hi2 >= 0) { const m1 = sfMatch(rows[hi2][0] || '', fields, b.hints.sheet || ''); if (m1 && m1.s >= 0.8 && rows[hi2].filter(Boolean).length === 2) hi2 = -1; }
+    let hi2 = hi; if (hi2 > 0 && w0 === 2 && rows.slice(0, hi2).some(r => r[0] && isNum(r[1] || ''))) hi2 = -1;   /* labels and values only: a row of words further down is no header */
+    if (hi2 >= 0) { const m1 = sfMatch(rows[hi2][0] || '', fields, b.hints.sheet || ''); if (m1 && m1.s >= 0.8 && rows[hi2].filter(Boolean).length === 2) hi2 = -1; }
     const header = hi2 >= 0 && hi2 < 5 ? rows[hi2] : null, w = rows.reduce((m, r) => Math.max(m, r.length), 0);
     let tctx = (b.hints.sheet || '') + ' ' + (header ? rows.slice(0, hi2 + 1).map(r => r.join(' ')).join(' ') : '');
     if (header && /valuation cap/i.test(tctx) && /discount/i.test(tctx) && !/interest|maturity|note|lender/i.test(tctx)) tctx += ' safe';   /* sheet name, title rows and headers: the context of every row */
@@ -243,13 +307,19 @@ function sfCandidates(doc, cls, fields, opts) {
       const year = +((/(20\d\d)/.exec(h) || /(?:fy|cy|q[1-4]|h[12]|[a-z]{3})\s?[-']?\s?(\d\d)(?![0-9])/i.exec(h) || [])[1] || 0); const y = year && year < 100 ? 2000 + year : year;
       const t = sfPeriodT(h);
       const hf = sfFold(h);
-      return { h, notActual:sfNA().test(h) && !/actual|\breal\b|\bist\b|consuntivo/.test(hf), actual:SF_ACTUAL.test(h) || sfLRe('actual').test(hf), t, prior:/prior|last year|12 months ago|year ago|previous/i.test(h) || sfLRe('prior').test(hf) };
+      return { h, notActual:sfNA().test(h) && !/actual|\breal\b|\bist\b|consuntivo/.test(hf), actual:SF_ACTUAL.test(h) || /\b(?:now|aujourd.?hui|a ce jour|actuel)\b/.test(hf) || sfLRe('actual').test(hf), avg3:/\b(?:3|three|trois)[- ]?(?:months?|mois)\b.*\b(?:average|avg|moyenne)|(?:average|avg|moyenne)\b.*\b(?:3|three|trois)[- ]?(?:months?|mois)/.test(hf), unit:/^(?:units?|unites?|einheit|unidad)$/.test(hf), short:/\b[qt][1-4]\b/.test(hf) ? 'quarter' : /ltm|ttm|fy|12/.test(hf) ? '' : (!y && t) || (SF_MON_FREE.test(hf) && t) ? 'month' : '', t, prior:/prior|last year|12 months ago|year ago|previous/i.test(h) || sfLRe('prior').test(hf) };
     });
     const numericCols = colInfo.map((c, k) => k).filter(k => rows.slice(header ? hi2 + 1 : 0).some(r => isNum(r[k] || '')));
-    const usable = numericCols.filter(k => !colInfo[k].notActual);
+    const usable = numericCols.filter(k => !colInfo[k].notActual && !colInfo[k].avg3), avg3 = numericCols.find(k => colInfo[k].avg3);
+    const today = usable.filter(k => /\b(?:today|now|aujourd.?hui|a ce jour)\b/.test(sfFold(colInfo[k].h)));
+    if (header && /^(?:customer|client|account|compte|logo)s?(?: name)?$/i.test(String(header[0]).trim()) && rows.length > 4 && header.some(h => /share|%|part|arr|revenue/i.test(h || ''))) { sfCalcTable(b, rows, header, hi, fields, byId, add, doc, scale, locale); return; }
+    /* a timeline ("2027  $6M ARR, 250 customers"): a line that starts with a year tells that year; only "Today" is today */
+    const YR = /^(?:19|20)\d\d$/, NOW = /^(?:today|now|aujourd.?hui|a ce jour)$/;
+    if (w0 === 2 && rows.filter(r => YR.test(r[0] || '') && /[a-z]{2}/i.test(r[1] || '')).length >= 2) { rows.forEach((r, ri) => { if (NOW.test(sfFold(r[0] || ''))) rowPhrase(r[1], cellLoc(b, ri, 1)); }); return; }
+    if (sfRoundsTable(rows, header, hi2, byId, valueOf, (ri, k) => cellLoc(b, ri, k), scale, locale)) return;
     const dated = usable.filter(k => colInfo[k].t);
-    let cur = dated.length ? dated.reduce((a, k) => colInfo[k].t > colInfo[a].t ? k : a, dated[0]) : usable.find(k => colInfo[k].actual) ?? usable[0];
-    const prior = dated.find(k => k !== cur && colInfo[cur] && Math.abs(colInfo[cur].t - colInfo[k].t - 1) < 0.6) ?? usable.find(k => colInfo[k].prior);
+    let cur = today.length === 1 ? today[0] : dated.length ? dated.reduce((a, k) => colInfo[k].t > colInfo[a].t ? k : a, dated[0]) : usable.find(k => colInfo[k].actual) ?? usable[0];
+    const prior = dated.find(k => k !== cur && colInfo[cur] && Math.abs(colInfo[cur].t - colInfo[k].t - 1) < 0.1) ?? usable.find(k => colInfo[k].prior);
     const pctHeader = k => /%|percent|pct|share|rate|margin/i.test((header && header[k]) || '');
     /* periods down the rows (Q4 2024 ... Q3 2026), metrics across: each metric from the latest actual row, the year before for "12 months ago" */
     const dataRows = rows.slice(header ? hi2 + 1 : 0), pRows = dataRows.filter(r => sfPeriodT(r[0] || '') && !sfNA().test(r[0] || ''));
@@ -259,7 +329,14 @@ function sfCandidates(doc, cls, fields, opts) {
       const latest = pRows.reduce((a, r) => sfPeriodT(r[0]) > sfPeriodT(a[0]) ? r : a, pRows[0]), lt = sfPeriodT(latest[0]), ri = rows.indexOf(latest);
       const yearAgo = pRows.find(r => Math.abs(lt - sfPeriodT(r[0]) - 1) < 0.05), quarter = /\bq[1-4]\b|quarter/i.test(latest[0]);
       header.forEach((h, k) => {
-        if (!k) return; const m = sfMatch(h, fields, tctx); if (!m || m.f.t !== 'num' || sfNotActual(h, m.f)) return;
+        if (!k) return; if (quarter && /^net new arr\b/.test(sfFold(h)) && byId.get('new_arr_prior_q')) { valueOf({ f:byId.get('new_arr_prior_q'), s:0.95 }, latest[k], { loc:cellLoc(b, ri, k), struct:0.95, snippet:`${h} | ${latest[0]} | ${latest[k]}`, ctx:{ scale, locale } }); return; }
+        if (SF_MRR.test(sfFold(h).replace(/_/g, ' '))) { mrrCell(latest[k], 'arr_now', cellLoc(b, ri, k), `${h} | ${latest[0]} | ${latest[k]}`, scale); if (yearAgo && yearAgo[k]) mrrCell(yearAgo[k], 'arr_12mo', cellLoc(b, rows.indexOf(yearAgo), k), `${h} | ${yearAgo[0]} | ${yearAgo[k]}`, scale); return; }
+        const m = sfMatch(h, fields, tctx); if (!m || m.f.t !== 'num' || sfNotActual(h, m.f)) return;
+        if (/_l12$/.test(m.f.id)) {   /* a flow: the four quarters or twelve months that make the year, or nothing */
+          const step = quarter ? 4 : SF_MON_FREE.test(sfFold(latest[0])) ? 12 : 1, last = pRows.filter(r => sfPeriodT(r[0]) > lt - 0.99 && isNum(r[k] || ''));
+          if (step > 1 && last.length === step) { const vs = last.map(r => sfNumbers(r[k], { locale })[0].value), sum = vs.reduce((a, v) => a + v, 0) * (m.f.unit === '$' ? sfUnitScale(h) || scale : 1); add(m.f, sum, { via:'calc', raw:`${h}: ${last[0][0]} to ${latest[0]}`, loc:cellLoc(b, ri, k), snippet:`${h}: ${step} periods added up, ${last[0][0]} to ${latest[0]}`, label:0.95, struct:0.95, computed:true, ccy:m.f.unit === '$' ? docCcy : '', foreign:m.f.unit === '$' && docCcy !== home, notes:[`${step} periods added up`] }); }
+          if (step > 1) { const q1 = quarter && pRows.find(r => Math.abs(lt - sfPeriodT(r[0]) - 0.25) < 0.05), f1 = byId.get('sm_spend_prior_q'); if (m.f.id === 'sm_spend_l12' && q1 && f1 && isNum(q1[k] || '')) valueOf({ f:f1, s:0.95 }, q1[k], { loc:cellLoc(b, rows.indexOf(q1), k), struct:0.95, snippet:`${h} | ${q1[0]} | ${q1[k]}`, ctx:{ scale, locale } }); return; }
+        }
         if (quarter && /^(net_burn|gross_burn)$/.test(m.f.id)) { reject(m.f, 'a quarterly total, not a monthly figure', `${h} | ${latest[0]}`); return; }
         if (latest[k]) valueOf(m, latest[k], { loc:cellLoc(b, ri, k), struct:0.95, snippet:`${h} | ${latest[0]} | ${latest[k]}`, ctx:{ scale, locale, pctHeader:pctHeader(k) } });
         const pf = m.f.d.prior && byId.get(m.f.d.prior);
@@ -274,30 +351,62 @@ function sfCandidates(doc, cls, fields, opts) {
     /* a long data table (an export, a log): metrics sit at its top and its totals at its bottom; the middle is not read for labels */
     const long = rows.length > SF_LIMIT.tableRows;
     if (long) notes.push(`${b.hints.sheet || b.loc || 'a table'}: rows ${SF_LIMIT.tableHead + 1} to ${rows.length - SF_LIMIT.tableTail} of ${rows.length} were not read for labels (a long data table).`);
+    /* "ARR bridge, 1 October 2025 to 30 September 2026": opening is the ARR a year ago, closing is today's */
+    const above = [doc.blocks[bi - 1], doc.blocks[bi - 2]].map(x => x && x.text || '').join(' ') + ' ' + (header ? header.join(' ') : ''), ym = (above.match(SFP_YM) || []).map(sfpYm);
+    const yearBridge = /12 months|ltm|\bfy|full year|12 mois/i.test(above) || (ym.length === 2 && Math.abs(Math.abs(ym[1] - ym[0]) - 11.5) < 1);
+    const bridge = !/\barr (?:bridge|waterfall|movements?|roll-?forward)|(?:passage|variation) de l.arr/i.test(above) ? null : label => {
+      const l = sfFold(label), id = /^(?:opening|start|ouverture|debut)/.test(l) ? (yearBridge ? 'arr_12mo' : '') : /^(?:closing|ending|end\b|cloture|fin\b)/.test(l) ? 'arr_now' : /^\+? ?(?:new|nouveaux)/.test(l) && yearBridge ? 'new_arr_l12' : '';
+      return id && byId.get(id) ? { f:byId.get(id), s:0.95 } : null; };
+    /* "Today $310M / 12 months ago $120M" under "Volume processed": the title names the figure */
+    const PERIOD = /^(?:today|now|current|aujourd.?hui|a ce jour)$/, AGO = /^(?:12 months ago|a year ago|last year|il y a (?:un an|12 mois))$/;
+    if (!header && rows.length === 2 && PERIOD.test(sfFold(rows[0][0])) && AGO.test(sfFold(rows[1][0]))) {
+      const m = sfMatch(doc.blocks[bi - 1] && doc.blocks[bi - 1].text || '', fields, ''), pf = m && m.f.d.prior && byId.get(m.f.d.prior);
+      if (m && m.f.t === 'num') { valueOf(m, rows[0][1], { loc:cellLoc(b, 0, 1), struct:0.95, snippet:`${doc.blocks[bi - 1].text} | ${rows[0].join(' | ')}`, ctx:{ scale, locale } }); if (pf) valueOf({ f:pf, s:m.s }, rows[1][1], { loc:cellLoc(b, 1, 1), struct:0.95, snippet:`${doc.blocks[bi - 1].text} | ${rows[1].join(' | ')}`, ctx:{ scale, locale } }); return; }
+    }
     rows.forEach((r, ri) => {
       if (header && ri <= hi2) return;
       if (long && ri >= SF_LIMIT.tableHead && ri < rows.length - SF_LIMIT.tableTail) return;
-      const labelCells = r.map((c, k) => ({ c, k })).filter(x => x.c && !isNum(x.c));
+      if (SF_MRR.test(sfFold(r[0] || '')) && isNum(r[cur] || '') && cur) { mrrCell(r[cur], 'arr_now', cellLoc(b, ri, cur), `${r[0]} | ${r[cur]}`, sfUnitScale(r[0]) || scale); if (prior != null && isNum(r[prior] || '')) mrrCell(r[prior], 'arr_12mo', cellLoc(b, ri, prior), `${r[0]} | ${header ? header[prior] : ''} | ${r[prior]}`, sfUnitScale(r[0]) || scale); return; }
+      const firstNum = r.findIndex((c, k) => k && c && isNum(c));
+      const labelCells = r.map((c, k) => ({ c, k })).filter(x => x.c && !isNum(x.c) && !colInfo[x.k].unit && !(header && firstNum > 0 && x.k > firstNum && !colInfo[x.k].t));   /* a comment after the figure is not its label */
       if (!labelCells.length) return;
-      if (labelCells.length === 2 && !/\d/.test(labelCells[0].c) && /\d/.test(labelCells[1].c) && !r.some(c => c && isNum(c))) { blockKV(labelCells[0].c, labelCells[1].c, { loc:cellLoc(b, ri, labelCells[1].k), hints:{} }, bi); return; }
+      if (labelCells.length === 2 && !/\d/.test(labelCells[0].c) && /\d/.test(labelCells[1].c) && !r.some(c => c && isNum(c))) { const mm = sfMatch(labelCells[0].c, fields, tctx); if (rowPhrase(`${labelCells[0].c}: ${labelCells[1].c}`, cellLoc(b, ri, labelCells[1].k)) && !(mm && mm.f.t !== 'num')) return; blockKV(labelCells[0].c, labelCells[1].c, { loc:cellLoc(b, ri, labelCells[1].k), hints:{} }, bi); return; }
       const m0 = sfMatch(labelCells[0].c, fields, ''), label = m0 && m0.f.t !== 'num' ? labelCells[0].c : labelCells.map(x => x.c).join(' ');
-      let m = sfMatch(label, fields, tctx);
+      const qLab = colInfo[cur] && colInfo[cur].short === 'quarter' ? sfFold(label) : '', qBack = numericCols.find(k => qLab && colInfo[k].t && Math.abs(colInfo[cur].t - colInfo[k].t - 0.25) < 0.05);
+      if (/^net new arr\b/.test(qLab) && byId.get('new_arr_prior_q') && isNum(r[cur] || '')) { valueOf({ f:byId.get('new_arr_prior_q'), s:0.95 }, r[cur], { loc:cellLoc(b, ri, cur), struct:1, snippet:`${label} | ${header[cur]} | ${r[cur]}`, ctx:{ scale, locale } }); return; }
+      if (/^(?:s&m|sales (?:and|&) marketing)\b/.test(qLab) && qBack != null && byId.get('sm_spend_prior_q') && isNum(r[qBack] || '')) { valueOf({ f:byId.get('sm_spend_prior_q'), s:0.95 }, r[qBack], { loc:cellLoc(b, ri, qBack), struct:1, snippet:`${label} | ${header[qBack]} | ${r[qBack]}`, ctx:{ scale, locale }, why:'the quarter before the latest one' }); return; }
+      let m = bridge ? bridge(label) : null; if (!m) m = /\bmrr\b/i.test(label) ? null : sfMatch(label, fields, tctx);
       if (!m && /\s\/\s|\(/.test(label)) {
         const part = label.split(/\s\/\s|[()]/).map(x => x.trim()).filter(x => x.length > 2).map(x => sfMatch(x, fields, tctx)).filter(Boolean).sort((a, b) => b.s - a.s)[0];
         if (part) m = { f:part.f, s:part.s * 0.9 };
       }
-      if (!m) return;
+      if (!m) {   /* no label in the dictionary: the row is read as the short line it is ("ten largest suppliers: 22% of GMV", "42 new logos LTM") */
+        const val = isNum(r[cur] || '') && cur ? r[cur] : '', own = c => /\d/.test(c) && /[a-z]{2}/i.test(c);
+        if (scale === 1 && !b.hints.furniture) (val ? [`${label}: ${val}`] : isNum(r[0] || '') ? [r.filter(Boolean).join(' ')] : r.filter(own)).forEach(t => rowPhrase(t, cellLoc(b, ri, cur || 0)));
+        return;
+      }
+      r.forEach((c, k) => { if (firstNum > 0 && k > firstNum && c && !isNum(c) && /\d+ (?:in |on )?(?:engineering|sales)\b/i.test(c)) rowPhrase(c, cellLoc(b, ri, k)); });
       if (sfNotActual(label, m.f)) { reject(m.f, 'a target, forecast, competitor or market figure', label); return; }
-      const pick = k => k != null && isNum(r[k] || '') ? k : null;
-      let k = pick(cur);
+      const pick = k => k != null && isNum(r[k] || '') ? k : null, unitCell = r.filter((c, j) => colInfo[j].unit).join(' ');
+      let k = /^(net|gross)_burn$/.test(m.f.id) && pick(avg3) != null ? avg3 : pick(cur);
       if (k == null) { const nums = r.map((c, j) => j).filter(j => isNum(r[j] || '') && !colInfo[j].notActual); k = nums.length ? nums[nums.length - 1] : null; }
+      if (k == null && m.f.t === 'num') { r.filter(c => /\d/.test(c) && /[a-z]{2}/i.test(c)).forEach(c => rowPhrase(c, cellLoc(b, ri, 0))); return; }
       if (m.f.t !== 'num') { const v = labelCells.length > 1 ? labelCells[labelCells.length - 1].c : ''; if (v) sfChoiceKV(m.f, labelCells[0].c, v, { loc:cellLoc(b, ri, labelCells[labelCells.length - 1].k) }, add); return; }
-      if (k != null) valueOf(m, r[k], { loc:cellLoc(b, ri, k), struct:1, snippet:`${label} | ${header && header[k] ? header[k] + ' | ' : ''}${r[k]}`, ctx:{ scale, locale, pctHeader:pctHeader(k) || /%|(\b|_)pct\b|percent/i.test(label) } });
+      const own = label + ' ' + unitCell, rowScale = sfUnitScale(own) || sfUnitScale((header && header[k]) || '') || scale, span = k != null ? colInfo[k].short : '', yearly = /ltm|ttm|l12m|12[- ]?m|trailing|annual|year|12 (?:derniers )?mois/i.test(own);
+      if (span && /_l12$/.test(m.f.id) && !yearly) { reject(m.f, `one ${span}, not the last twelve months`, `${label} | ${header[k]} | ${r[k]}`); return; }
+      if (span === 'quarter' && /^(net|gross)_burn$/.test(m.f.id) && !/month|mensuel|\/ ?mo\b|per mo\b|par mois/i.test(own)) { reject(m.f, 'a quarterly total, not a monthly figure', `${label} | ${header[k]} | ${r[k]}`); return; }
+      if (k != null) valueOf(m, r[k], { loc:cellLoc(b, ri, k), struct:1, snippet:`${label} | ${unitCell ? unitCell + ' | ' : ''}${header && header[k] ? header[k] + ' | ' : ''}${r[k]}`, ctx:{ scale:rowScale, locale, pctHeader:pctHeader(k) || /%|(\b|_)pct\b|percent/i.test(own) } });
       const pk = pick(prior), pf = m.f.d.prior && byId.get(m.f.d.prior);
-      if (pk != null && pf && pk !== k) valueOf({ f:pf, s:m.s }, r[pk], { loc:cellLoc(b, ri, pk), struct:0.95, snippet:`${label} | ${header[pk]} | ${r[pk]}`, ctx:{ scale, locale }, why:'the column a year earlier' });
+      if (pk != null && pf && pk !== k && !(pf.id === 'gm_12mo' && spanOf(header[k]) !== spanOf(header[pk]))) valueOf({ f:pf, s:m.s }, r[pk], { loc:cellLoc(b, ri, pk), struct:0.95, snippet:`${label} | ${header[pk]} | ${r[pk]}`, ctx:{ scale:sfUnitScale(own) || scale, locale, pctHeader:pctHeader(pk) || /%|percent/i.test(own) }, why:'the column a year earlier' });
     });
     sfCalcTable(b, rows, header, hi, fields, byId, add, doc, scale, locale);
   };
+  const rowPhrase = (t, loc) => { const keep = ph, ti = title, n = out.length; title = ''; phrases({ type:'para', text:t, loc, hints:{ row:true } }, -9); ph = keep; title = ti; return out.length > n; };
+  /* monthly recurring revenue in a table: twelve months of it */
+  const SF_MRR = /\bmrr\b|monthly recurring|revenus? recurrents? mensuels?/;
+  const mrrCell = (cell, id, loc, snippet, scale) => { const n = sfNumbers(cell, { locale })[0], f = byId.get(id); if (!n || !f || (n.unit && n.unit !== '$')) return; const cc = n.ccy || docCcy; add(f, Math.round(n.value * (n.scaled ? 1 : scale || 1) * 12), { via:'table', raw:cell, loc, snippet, label:0.95, struct:0.95, computed:true, ccy:cc, foreign:cc !== home, notes:['monthly recurring revenue × 12'] }); };
+  /* a margin of twelve months ago comes from the same kind of period: a full year is not compared with the last twelve months or a month */
+  const spanOf = h => /ltm|ttm|trailing/i.test(h || '') ? 'ltm' : /\bfy|\bcy|^\D{0,3}(?:19|20)\d\d\b(?!-)/i.test(h || '') ? 'year' : /\b[qt][1-4]\b/i.test(h || '') ? 'quarter' : 'month';
   const cellLoc = (b, r, k) => b.hints && b.hints.sheet ? `${b.hints.sheet}!${sfCol(k)}${r + 1}` : `${b.loc}, row ${r + 1}`;
   const valueOf = (m, raw, c) => {
     if (m.f.t === 'select' || m.f.t === 'bool' || m.f.t === 'txt') return;
@@ -308,7 +417,7 @@ function sfCandidates(doc, cls, fields, opts) {
     const n = nums[0], fit = sfFit(n, m.f, Object.assign({ fraction:doc.kind === 'json' || /^0?\.\d+$/.test(String(raw).trim()) }, c.ctx || {}));
     if (!fit) { reject(m.f, n.range ? 'a range, not a single figure' : 'the unit or the size does not fit this field', c.snippet); return; }
     if (m.f.d.abs) fit.value = Math.abs(fit.value);
-    const money = m.f.unit === '$', foreign = money && (n.ccy ? n.ccy !== 'USD' : docCcy !== 'USD');
+    const money = m.f.unit === '$', foreign = money && (n.ccy || docCcy) !== home;
     add(m.f, fit.value, { via:c.via || 'table', raw:String(raw).trim(), loc:c.loc, snippet:String(c.snippet).slice(0, 160), label:m.s, struct:c.struct, approx:n.approx, foot:n.foot || c.foot, computed:false,
       ccy:money ? (n.ccy || docCcy) : '', foreign, bound:n.bound, converted:fit.converted, notes:fit.note.concat(c.why ? [c.why] : []), scaled:n.scaled });
   };
@@ -318,7 +427,7 @@ function sfCandidates(doc, cls, fields, opts) {
     text = sfBlankDates(text);   /* "zum 30. Juni": the dot of a date is not the end of a sentence */
     nums.forEach((n, i) => {
       const prevEnd = i ? nums[i - 1].end : 0, before = text.slice(Math.max(prevEnd, n.start - 90), n.start), after = ((n.unitWord ? n.unitWord + ' ' : '') + text.slice(n.end, Math.min(n.end + 60, nums[i + 1] ? nums[i + 1].start : Infinity))).split(/[.;,]|\band\b|\bfrom\b/)[0];
-      let cs = 0; text.slice(0, n.start).replace(/[.!?](?=\s)/g, (x, o) => { cs = o + 1; return x; });
+      const c0 = Math.max(0, n.start - 400); let cs = c0; text.slice(c0, n.start).replace(/[.!?](?=\s)/g, (x, o) => { cs = c0 + o + 1; return x; });   /* a sentence is not longer than that: a page without a full stop must not be reread for every figure */
       const ce = text.slice(n.end, n.end + 60).search(/[.!?](\s|$)/), clause = text.slice(cs, ce < 0 ? n.end + 60 : n.end + ce + 1);   /* the next sentence ("Our goal is…") is not this figure's clause */
       if (/\bfrom\s*$/i.test(before.slice(-8)) && nums[i + 1] && /^\s*to\s/i.test(text.slice(n.end, nums[i + 1].start))) return;   /* X in "from X to Y" is the earlier value */
       let m = null, struct = 0.9, label = '';
@@ -344,52 +453,79 @@ function sfCandidates(doc, cls, fields, opts) {
     });
   };
   let titlePage = '', post = null;
+
   const pageOf = b => String(b.loc || '').replace(/,.*$/, ''), prose = b => b && (b.type === 'para' || b.type === 'list' || b.type === 'kv' || b.type === 'heading') && !(b.hints && (b.hints.furniture || b.hints.speakerNotes || b.hints.json));
   const NEAR12 = /\b(12|twelve) months\b|\byear[- ]over[- ]year\b|\byoy\b|\b(last|past|a) year\b/i, ownName = name => { const w = String(name).split(' ')[0].toLowerCase(); return w.length > 2 && ((doc.file || '').toLowerCase().includes(w) || (text.toLowerCase().split(w).length - 1) >= 3 || (typeof S !== 'undefined' && S && String(S.name || '').toLowerCase().includes(w)) || !!sfMatch(name, fields, '')); };
+  /* "last June" is a year ago only when the document is about June (or the months just before); otherwise it is some months ago */
+  const MON = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec', monOf = w => MON.split('|').indexOf(String(w).slice(0, 3).toLowerCase());
+  const docMon = (() => { const m = new RegExp('(?<!last )\\b(' + SFP_MONTHS.slice(3, -1).replace('|may|', '|') + ')\\b', 'i').exec(text.replace(/\blast \w+/gi, ' ')); return m ? monOf(m[1]) : -1; })();
+  const docMonFr = (() => { const m = /\b(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\b(?! dernier)/i.exec(text); return m ? ['jan', 'f', 'mar', 'av', 'mai', 'juin', 'juil', 'ao', 'sep', 'oct', 'nov', 'd'].findIndex(p => m[1].toLowerCase().replace('é', 'e').startsWith(p)) : -1; })();
   const phrases = (b, bi) => {
-    ph = null; const t = sfpWords(b.text || '');
+    ph = null; const t = sfpWords(b.text || '').replace(new RegExp('\\blast (' + SFP_MONTHS.slice(3, -1) + ')\\b', 'gi'), (m, w) => docMon < 0 || [10, 11, 0].includes((docMon - monOf(w) + 12) % 12) ? m : 'some months back').replace(/\b(?:en )?(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre) dernier\b/gi, (m, w) => { const k = ['jan', 'f', 'mar', 'av', 'mai', 'juin', 'juil', 'ao', 'sep', 'oct', 'nov', 'd'].findIndex(p => w.toLowerCase().replace('é', 'e').startsWith(p)), dm = docMonFr; return dm < 0 || [10, 11, 0].includes((dm - k + 12) % 12) ? 'il y a un an' : 'il y a quelques mois'; });
     if (!prose(b)) return;
     if (pageOf(b) !== titlePage && /page|slide/i.test(pageOf(b))) { title = ''; titlePage = pageOf(b); }
     if (!/\d/.test(t.replace(/\bq[1-4]\b|\b20\d\d\b|\b(?:last|past) 12 months\b/gi, ''))) { if (t.length < 48 && t.split(' ').length <= 6 && !/[.!?,]$/.test(t)) title = t; return; }
     ph = { fields:new Set(), claimed:new Set(), third:new Set(), future:new Set() };
     const near = [bi - 2, bi - 1, bi, bi + 1, bi + 2].some(k => prose(doc.blocks[k]) && NEAR12.test(doc.blocks[k].text || ''));
-    for (const seg of sfpYearAgo(t).split(/(?<=[.!?])(?<![ (][A-Za-zçéûä]{3,5}\.(?=\s20\d\d))\s+(?=[A-Z0-9"“($€£])|\s*[|•·;]\s+|\n/).slice(0, 60)) {
-      const r = sfpLine(seg, locale, { title, near12:near, term:cls.type === 'termsheet', own:ownName, arr:/\barr\b/i.test(t) && !/\bmrr\b/i.test(t), cust:/customers|clients/i.test(t) }); if (!r) continue;
+    ph.last = SFP_LAST.test(t) && !/\b(?:this|new) round\b/i.test(t);
+    if (lastPrior && !(b.hints && b.hints.row) && bi - lastPrior.bi > 1) lastPrior = null;
+    /* a message typed without capitals: its sentences end at a full stop all the same */
+    const lower = (t.match(/[a-z0-9)][.!?]\s+[a-z]/g) || []).length >= 2, cut = lower ? t.replace(/(?<!\b(?:inc|ltd|corp|co|no|mr|mrs|dr|st|est|min|max|env|resp|approx|avg|incl|excl|vs|ca?|e\.g|i\.e))([.!?])\s+(?=[a-z])/gi, '$1\n') : t;
+    for (const seg of sfpYearAgo(cut).split(/(?<=[.!?])(?<!\b(?:i\.e|e\.g|approx|avg|incl|excl|env|ca?|vs)\.)(?<![ (][A-Za-zçéûä]{3,5}\.(?=\s20\d\d))\s+(?=[A-Z0-9"“($€£])|\s*[|•·;]\s+|\n/).slice(0, 60)) {
+      ph.last = SFP_LAST.test(seg) && !/\b(?:this|new) round\b/i.test(seg);
+      const r = sfpLine(seg, locale, { title, near12:near, term:terms, note, safe:/\bsafes?\b|bsa[- ]?air/i.test(t) || safeDoc, own:ownName, fits:(id, v) => { const f = byId.get(id); return !f || !f.d || (v >= f.d.lo && v <= f.d.hi); }, priorOf:id => { const f = byId.get(id), base = byId.get(SF_TWIN[id]); return (f && f.d.prior) || (base && base.d.prior) || ''; }, near12:near, since:SFP_SINCE.test(t) && /customers|clients/i.test(t), cashy:/runway|cash|burn|tr[ée]sorerie/i.test(t), staff:/engineer|people|team|headcount|[ée]quipe|effectif/i.test(t + ' ' + title + ' ' + curHead), arr:(/\barr\b/i.test(t) && !/\bmrr\b/i.test(t)) || !!(b.hints && b.hints.arr) || (t.length < 40 && /\barr\b/i.test((doc.blocks[bi - 1] || {}).text || '')), cust:/customers|clients/i.test(t) }); if (!r) continue;
       const raws = sfNumbers(seg, { locale }).map(n => n.raw);
+      /* "30 people. A year ago it was 22." and "Il y a un an : 3,1 M€": the figure before it, a year earlier */
+      const ago = lastPrior && !r.out.length && SFP_THENLINE.exec(sfpTemplate(seg, locale).t), an = ago && sfNumbers(seg, { locale }).pop(), pf = an && byId.get(lastPrior.id);
+      if (pf && pf.unit === (an.unit || '')) { ph.fields.add(pf.id); add(pf, an.value, { via:'phrase', raw:an.raw, loc:b.loc, snippet:seg.trim().slice(0, 160), label:0.95, struct:0.95, approx:an.approx, computed:false, ccy:pf.unit === '$' ? an.ccy || docCcy : '', foreign:pf.unit === '$' && (an.ccy || docCcy) !== home, notes:['the figure just before it, a year earlier'] }); lastPrior = null; continue; }
+      const segScale = sfUnitScale((/\((?:in |en |amounts in |all in )?([^()]{1,24})\)/i.exec(seg) || [])[1] || '');
       if (r.third) { raws.forEach(x => ph.third.add(x)); continue; }
       if (r.future) raws.forEach(x => ph.future.add(x)); else r.plan.forEach(x => ph.future.add(x));
       r.claimed.forEach(x => ph.claimed.add(x));
       for (const c of r.out) {
         if (c.field === '_post') { post = { c, seg, loc:b.loc }; continue; }
-        const f = byId.get(c.field); if (!f || (r.future && !SF_ROUND.test(c.field))) continue;
+        const f = byId.get(c.field); if (!f || (r.future && !SF_ROUND.test(c.field) && !c.today && !(c.field === 'pipeline_coverage' && !/\b(?:goal|need\w*|aim|if|should|must)\b/i.test(seg)))) continue;   /* coverage is always of the next quarter */
         /* the engine's own plan, target and market words, in every language it knows; and in a language these rules do not
            cover, a line with two figures of a kind is left to the general matching (which side is today's is a language matter) */
-        if (!SF_ROUND.test(c.field) && !/^(stated_tam|target_accounts|total_raised|founders_count|pmf_very_disappointed)$/.test(c.field) && sfNotActual(seg, f)) { ph.future.add(c.n.raw); reject(f, 'a target, forecast, competitor or market figure', seg); continue; }
+        if (!c.today && !SF_ROUND.test(c.field) && !/^(stated_tam|target_accounts|total_raised|founders_count|pmf_very_disappointed|pipeline_coverage)$/.test(c.field) && sfNotActual(seg, f)) { ph.future.add(c.n.raw); reject(f, 'a target, forecast, competitor or market figure', seg); continue; }
         if (!/^(en|fr)$/.test(_sfLangNow) && (f.unit === '$' ? (r.kinds.$ || 0) + (r.kinds.n || 0) : r.kinds[c.n.unit || 'n']) > 1) { ph.claimed.delete(c.n.raw); continue; }
         if (f.d && (c.value < f.d.lo || c.value > f.d.hi)) continue;
         const money = f.unit === '$', cc = c.n.ccy || docCcy;
+        if (money && !c.n.scaled && segScale > 1 && Math.abs(c.value) < 1e5) c.value = c.value * segScale;   /* "gross burn 310, net burn 190 (in $k)" */
+        { const base = byId.get(SF_TWIN[c.field]), p = f.d.prior || (base && base.d.prior); if (p) lastPrior = { id:p, bi }; }
         ph.fields.add(c.field); if (SF_TWIN[c.field]) ph.fields.add(SF_TWIN[c.field]);
         add(f, c.value, { via:'phrase', raw:c.n.raw, loc:b.loc, snippet:seg.trim().slice(0, 160), label:c.label || 0.96, struct:1, approx:c.n.approx || !!c.n.range, foot:c.n.foot, computed:false,
-          ccy:money ? cc : '', foreign:money && cc !== 'USD', bound:c.n.bound, converted:c.notes.length > 0 && !c.n.range, notes:c.notes, when:sfpWhen(seg) });
+          ccy:money ? cc : '', foreign:money && cc !== home, bound:c.n.bound, converted:c.notes.length > 0 && !c.n.range, notes:c.notes, when:sfpWhen(seg) });
       }
     }
   };
+  const ob = doc.kind === 'json' ? { blocks:doc.blocks, aside:0 } : sfOwnBlocks(doc, ownName);
+  { const br = sfpBridge(ob.blocks, locale), seen = new Set(br.map(x => x.b));
+    br.forEach(x => { const f = byId.get(x.field); if (f) add(f, Math.abs(x.n.value), { via:'phrase', raw:x.n.raw, loc:x.b.loc, snippet:x.b.text.slice(0, 160), label:0.96, struct:1, ccy:x.n.ccy || docCcy, foreign:(x.n.ccy || docCcy) !== home, notes:['a line of the ARR bridge over twelve months'] }); });
+    if (seen.size) ob.blocks = ob.blocks.map(b => seen.has(b) ? { type:'para', text:'', loc:b.loc, hints:b.hints || {}, gap:b.gap } : b); }
+  /* "2. ARR ? 1,24 M€." on one line is a label and its value */
+  ob.blocks.forEach((b, i) => { const m = b.type !== 'table' && /^([^?]{3,70}?)\s?\?\s+(\S.*\d.*)$/.exec(b.text || ''); if (m && b.type !== 'kv') ob.blocks[i] = Object.assign({}, b, { type:'kv', text:`${m[1]}: ${m[2]}`, rows:[[m[1], m[2]]] }); });
+  /* a question and its answer on the next line are read together */
+  const qa = b => b && b.type !== 'table' && /\?[*_\s]*$/.test(b.text || '') && (b.text || '').length < 140;
+  for (let i = 0; i + 1 < ob.blocks.length; i++) if (qa(ob.blocks[i]) && !qa(ob.blocks[i + 1]) && /^(?:para|list|kv)$/.test(ob.blocks[i + 1].type) && /\d/.test(ob.blocks[i + 1].text || '')) { ob.blocks[i + 1] = Object.assign({}, ob.blocks[i + 1], { type:'para', rows:undefined, text:ob.blocks[i].text.replace(/[*_?]+\s*$/, '').replace(/^[*_]+/, '').trim() + ': ' + ob.blocks[i + 1].text }); ob.blocks[i] = { type:'para', text:'', loc:ob.blocks[i].loc, hints:{} }; }
+  doc = Object.assign({}, doc, { blocks:ob.blocks });
+  if (ob.aside) notes.push(`${ob.aside} line${ob.aside === 1 ? '' : 's'} about other companies, market averages or conditions left out.`);
   doc.blocks.forEach((b, bi) => {
     if (b.type === 'heading') curHead = b.text || '';
     phrases(b, bi);
     /* the customer rows of a ledger are not labels; a small label-and-value table in a document that only mentions customers is */
-    if (cls.type === 'ledger' && b.type === 'table' && (cls.conf === 'High' || opts.as === 'ledger' || (b.rows[0] || []).length > 4)) return;
+    if (cls.type === 'ledger' && b.type === 'table' && sfPeerTable(b.rows, ownName) === b.rows && (cls.conf === 'High' || opts.as === 'ledger' || (b.rows[0] || []).length > 4) && !(b.hints && b.hints.aligned && (b.rows[0] || []).length < 4 && opts.as !== 'ledger')) return;
     if (b.type === 'table') { tableCands(b, bi); return; }
     if (b.hints && (b.hints.furniture || b.hints.speakerNotes)) return;
     if (b.type === 'kv') { blockKV(b.rows[0][0], b.rows[0][1], b, bi); return; }
     const t = b.text || ''; if (!t) return;
-    const kvm = /^([^:.!?]{2,70}):\s+(\S.{0,400})$/.exec(t);
+    const kvm = /^((?:[^:.!?()]|\([^()]*\)){2,70}):\s+(\S.{0,400})$/.exec(t);
     if (kvm && b.type !== 'heading' && !/^(hi|dear|bonjour|note)\b/i.test(kvm[1]) && !SF_GREET.test(sfFold(kvm[1]))) { blockKV(kvm[1], kvm[2], b, bi); return; }
     /* a KPI tile split in two blocks (PDF, HTML): a short value block next to a short label block */
-    const nxt = doc.blocks[bi + 1], VAL = /^[~≈]?[-(]?[$€£]?\s?\d[\d,.  ]*\s?(%|x|[kKmMbB](n)?|M€|k€|M\$)?\)?[¹²³*†]?$/;
+    const nxt = doc.blocks[bi + 1], VAL = /^[~≈]?(?:[x×](?=\d))?[-(]?[$€£]?\s?\d[\d,.  ]*\s?(%|x|[kKmMbB](n)?|M€|k€|M\$)?\)?[¹²³*†]?$/;
     const isVal = VAL.test(t.trim()) || (t.length < 30 && SF_NUM_CELL.test(sfFold(t.trim())));
     /* which side the label is on: a run "ARR, $4.8M, NRR, 112%" starts with a label, "$4.8M, ARR, 112%, NRR" with a value */
-    const isV = x => x && (VAL.test((x.text || '').trim()) || ((x.text || '').length < 30 && SF_NUM_CELL.test(sfFold((x.text || '').trim())))), isL = x => x && x.text && x.text.length < 60 && !/\d{2}/.test(x.text) && !isV(x);
+    const isV = x => x && (VAL.test((x.text || '').trim()) || ((x.text || '').length < 30 && SF_NUM_CELL.test(sfFold((x.text || '').trim())))), isL = x => x && x.text && x.text.length < 60 && !/\d{2}/.test(x.text.replace(/\b12 (?:derniers )?(?:mois|months)\b/i, '')) && !isV(x), nearArr = [1, 2, 3].some(k => /\barr\b/i.test((doc.blocks[bi - k] || {}).text || ''));
     let side = 1; if (isVal) { let k = bi; while (k > 0 && (isV(doc.blocks[k]) ? isL(doc.blocks[k - 1]) : isV(doc.blocks[k - 1]))) k--; if (!isV(doc.blocks[k]) && sfMatch(doc.blocks[k].text, fields, '')) side = -1;
       /* the side on which more figures of the run have a label of their own kind (money, %, count) */
       let e = bi; while (doc.blocks[e + 1] && (isV(doc.blocks[e]) ? isL(doc.blocks[e + 1]) : isV(doc.blocks[e + 1]))) e++;
@@ -397,8 +533,8 @@ function sfCandidates(doc, cls, fields, opts) {
       const after = fit(1), before = fit(-1); if (after !== before) side = after > before ? 1 : -1; }
     const lab = doc.blocks[bi + side];
     if (isVal && isL(lab)) {
-      const whole = side > 0 ? `${t} ${lab.text}` : `${lab.text}: ${t}`, r = sfpLine(whole, locale, { title, near12:false, own:ownName });
-      if (r && r.out.length && !r.third && !r.future) { ph = null; phrases({ type:'para', text:whole, loc:b.loc, hints:{} }, -9); return; }
+      const whole = side > 0 ? `${t} ${lab.text}` : `${lab.text}: ${t}`, r = sfpLine(sfpWords(whole), locale, { title, near12:false, own:ownName, arr:nearArr });
+      if (r && r.out.length && !r.third && !r.future) { ph = null; phrases({ type:'para', text:whole, loc:b.loc, hints:{ arr:nearArr } }, -9); return; }
     }
     if (isVal && side < 0 && lab) { const m = sfMatch(lab.text, fields, ''); if (m && m.f.t === 'num') valueOf(m, t, { via:'tile', loc:b.loc, struct:0.9, snippet:`${lab.text}: ${t}`, ctx:{ locale } }); return; }
     if (isVal && nxt && nxt.text && nxt.text.length < 60 && !/\d{2}/.test(nxt.text)) {
@@ -411,7 +547,7 @@ function sfCandidates(doc, cls, fields, opts) {
   curHead = ''; ph = null;
   if (post && byId.get('round_pre_money') && !out.some(c => c.field === 'round_pre_money')) {   /* "$20M post": the pre-money is the post-money minus the round */
     const rs = out.filter(c => c.field === 'round_size').sort((a, z) => (z.label * z.struct) - (a.label * a.struct))[0];
-    if (rs && post.c.value > rs.value) add(byId.get('round_pre_money'), post.c.value - rs.value, { via:'phrase', raw:post.c.n.raw + ' post', loc:post.loc, snippet:post.seg.trim().slice(0, 160), label:0.96, struct:1, computed:true, ccy:post.c.n.ccy || docCcy, foreign:(post.c.n.ccy || docCcy) !== 'USD', notes:[`post-money ${post.c.n.raw} minus the round`] });
+    if (rs && post.c.value > rs.value) add(byId.get('round_pre_money'), post.c.value - rs.value, { via:'phrase', raw:post.c.n.raw + ' post', loc:post.loc, snippet:post.seg.trim().slice(0, 160), label:0.96, struct:1, computed:true, ccy:post.c.n.ccy || docCcy, foreign:(post.c.n.ccy || docCcy) !== home, notes:[`post-money ${post.c.n.raw} minus the round`] });
   }
   sfChoices(doc, cls, fields, byId, add, text);
   const restricted = doc.blocks.flatMap(b => (b.type === 'kv' || b.type === 'table') ? b.rows.map(r => { const c = r.filter(Boolean); return [c.find(x => !/^[\d\s,.()-]+$/.test(x)) || '', c.pop() || '']; }) : (/^([^:]{3,80}):\s*(.+)$/.exec(b.text || '') || []).length ? [/^([^:]{3,80}):\s*(.+)$/.exec(b.text).slice(1)] : []).find(r => /restricted|collateral/i.test(r[0]) && !/excluding|excl/i.test(r[0]) && /\d/.test(r[1]));
@@ -425,6 +561,26 @@ function sfCandidates(doc, cls, fields, opts) {
     });
   }
   return { cands:out, rejects, locale, ccy:docCcy, notes };
+}
+
+/* a table of financing rounds: the closed one gives last round's figures, the current one this round's */
+function sfRoundsTable(rows, header, hi, byId, valueOf, loc, scale, locale) {
+  if (!header || !/^(?:round|tour|financing|series|lev[ée]e)s?$/i.test(String(header[0]).trim())) return false;
+  const pk = header.findIndex(h => /pr[ée]-?\s?money/i.test(h || '')), ak = header.findIndex(h => /amount|montant|size|raised|taille/i.test(h || '')); if (pk < 0 && ak < 0) return false;
+  const put = (id, r, k, ri) => { const f = byId.get(id); if (f && k > 0 && r[k]) valueOf({ f, s:0.95 }, r[k], { loc:loc(ri, k), struct:1, snippet:`${r[0]} | ${header[k]} | ${r[k]}`, ctx:{ scale, locale } }); };
+  const now = /current|in progress|this round|proposed|open|en cours|envisag|actuel/i, body = rows.slice(hi + 1), closed = body.filter(r => !now.test(r.join(' '))), open = body.filter(r => now.test(r.join(' ')));
+  if (open.length === 1) { put('round_size', open[0], ak, rows.indexOf(open[0])); put('round_pre_money', open[0], pk, rows.indexOf(open[0])); }
+  const last = closed[closed.length - 1];
+  if (last && open.length === 1 && rows.indexOf(last) < rows.indexOf(open[0])) { put('pre_money', last, pk, rows.indexOf(last)); const m = /(\d{1,3}) (?:months?|mois)/i.exec(last.join(' ')), f = byId.get('months_since_round'); if (m && f) valueOf({ f, s:0.95 }, m[0], { loc:loc(rows.indexOf(last), 1), struct:0.95, snippet:last.join(' | '), ctx:{ locale } }); }
+  return true;
+}
+/* a table of companies side by side: only the row marked "(us)", or bearing this company's name, is read; none, and nothing is */
+function sfPeerTable(rows, own) {
+  const h = rows[0] || [];
+  if (rows.length < 3 || h.length < 3 || !/^(?:company|compan(?:y|ies) name|soci[eé]t[eé]|entreprise|name|peer|competitor|concurrent)s?$/i.test(String(h[0]).trim())) return rows;
+  if (h.slice(1).filter(c => /arr|growth|croissance|nrr|grr|customers|clients|raised|valuation|employees|margin/i.test(c)).length < 2) return rows;
+  const us = rows.slice(1).filter(r => /\((?:us|we|ours?|nous)\)/i.test(r[0] || '')), mine = us.length ? us : rows.slice(1).filter(r => r[0] && !/median|average|moyenne|total/i.test(r[0]) && own(r[0]));
+  return mine.length === 1 ? [h, mine[0]] : null;
 }
 
 /* ── yes/no and choice fields from label-value pairs (term sheets) ── */
@@ -486,8 +642,8 @@ function sfChoices(doc, cls, fields, byId, add, text) {
     }
     /* the fine print that says what "ARR" means here: contracted, a run-rate, or with pilots and one-off fees */
     if (/\bc?arr\b|annual(ly)? recurring|run.?rate/.test(L)) {
-      const ex = /(exclud|net of|without|does not include|not includ|hors |sans |ohne |exclusief|sin )/.test(L);
-      const ab = !ex && /(includ|incl\.|counts?|plus|with) [^.]*\b(pilots?|one.?(off|time)|implementation fees?|setup fees?|non-recurring)/.test(L) ? 2
+      const ex = /(exclud|net of|without|\b(?:not|never|nor|n'|pas)\b[^.]{0,24}(?:includ|count|inclu|compt)|\bhors\b|\bsans\b|ohne |exclusief|sin )/.test(L);
+      const ab = !ex && /\b(?:arr|run.?rate|recurring|this|which|figure|it)\b(?:[^.]|\.\d){0,40}\b(?:includ\w*|incl\.|counts?|counting|compris|inclut|incluant)[^.]{0,50}\b(?:pilots?|pilotes?|one.?(?:off|time)|implementation fees?|setup fees?|non-recurring)/.test(L) ? 2
         : /\bcarr\b|contracted arr|committed arr|(includ|incl\.|incluye|inclusief|inklusive|einschlie|y compris|inclu)[^.]*(signed|contracted|not yet live|getekende|unterzeichn|unterschrieben|firmad|sign[ée]s|firmat|assinad)/.test(L) && !ex ? 1
         : /(last month|latest month|current month|this month)[^.]*(× ?12|x ?12|times twelve|annuali[sz]ed)[^.]*usage|annuali[sz]ed run.?rate[^.]*usage/.test(L) ? 3 : 0;
       if (ab) put('arr_basis', ab === 1 ? 'Signed contracts, including not live yet (CARR)' : ab === 2 ? 'Includes pilots or one-off fees' : 'Last month × 12, including usage', x, 0.8);
@@ -543,6 +699,16 @@ function sfCalcTable(b, rows, header, hi, fields, byId, add, doc, scale, locale)
       if (unalloc.length) { const s = unalloc.reduce((a, r) => a + num(r[sh]), 0); comp('option_pool', s / T * 100, `${s.toLocaleString('en-US')} unallocated / ${T.toLocaleString('en-US')} shares`, data.length); }
     }
   }
+  /* accounts down the rows with their share of ARR: the largest, the top five, and the total */
+  const pc = H.findIndex(h => /share|% of|part d/.test(h)), acc = /^(?:account|customer|client|compte|logo)/.test(H[0] || '');
+  if (acc && pc > 0) {
+    const pct = r => { const n = sfNumbers(r[pc] || '', { locale }); return n.length === 1 && n[0].unit === '%' ? n[0].value : null; }, sum = /total|other|autres|remaining|reste/i;
+    const each = rows.slice(hi + 1).filter(r => !sum.test(r[0] || '') && pct(r) != null).map(pct).sort((x, y) => y - x), s5 = rows.find(r => /(?:top|first|premiers?) ?(?:5|five|cinq)\b/i.test(r[0] || '') && pct(r) != null);
+    if (each.length >= 3) { comp('top1_pct', each[0], `the largest of ${each.length} accounts`, each.length); if (s5) comp('top5_pct', pct(s5), s5[0], each.length); else if (each.length >= 5) comp('top5_pct', each.slice(0, 5).reduce((x, v) => x + v, 0), 'the five largest shares added up', each.length); }
+    const ac = H.findIndex(h => /\barr\b/.test(h) && !/share|%/.test(h)), tot = rows.find(r => /^total\b/i.test(r[0] || '')), tv = ac > 0 && tot && sfNumbers(tot[ac] || '', { locale })[0];
+    if (tv) comp('arr_now', tv.value * (tv.scaled ? 1 : sfUnitScale(header[ac]) || scale || 1), `the total line: ${tot[ac]}`, each.length);
+    const tc = tot && /\((\d[\d,. ]*) (?:customers|clients|accounts|comptes)\)/i.exec(tot[0]); if (tc) comp('customers_now', +tc[1].replace(/\D/g, ''), tot[0], each.length);
+  }
   const over = rows.filter(r => /\b(9[1-9]|1[0-2]\d)\s?(-|\u2013|to)\s?\d+\s?days|\b(120|90)\s?\+|over 120|> ?90|more than 90/i.test(r[0] || ''));
   if (over.length) { const vals = over.map(r => num(r[r.length - 1]) ?? num(r[1])).filter(v => v != null); if (vals.length === over.length) comp('ar_over_90', vals.reduce((a, v) => a + v, 0) * (scale || 1), `${over.map(r => r[0]).join(' + ')}`, over.length); }
   const hc = H.findIndex(h => /headcount|fte|employees/.test(h));
@@ -556,6 +722,9 @@ function sfCalcTable(b, rows, header, hi, fields, byId, add, doc, scale, locale)
 function sfScore(c, fld, dict) {
   let s = c.label * (c.struct || 1), why = [`label ${Math.round(c.label * 100)}%`, `structure ${Math.round((c.struct || 1) * 100)}%`], cap = 1;
   const own = sfOwn(), th = Object.assign({ high:0.82, medium:0.62, low:0.45 }, own.thresholds || {});
+  if (c.ocr) { cap = Math.min(cap, th.high - 0.01); why.push('read from a picture'); }
+  if (c.doubt) { cap = Math.min(cap, th.medium - 0.01); why.push(c.doubt); }
+  if (c.tiny) { cap = Math.min(cap, th.medium - 0.01); why.push('very small: is it in thousands?'); }
   if (c.approx) { cap = Math.min(cap, th.high - 0.01); why.push('approximate ("about", "~")'); }
   if (c.foot) { cap = Math.min(cap, th.high - 0.01); why.push('a footnote qualifies the figure'); }
   if (c.computed) { cap = Math.min(cap, th.high - 0.01); why.push('computed'); }
@@ -588,17 +757,26 @@ function sfExtract(res, opts) {
   const doc = res.doc, cls = opts.as ? Object.assign({}, sfClassify(doc), { type:opts.as, role:(SF_TYPES.find(t => t.id === opts.as) || {}).role || 'unknown' }) : sfClassify(doc);
   const fields = sfFields(opts.model || 'saas').filter(f => !f.d.skip), byId = new Map(fields.map(f => [f.id, f]));
   const { cands, rejects, locale, ccy, notes:readNotes } = sfCandidates(doc, cls, fields, opts);
-  const narrative = cls.role === 'deck';
+  const narrative = cls.role === 'deck', names = sfNames(doc);
   const scored = [];
   for (const c of cands) {
     let fld = byId.get(c.field); if (!fld) continue;
     if (narrative && fld.d.claim && byId.get(fld.d.claim)) { c.evidenceField = fld.id; fld = byId.get(fld.d.claim); c.field = fld.id; c.notes = (c.notes || []).concat(['a company claim: filled as stated']); }
     else if (narrative && !fld.d.narrative && !/^stated_/.test(fld.id) && !(cls.type === 'market' && fld.d.narrative)) c.narrativeCap = true;
     if (cls.role === 'unknown') c.narrativeCap = true;
+    if (doc.kind === 'ocr') c.ocr = true;   /* here, so no later re-reading can lift it */
     if (cls.type === 'audited' && fld.unit === '$') { c.label = Math.min(c.label, 0.5); c.notes = (c.notes || []).concat(['a year-end statement: an older period, shown as a cross-check']); }
+    if (typeof c.value === 'number' && !/^(?:table|calc|clause)$/.test(c.via) && !/!|, row /.test(c.loc || '')) c.doubt = sfDoubt(c, fld, names);
     const sc = sfScore(c, fld); if (!sc.tier) continue;
     scored.push(Object.assign(c, sc, { tag:SF_ROLE_TAG[cls.role] || '' }));
   }
+  /* two sentences of one document give two values for one field: neither is proposed, unless one of them says it is today's */
+  const texts = new Map(); scored.forEach(c => { if (typeof c.value === 'number' && c.tier !== 'Low' && c.when == null && /^(?:phrase|sentence)$/.test(c.via) && !/!|, row /.test(c.loc || '')) texts.set(c.field, (texts.get(c.field) || []).concat(c)); });
+  texts.forEach(cs => {
+    const top = cs.reduce((a, c) => c.score > a.score ? c : a, cs[0]), mine = top.field === 'stated_tam' && cs.find(c => /\b(?:our|notre) (?:tam|market|march[ée])/i.test(c.snippet || ''));   /* "Our TAM is $9B" against the size of a wider market */
+    const drop = mine ? cs.filter(c => c !== mine) : cs.some(c => c.score >= top.score - 0.12 && Math.abs(c.value - top.value) > Math.abs(top.value) * 0.02) && !SF_NOWISH.test(top.snippet || '') ? cs : [];
+    drop.forEach(c => { c.doubt = 'another sentence gives another figure'; Object.assign(c, sfScore(c, byId.get(c.field))); });
+  });
   /* best per field (score, then document order); a number fills one field only */
   /* the same figure at several dates ("Jan 2026: $400K ARR", "Nov 2026: $2.3M ARR"): the latest is today's, and the one exactly a year before it is the opening figure */
   const dated = scored.filter(c => c.when != null && /^(arr_now|stated_arr)$/.test(c.field));
