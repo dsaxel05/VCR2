@@ -61,6 +61,19 @@ async def main():
         check('the walkthrough opens on the company and its score, and the right arrow moves on', 'Northwind Data' in t1 and '44' in t1 and t1 != t2, [t1[:80], t2[:80]])
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         check('Escape closes it and the focus is back on its button', await pg.evaluate("() => !document.getElementById('pm').open && document.activeElement.dataset.click === 'presentOpen'"))
+        # one idea per screen: no slide scrolls, down or sideways, in an ordinary window or on a phone
+        for w, h in ((1440, 900), (1180, 720), (1280, 620), (390, 844)):
+            bad = []
+            for ex in ('northwind', 'halcyon'):
+                ctx = await b.new_context(viewport={'width': w, 'height': h}, reduced_motion='reduce'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+                await pg.goto(BASE); await pg.wait_for_timeout(300); await pg.evaluate('() => { ' + REP % (ex, 'overview') + ' presentOpen(); }'); await pg.wait_for_timeout(300)
+                bad += await pg.evaluate("(ex) => { const out = []; for (let i = 0; i < pmSlides(S.result).length; i++) { presentGo(i); const e = document.querySelector('#pm .pm-body'), d = e.scrollHeight - e.clientHeight, r = e.scrollWidth - e.clientWidth; if (d > 0 || r > 0) out.push([ex, i + 1, d, r]); } return out; }", ex)
+                await ctx.close()
+            check(f'the walkthrough shows one idea per screen at {w} x {h}, without scrolling', not bad, bad)
+        # what a new visitor sees, before anything is clicked: no section of the menu is marked as open
+        pg = await b.new_page(viewport={'width': 1440, 'height': 900}); await pg.goto(BASE); await pg.wait_for_timeout(400)
+        m = await pg.evaluate("() => { const n = [...document.querySelectorAll('.nav-item')].filter(e => e.offsetParent), a = n.find(e => e.classList.contains('active')), o = n.find(e => !e.classList.contains('active') && e.dataset.click === (a || {dataset:{}}).dataset.click); if (!a || !o) return 'none marked'; const f = e => { const c = getComputedStyle(e); return c.backgroundColor + c.fontWeight + c.color; }; return f(a) === f(o) ? 'same' : [f(a), f(o)]; }")
+        check('on first load the menu marks no section as open', m in ('same', 'none marked'), m)
         check('no page error', not errs, errs[:3]); await b.close()
     ok = sum(1 for r in results if r[0]); print(f'{ok}/{len(results)} passed'); raise SystemExit(0 if ok == len(results) else 1)
 asyncio.run(main())

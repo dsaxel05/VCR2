@@ -189,6 +189,10 @@ dialog.pm[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 @keyframes pm-in { from { opacity: 0; transform: translateX(24px); } }
 @media (prefers-reduced-motion: no-preference) { .pm-in { animation: pm-in .35s cubic-bezier(.2,.8,.2,1) both; } }
 @media (max-width: 760px) { .pm-top, .pm-bot { padding: 12px 16px; } .pm-body { padding: 6px 16px; } .pm-dots button { width: 22px; } .pm-body { align-content: start; } }
+/* a short window, or a phone held sideways: the same slide, closer together, still one idea per screen */
+@media (max-height: 720px) { .pm-top, .pm-bot { padding-block: 8px; } .pm-body { padding-block: 4px; } .pm h2 { font-size: calc(clamp(1.375rem, 5.4vh, 2.25rem) * var(--sz-t)); margin-bottom: 6px; } .pm-sub { font-size: 1rem; margin-bottom: 12px; }
+  .pm .gap-row { padding-block: 5px; } .pm-list li { padding: 7px 0; font-size: 1.0625rem; } .pm-score .n { font-size: clamp(4.5rem, 22vh, 9rem); } .pm-in svg { max-height: 44vh; } }
+@media (max-height: 460px) { .pm-top, .pm-bot { padding-block: 4px; } .pm-sub { font-size: .9375rem; margin-bottom: 6px; } .pm .gap-row { padding-block: 1px; } .pm-list li { padding: 3px 0; font-size: 1rem; } .pm-list li span { display: inline; margin-left: .5em; } .pm-dims { gap: 4px; } }
 
 /* ── The form: fields two by two, the live figures in sight on the right ── */
 .section-wrap { max-width: 1240px; }

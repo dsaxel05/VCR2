@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════
-   IDENTITY — loaded last. Turns the token system into VCR2's look, GOLDEN WARMTH: an ivory page with a brass glow,
-   paper grain and three soft pastel lights; frosted ivory cards with a gold hairline; pill buttons, chips and tabs;
+   IDENTITY — turns the token system into components: the page, cards, buttons, chips and tabs. style-ledger.css is loaded after
+   it and gives version 7 its look;
    emerald for good values and coral for mismatches, warnings and flags. Typography, the app shell, the landing page,
    the report header and the components where different things must look different (a gate is not a pattern).
 ═══════════════════════════════════════════════════ */
@@ -204,12 +204,12 @@ a { color: var(--brand-text); }
 .warnstrip { background: var(--warn-soft); border: 0; border-left: 3px solid var(--warn); color: var(--text); border-radius: calc(var(--radius-control) / 3) var(--radius-control) var(--radius-control) calc(var(--radius-control) / 3); }
 .runmeta { font-family: var(--font-ui); font-size: 0.875rem; color: var(--text-3); }
 .res-nav { border-top-color: var(--line-2); }
-/* Toasts and dialogs: frosted ivory with the gold ring. */
+/* Toasts and dialogs: frosted with the gold ring. */
 .toast { font-family: var(--font-ui); background: var(--glass-strong); color: var(--text); border: 1px solid var(--ring); box-shadow: var(--shadow-main); backdrop-filter: blur(10px); }
 .modal-wrap { backdrop-filter: blur(3px); }
 
-/* ═══ GOLDEN WARMTH, comfortable edition ═══
-   An ivory page, deep-green ink, brass hairlines and frosted cards. Large type, one column, few lines, room to breathe.
+/* ═══ COMFORTABLE SIZES ═══
+   Large type, one column, few lines, room to breathe.
    Spacing scale (the only one): 8 / 16 / 24 / 40 / 64 px = --sp-1 .. --sp-5.
    Type minimums at "Normal" (the Studio and the Aa button scale everything up): body 18, form labels 15, table text 16,
    table headings 13, buttons 15, help text 14; nothing on screen is below 13. Tracking never exceeds 0.06em. */
@@ -240,7 +240,7 @@ a { text-decoration-color: var(--accent-line); text-underline-offset: 4px; }
 .block-title { font-family: var(--font-display); font-size: calc(1.188rem * var(--sz-t)); font-weight: 400; text-transform: none; letter-spacing: -0.01em; color: var(--text); padding-bottom: var(--sp-1); margin-bottom: var(--sp-2); border-bottom: 1px solid var(--line-2); }
 .kpi-l { margin-bottom: 3px; }
 
-/* Main cards (the home page specimen, the report header, dialogs, the Studio sign-in): frosted ivory, a gold hairline and a second
+/* Main cards (the home page specimen, the report header, dialogs, the Studio sign-in): frosted, a gold hairline and a second
    gold ring outside it. The Studio's "Frame: off" keeps the hairline and drops the ring. */
 .res-hero, .specimen, .modal, .studio-gate { position: relative; background: var(--glass); border: 1px solid var(--accent-line); border-radius: var(--radius-sheet); box-shadow: var(--shadow-main); }
 .modal { background: var(--glass-strong); }
@@ -251,7 +251,7 @@ a { text-decoration-color: var(--accent-line); text-underline-offset: 4px; }
 .rule-d::after { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; background: var(--line-4); transform: translate(-50%, -50%) rotate(45deg); box-shadow: 0 0 0 7px var(--surface-page); }
 :root[data-divider="plain"] .rule-d::after { display: none; }
 
-/* Cards, panels and tables: frosted ivory, a gold hairline, a soft green shadow. The ones you act on or read one by one lift under the pointer. */
+/* Cards, panels and tables: frosted, a gold hairline, a soft green shadow. The ones you act on or read one by one lift under the pointer. */
 .kpi, .feat-card, .pat, .risk-cell, .optbox, .suppressed, .empty-card, .st-card, .look-card, .ans-card, .card, .asm, .stage-card, .type-card, .intake-box,
 .derived-panel, .field-group, .fx, .da, .calib-card, .tbl-wrap, .contra, .resume-card, .gate, .file-ok, .stat {
   background: var(--glass); border: 1px solid var(--line-3); border-radius: var(--radius-card); box-shadow: var(--shadow-2);
@@ -402,7 +402,7 @@ th, .tbl-wrap { position: relative; }
 .rtabs-more[open] > summary::before { content: '\2212'; }
 .rtabs-more .rtabs { margin-top: var(--sp-1); margin-bottom: 0; border-bottom: 0; flex-wrap: wrap; }
 
-/* The sidebar is the same ivory as the page, with one brass hairline: nothing green but the ink. */
+/* The sidebar has the colour of the page, with one thin line: nothing green but the ink. */
 .sidebar { background: var(--sb-bg); color: var(--sb-text); border-right: 1px solid var(--line-3); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .sb-logo { padding: var(--sp-3) var(--sp-3) var(--sp-2); border-bottom: 1px solid var(--line-2); }
 .sb-logo-name { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 1.188rem; letter-spacing: -0.01em; color: var(--text); }

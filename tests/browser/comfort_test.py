@@ -1,4 +1,4 @@
-"""The comfortable look (owner's three points of 2026-10-13): ivory page and sidebar, light by default, large type with minimums,
+"""The comfortable look (owner's three points of 2026-10-13): page and sidebar in one colour, light by default, large type with minimums,
 text-size setting, two-column form with 52 px fields, "More options", "Show details", frames only where intended.
 No external request, no token. python tests/browser/comfort_test.py   (or through run_all.py)"""
 import os as _os, sys as _sys
@@ -12,7 +12,7 @@ results = []
 def check(name, ok, info=''):
     results.append((ok, name, info)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else f'  -> {str(info)[:300]}'))
 
-PAPER = 'rgb(241, 246, 242)'   # --surface-page, golden warmth (#F6EFDF)
+PAPER = 'rgb(241, 246, 242)'   # --surface-page (#F1F6F2)
 LOAD = "() => { S.name = 'Halcyon Labs'; loadHalcyon(); }"
 FORM = "(i) => { S.section = i; renderSection(i); showPage('section'); }"
 

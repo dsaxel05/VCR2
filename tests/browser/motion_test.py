@@ -1,4 +1,4 @@
-"""Golden warmth: the moving parts are visual only.
+"""The moving parts are visual only.
 
 Count-up: while a headline figure counts, the element's text is the exact final value at every moment (the counting digits are
 an overlay), the count ends on that value, runs once per figure per page view and not again when the page re-renders, starts

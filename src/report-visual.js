@@ -90,7 +90,7 @@ function presentOpen() {
 function presentDraw() {
   const d = $id('pm'), s = pmSlides(S.result), x = s[_pm] || s[0]; if (!d) return;
   setHTML(d, `<div class="pm-top"><span>${esc(S.name || '')}</span><button type="button" class="btn btn-sm" data-click="presentClose">Close</button></div>
-    <div class="pm-body" tabindex="0" aria-live="polite"><div class="pm-in"><h2>${esc(x.h)}</h2><p class="pm-sub">${esc(x.sub)}</p>${x.body}</div></div>
+    <div class="pm-body" tabindex="0" role="group" aria-labelledby="pm-h"><div class="pm-in"><h2 id="pm-h">${esc(x.h)}</h2><p class="pm-sub">${esc(x.sub)}</p>${x.body}</div></div>
     <div class="pm-bot"><button type="button" class="btn" data-click="presentGo" data-a="#${_pm - 1}"${_pm ? '' : ' disabled'}>Back</button><div class="pm-dots">${s.map((y, i) => `<button type="button" aria-label="${esc(y.h)}" aria-current="${i === _pm}" data-click="presentGo" data-a="#${i}"></button>`).join('')}</div>
       ${_pm < s.length - 1 ? `<button type="button" class="btn btn-primary" data-click="presentGo" data-a="#${_pm + 1}">Next</button>` : '<button type="button" class="btn btn-primary" data-click="presentClose">Open the report</button>'}</div>`);
 }

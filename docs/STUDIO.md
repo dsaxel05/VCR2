@@ -166,10 +166,11 @@ Every entry is validated when the site loads. A malformed or partly broken file 
 
 ## Look & feel (5.0)
 
-**Site → Look & feel** chooses how the site looks for every visitor. The site has one designed look (an ivory page, deep-green ink, thin brass lines, a serif display face, garnet for risk) in a light and a night theme. You set:
+**Site → Look & feel** chooses how the site looks for every visitor. The site has one designed look (a pale green page, white cards, deep-green ink, a serif display face; brass for claims, emerald for proof, coral for gaps) in a light and a night theme. You set:
 
 - **Accent**: brass (built in), garnet or emerald; it colours the lines and small accents.
-- **Frame** and **divider**: the double hairline and the diamond line on the home page, the report header and the memo, or a single plain line.
+- **Frame**: a soft frame around the example card, the report header and dialogs, or a flatter one with a lighter shadow.
+- **Divider**: a line with a diamond, or a plain line. Version 7's look no longer draws this line.
 - **Default theme for visitors**: light (built in), dark, or follow the visitor's device. Visitors can still switch for themselves with the moon button.
 - **Text size**: Normal (built in: body 16 px, labels and table text 14 px), Large or Extra large. Visitors can change it for themselves with the **Aa** button; their choice wins in their own browser.
 - **Page scale**: 75% (built in: compact, with the type floors above), 90% or 100%. The two larger scales zoom the whole page (text, spacing, controls) by 1.2 and 1.33.

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   MOTION — the moving parts of the golden warmth look. Visual only: no value, score or text is ever changed.
+   MOTION — the moving parts of the look. Visual only: no value, score or text is ever changed.
    1. Each page fades up in a cascade when it opens (.fu, style-identity.css).
    2. Headline figures count up (or down) to their value, about 1.5 s with ease-out, when they first come into view: once per
       figure per page view, never again when the page re-renders. The element's own text is the true value from the start and

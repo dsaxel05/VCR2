@@ -624,7 +624,7 @@ function paneStLook() {
   const ACC_SW = { brass:['#0E3B34', '#B8934A', '#8E1F2F'], garnet:['#0E3B34', '#8E1F2F', '#8E1F2F'], emerald:['#0E3B34', '#1F7A5C', '#8E1F2F'] };
   const accCard = ([id, name]) => `<label class="look-card${acc === id ? ' sel' : ''}"><input type="radio" name="st-accent" value="${id}" ${acc === id ? 'checked' : ''} data-change="setLook" data-a="accent">
       <span class="look-sw" aria-hidden="true">${ACC_SW[id].map(c => `<i style="background:${c}"></i>`).join('')}</span>
-      <b>${esc(name)}${id === 'brass' ? ' <em>built-in default</em>' : ''}</b><span>${id === 'brass' ? 'Brass hairlines on ivory, deep-green ink.' : id === 'garnet' ? 'The hairlines and accents take the garnet used for risk.' : 'The hairlines and accents take an emerald.'}</span></label>`;
+      <b>${esc(name)}${id === 'brass' ? ' <em>built-in default</em>' : ''}</b><span>${id === 'brass' ? 'Thin brass lines on a pale green page, deep-green ink.' : id === 'garnet' ? 'The hairlines and accents take the garnet used for risk.' : 'The hairlines and accents take an emerald.'}</span></label>`;
   const pill = (name, cur, opts, lbl) => `<div class="look-themes" role="radiogroup" aria-label="${esc(lbl || name)}">${opts.map(([id, l]) => `<label class="look-pill${cur === id ? ' sel' : ''}"><input type="radio" name="st-${name}" value="${id}" ${cur === id ? 'checked' : ''} data-change="setLook" data-a="${esc(name)}"> ${esc(l)}</label>`).join('')}</div>`;
   const colour = (k, label, hint, base) => {
     const v = L[k] || '', chk = v ? colourCheck(k, v) : null;
@@ -637,10 +637,10 @@ function paneStLook() {
   const th = L.theme || 'light';
   return `<p class="pg-desc">Choose how VCR2 looks for every visitor. Turn on “Preview draft in this browser” above to see a change before you publish. Visitors can still switch between light and dark for themselves.</p>
     <div class="block-title">Accent</div>
-    <p class="field-hint" style="margin-bottom:6px">The site has one identity: an ivory page, deep-green ink, thin brass lines, a serif display face and garnet for risk. The accent changes the colour of the lines and small accents.</p>
+    <p class="field-hint" style="margin-bottom:6px">The site has one look: a pale green page, white cards, deep-green ink and a serif display face. Three colours carry meaning and do not change: brass for what a company claims, emerald for what its numbers prove, coral for the gap. The accent changes the thin lines and small accents.</p>
     <div class="look-grid" role="radiogroup" aria-label="Accent">${ACCENTS.map(accCard).join('')}</div>
     <div class="block-title" style="margin-top:16px">Frame</div>
-    ${pill('frame', frame, [['on', 'Double hairline frame on the home page, the report header and the memo'], ['off', 'Single hairline']])}
+    ${pill('frame', frame, [['on', 'Soft frame around the example card, the report header and dialogs'], ['off', 'Flatter, with a lighter shadow']])}
     <div class="block-title" style="margin-top:16px">Divider</div>
     ${pill('divider', div, [['diamond', 'Line with a diamond'], ['plain', 'Plain line']])}
     <div class="block-title" style="margin-top:16px">Default theme for visitors</div>
