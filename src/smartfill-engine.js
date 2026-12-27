@@ -823,7 +823,7 @@ function sfExtract(res, opts) {
     scored.push(Object.assign(c, sc, { tag:SF_ROLE_TAG[cls.role] || '' }));
   }
   /* two sentences of one document give two values for one field: neither is proposed, unless one of them says it is today's */
-  const texts = new Map(); scored.forEach(c => { if (typeof c.value === 'number' && c.tier !== 'Low' && c.when == null && /^(?:phrase|sentence)$/.test(c.via) && !/!|, row /.test(c.loc || '')) texts.set(c.field, (texts.get(c.field) || []).concat(c)); });
+  const texts = new Map(); scored.forEach(c => { if (typeof c.value === 'number' && c.tier !== 'Low' && c.when == null && /^(?:phrase|sentence)$/.test(c.via) && !/!|, row /.test(c.loc || '')) { const l = texts.get(c.field); if (l) l.push(c); else texts.set(c.field, [c]); } });
   texts.forEach(cs => {
     const top = cs.reduce((a, c) => c.score > a.score ? c : a, cs[0]), mine = top.field === 'stated_tam' && cs.find(c => /\b(?:our|notre) (?:tam|market|march[ée])/i.test(c.snippet || ''));   /* "Our TAM is $9B" against the size of a wider market */
     const drop = mine ? cs.filter(c => c !== mine) : cs.some(c => c.score >= top.score - 0.12 && Math.abs(c.value - top.value) > Math.abs(top.value) * 0.02) && !SF_NOWISH.test(top.snippet || '') ? cs : [];

@@ -67,6 +67,22 @@ async def main():
         check('big files: the same result in the thread as on the page', await pg.evaluate(CANON) == page_canon)
         check('big files were read in the thread', await pg.evaluate("() => SFS.files.every(f => f.inWorker)"))
 
+        # 4. cancel in the middle of one long file, and in the middle of a scanned document
+        await pg.evaluate("() => sfForget()"); await pg.evaluate(start); await pg.evaluate(BIG)
+        took = await pg.evaluate("""async () => { const run = sfRead(); await new Promise(r => setTimeout(r, 150)); const t = performance.now(); document.querySelector('[data-click="sfCancel"]').click(); await run;
+          return [performance.now() - t, SFS.files.map(f => f.status), SFS.reading, document.querySelector('.page.active').id]; }""")
+        check('Cancel stops inside a long file at once; what was not read is left waiting', took[0] < 1500 and took[1][-1] in (None, 'waiting') and took[2] is False and took[3] == 'page-intake', took)
+        await read(pg)
+        check('after a cancel, Read my documents reads them all', await pg.evaluate("() => SFS.files.every(f => f.status === 'done' && f.res && f.res.ok)"))
+        ocr = await pg.evaluate("""async () => { sfForget(); showPage('intake'); let asked = 0; wsPdfImages = async () => Array.from({ length:40 }, () => ({ bytes:new Uint8Array(9), kind:'jpeg' }));
+          wsOcrWorker = () => ({ ask:async () => { asked++; await new Promise(r => setTimeout(r, 20)); return { ok:true, conf:90, text:'ARR: $3.3M' }; } });
+          SFS.files = [{ name:'scan.pdf', size:9, status:'done', u8:new TextEncoder().encode('%PDF-1.4 '), res:{ ok:false, code:'scanned_pdf', why:['a', 'b'] } }];
+          const run = sfOcr(0); await new Promise(r => setTimeout(r, 120)); sfOcrStop(0); await run; const first = [asked, !!SFS.files[0].ocr, SFS.files[0].ocring];
+          await sfOcr(0); sfTickLikely(); const row = SFS.resolved.rows[0]; return { first, second:asked, value:row && row.value, ticked:SFS.resolved.rows.filter(r => r.ticked).length }; }""")
+        check('a scan can be stopped between two pages, and read again later', 0 < ocr['first'][0] < 40 and ocr['first'][1:] == [False, False] and ocr['second'] == ocr['first'][0] + 40, ocr)
+        check('a figure read from a picture is never ticked, not even by "tick the likely ones"', ocr['value'] == 3300000 and ocr['ticked'] == 0, ocr)
+        check('the Stop button is wired', await pg.evaluate("() => 'sfOcrStop' in CALLS"))
+
         check('no console error', not errs, errs[:3])
         check('zero network requests', not net, net[:3])
         await b.close()

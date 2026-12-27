@@ -108,6 +108,7 @@ async function sfReadInWorker(f, u8) {
     f.res = { file:f.name.split('/').pop(), size:u8.length, ok:false, code:'timeout', why:SF_WHY.timeout };
     return true;
   }
+  if (r.err === 'stopped' && SFS.cancel) return true;   /* cancelled: not read on the page instead */
   if (r.err || r.page) return false;
   f.inWorker = true; f.res = r.res; f.extract = r.extract; f.children = r.children; f.unmapped = r.unmapped || [];
   return true;

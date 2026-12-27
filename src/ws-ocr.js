@@ -56,7 +56,8 @@ async function wsPptxImages(u8) {
   }
   return out;
 }
-async function wsOcrFile(bytes, name) {
+/* onPage(done, total) is called before each picture; returning false stops there */
+async function wsOcrFile(bytes, name, onPage) {
   if (typeof Worker === 'undefined') return { ok:false, why:'OCR needs a browser' };
   const head = bytes.subarray(0, 8), isPdf = head[0] === 0x25 && head[1] === 0x50, isZip = head[0] === 0x50 && head[1] === 0x4b;
   const isImg = (head[0] === 0x89 && head[1] === 0x50) || (head[0] === 0xff && head[1] === 0xd8);
@@ -68,6 +69,7 @@ async function wsOcrFile(bytes, name) {
   const doc = { file:name, kind:'ocr', pages:imgs.length, blocks:[], notes:['Read with OCR: check every figure against the original.'] };
   let conf = 0;
   for (const [i, im] of imgs.entries()) {
+    if (onPage && onPage(i + 1, imgs.length) === false) return { ok:false, stopped:true, why:'stopped' };
     const r = await wsOcrWorker().ask(im.bytes.slice());
     if (!r.ok) return { ok:false, why:'OCR failed: ' + r.why };
     conf += r.conf;

@@ -61,7 +61,7 @@ function sfChipHTML(f, i) {
   return `<li class="sf-chip${r && !r.ok ? ' bad' : ''}">
     <div class="sf-chip-h"><b>${esc(f.name)}</b><span class="field-hint">${esc(sfSize(f.size))}${size ? ' · ' + esc(size) : ''}</span>
       <button class="btn btn-ghost btn-sm" data-click="sfRemove" data-a="#${i}" aria-label="Remove ${esc(f.name)}">×</button></div>
-    ${r && !r.ok ? `<div class="sf-why"><b>Could not read it.</b> ${esc(r.why[0])} <span class="field-hint">Fix: ${esc(r.why[1])}</span>${sfCanOcr(r) ? ` <button type="button" class="btn btn-sm" data-click="sfOcr" data-a="#${i}"${f.ocring ? ' disabled' : ''}>${f.ocring ? 'Reading the pictures…' : 'Read it with OCR'}</button>` : ''}</div>` : ''}
+    ${r && !r.ok ? `<div class="sf-why"><b>Could not read it.</b> ${esc(r.why[0])} <span class="field-hint">Fix: ${esc(r.why[1])}</span>${sfCanOcr(r) ? ` <button type="button" class="btn btn-sm" data-click="sfOcr" data-a="#${i}"${f.ocring ? ' disabled' : ''}>${f.ocring ? 'Reading the pictures…' : 'Read it with OCR'}</button>${f.ocring ? ` <button type="button" class="btn btn-ghost btn-sm" data-click="sfOcrStop" data-a="#${i}">Stop</button>` : ''}` : ''}</div>` : ''}
     ${f.ocr ? '<div class="sf-why warn">Read with OCR from pictures: check each figure against the original. Its values are never ticked for you.</div>' : ''}
     ${st === 'reading' ? '<div class="field-hint">Reading…</div>' : ''}
     ${cls ? `<div class="sf-chip-row">
@@ -193,6 +193,7 @@ async function sfRead() {
         f.res = { file:f.res.file, size:f.res.size, kind:f.res.kind, ok:false, code:'unknown', why:SF_WHY.unknown, detail:String((e && e.message) || e).slice(0, 160) };
       }
     }
+    if (SFS.cancel && !f.res) { f.status = 'waiting'; break; }
     f.status = 'done'; f.dirty = false;
   }
   SFS.reading = false;
@@ -230,7 +231,7 @@ function sfResolveNow() {
   SFS.unmapped = sfUnmapped();
 }
 const sfTagged = (e, tag) => tag == null ? e : Object.assign({}, e, { proposals:e.proposals.map(p => Object.assign({}, p, { evid:tag })) });
-function sfCancel() { SFS.cancel = true; toast('Reading stops after the current file.'); }
+function sfCancel() { SFS.cancel = true; if (_sfW) sfWorkerStop(false); toast('Reading stopped. The files already read are kept.'); }
 function sfRemove(i) { const f = SFS.files[i]; if (f && f.inWorker) sfWorkerAsk({ op:'drop', id:f.wid }); SFS.files.splice(i, 1); sfResolveNow(); renderSfIntake(); }
 async function sfReadAs(i, v) {
   const f = SFS.files[i]; if (!f) return; f.as = v || null; f.dirty = true;
@@ -253,17 +254,20 @@ function sfUnmapped() {
 /* A document made of pictures (a scan, a screenshot, a deck exported as images): its text is recognised by the OCR thread
    served from this site (vendor/ocr), then read by the same rules. A misread digit looks like a digit, so nothing is ever ticked. */
 const sfCanOcr = r => !!r && !r.ok && /^(scanned_pdf|image)$/.test(r.code) && typeof wsOcrFile === 'function' && typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
+function sfOcrStop(i) { const f = SFS.files[i]; if (f) f.ocrStop = true; toast('It stops after this page.'); }
 async function sfOcr(i) {
   const f = SFS.files[i]; if (!f || f.ocring) return;
-  f.ocring = true; renderSfIntake();
+  f.ocring = true; f.ocrStop = false; renderSfIntake();
+  const page = (k, n) => { const j = SFS.files.indexOf(f), b = document.querySelector(`[data-click="sfOcr"][data-a="#${j}"]`); if (b) b.textContent = `Reading picture ${k} of ${n}…`; return j >= 0 && !f.ocrStop; };
   try {
-    const u8 = f.u8 || new Uint8Array(await f.file.arrayBuffer()), o = await wsOcrFile(u8.slice(), f.name.split('/').pop());
+    const u8 = f.u8 || new Uint8Array(await f.file.arrayBuffer()), o = await wsOcrFile(u8.slice(), f.name.split('/').pop(), page);
+    if (o.stopped) return;
     if (!o.ok) { toast(`OCR could not read it: ${o.why}.`, 'err', 6000); return; }
     f.res = { file:f.name.split('/').pop(), size:f.size, kind:'ocr', ok:true, doc:o.doc }; f.inWorker = false; f.ocr = true; f.status = 'done';
     f.extract = sfExtract(f.res, { model:S.model, as:f.as || null, ccy:sfHome() });
     f.extract.proposals.forEach(p => { if (p.tier === 'High') p.tier = 'Medium'; p.why = (p.why || []).concat([`read from a picture with OCR (${o.doc.ocrConfidence}% sure of its letters)`]); });
     f.unmapped = sfUnmappedDoc(f.res, f.extract, sfFields(S.model));
-    sfResolveNow(); toast(`${f.extract.proposals.length} value${f.extract.proposals.length === 1 ? '' : 's'} found in ${f.name}. Check them against the original.`);
+    sfResolveNow(); const n = f.extract.proposals.length; toast(n ? `${n} value${n === 1 ? '' : 's'} found in ${f.name}. Check them against the original.` : `No value found in ${f.name}. If the picture lies on its side, turn it upright and drop it again.`, n ? 'ok' : 'err', 6000);
   } catch (e) { toast('OCR could not run in this browser.', 'err'); }
   finally { f.ocring = false; renderSfIntake(); }
   if (f.ocr && SFS.resolved && SFS.resolved.rows.length && !SFS.files.some(x => x.ocring || (x.res && !x.res.ok && sfCanOcr(x.res)))) sfReview();
