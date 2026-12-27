@@ -18,7 +18,7 @@ Smart fill is an optional, offline, deterministic document reader. It opens the 
 
 **S7 No invention.** Direct reads, plus a short list of unambiguous arithmetic, always labelled "Computed from N rows" with the formula: cap-table shares to percentages, headcount sums by function, receivables over 90 days from the aging buckets, unit conversions. No estimates or defaults. Computed values are Medium at most. A Studio switch turns the list off.
 
-**S8 Documents are untrusted data.** Nothing is evaluated: no formulas (saved values only, and a note when a workbook has none), macros or scripts. Document text is shown only through `esc()`. HTML is parsed only with `DOMParser`, which never runs scripts. Limits: 25 MB per file, 40 files per run, zip expansion at most 150 MB and 100:1, 400 PDF pages, 8 seconds per file. A bad file gets a plain-English message and a fix, and the other files are still read.
+**S8 Documents are untrusted data.** Nothing is evaluated: no formulas (saved values only, and a note when a workbook has none), macros or scripts. Document text is shown only through `esc()`. HTML is parsed only with `DOMParser`, which never runs scripts. Limits: 60 MB per file, 40 files per run, zip expansion at most 150 MB and 100:1, 400 PDF pages, 8 seconds per file. A bad file gets a plain-English message and a fix, and the other files are still read.
 
 **S9 Owner control.** Every synonym, veto term, plausibility range, tier threshold, document-type word, forecast word and number setting is editable in the Studio (Site > Smart fill), shown next to the built-in value and resettable. It is stored in `radar-config.json` under `settings.smartfill` and validated on load.
 

@@ -1474,7 +1474,7 @@ function scoreAll(D, checks, opts) {
     const lt = CFG.labels.gates && CFG.labels.gates.reconcile, mw = CFG.meta.gates.reconcile && CFG.meta.gates.reconcile.why;
     gates.push({ id:'reconcile',
       title:(typeof lt === 'string' && lt.trim()) ? lt.trim() : `${major} material discrepancies`,
-      why:mw || 'When this many headline numbers disagree with the arithmetic behind them, ask for a corrected data pack before terms, and read the score with that in mind. Each contradiction (Findings) links to the fields to correct if it comes from a typing mistake.',
+      why:mw || 'When this many figures disagree with the arithmetic behind them, ask for a corrected data pack before terms, and read the score with that in mind. Each contradiction (Findings) links to the fields to correct if it comes from a typing mistake.',
     });
   }
 
@@ -2496,7 +2496,7 @@ function goVerify() {
     </div>
 
     ${majors.length >= blockAfter() && !cfgHidden('gates', 'reconcile') ? `<div class="gate"><h3>${majors.length} material discrepancies to resolve before terms</h3>
-      <p style="font-size:0.875rem;color:var(--t1);margin-bottom:6px">These headline figures disagree with the arithmetic behind them. You still get the full report and the score: read the score with them in mind. If one is a typing mistake, open its card and correct the figure there.</p></div>` : ''}
+      <p style="font-size:0.875rem;color:var(--t1);margin-bottom:6px">These figures disagree with the arithmetic behind them. You still get the full report and the score: read the score with them in mind. If one is a typing mistake, open its card and correct the figure there.</p></div>` : ''}
 
     ${opt && opt.significant ? `<div class="gate optim"><h3>Every discrepancy points the same way</h3>
       <p style="font-size:0.875rem;color:var(--t1)">${opt.k} of the ${opt.n} discrepancies that have a direction flatter the company. With honest, random errors, the chance of that many leaning its way would be ${fmtProb(opt.p)}. That points to how the data pack was prepared, not to typing mistakes.</p></div>` : ''}

@@ -53,10 +53,12 @@ function figuresPic(R, n, plain) {
   if (oks === R.checks.length) return `<div class="allok">${okMark}<p>${oks} check${oks === 1 ? '' : 's'} run, and the figures agree each time: what the company says is what its own numbers give.</p></div>`;
   return '';
 }
+/* Material points that are not a figure against the company's own numbers: a definition, and invoices paid late. */
+const NOT_A_MISMATCH = new Set(['arr_basis', 'ar', 'services', 'deferred']);
 /* The report in one sentence, under the company's name. */
 function verdictLine(R) {
-  const maj = R.checks.filter(c => c.sev === 'major').length, min = R.checks.filter(c => c.sev === 'minor').length, X = R.deal, Rt = X && X.returns;
-  const a = maj ? `${maj} headline figure${maj === 1 ? ' does' : 's do'} not match the company’s own numbers` : min ? `The main figures hold, with ${min} small gap${min === 1 ? '' : 's'} to explain` : R.checks.length ? 'Every figure that could be checked adds up' : 'There is nothing stated to check yet';
+  const real = R.checks.filter(c => !NOT_A_MISMATCH.has(c.id)), maj = real.filter(c => c.sev === 'major').length, min = R.checks.filter(c => c.sev !== 'ok').length, X = R.deal, Rt = X && X.returns;
+  const a = maj ? `${maj} figure${maj === 1 ? ' does' : 's do'} not match the company’s own numbers` : min ? `The figures ${real.some(c => c.sev === 'minor') ? 'broadly agree' : 'agree'}, with ${min} point${min === 1 ? '' : 's'} to explain` : real.length ? 'Every figure that could be checked adds up' : 'There is nothing stated to check yet';
   const b = Rt && !Rt.missing && Rt.priceVsVc != null ? (Rt.priceVsVc < -.1 ? (maj || min ? ', and the price asks for more than the returns case supports' : ', but the price asks for more than the returns case supports') : ', and the price is within reach of the target return') : '';
   return a + b + '.';
 }
