@@ -61,8 +61,8 @@ function sfUnitScale(s) {
 }
 /* what a sentence says that no rule understood. A figure read from prose is only proposed (High or Medium) when nothing around it
    says "later", "before", "someone else" or "a quarter": otherwise it is shown as Low, never ticked. Tables have their own checks. */
-const SF_LATER = /\b(?:they model|we model|vis(?:ent|ons|er|ant)|atteindre|atteindra\w*|once|model(?:s|led)|assum(?:e|es|ed|ing)|would|could|should|might|if|aim(?:s|ing)?|hop(?:e|es|ing)|wants?|attendons|pensons|esp[ée]r\w+|pr[ée]vo(?:it|yons|ient)|si|serai(?:t|ent)|sera|seront|pourrait|d['’]ici|(?:fin|by|in|end of|en) 20[3-9]\d|until|jusqu\S+|potential\w*|scenario|sc[ée]nario|pro forma)\b/i;
-const SF_BEFORE = /\b(?:until now|up to now|so far we ha|rappel|as a reminder|previously|formerly|used to|au m[êe]me [âa]ge|at the same (?:age|stage)|at the time|back then|[àa] l['’][ée]poque|initially|originally|auparavant|pr[ée]c[ée]demment)\b/i;
+const SF_LATER = /\b(?:they model|we model|vis(?:ent|ons|er|ant)|atteindre|atteindra\w*|once|model(?:s|led)|assum(?:e|es|ed|ing)|would|could|should|might|if|aim(?:s|ing)?|hop(?:e|es|ing)|wants?|attendons|pensons|esp[ée]r\w+|pr[ée]vo(?:it|yons|ient)|si|serai(?:t|ent)|sera|seront|pourrait|d['’]ici|(?:fin|by|in|end of|en) 20[3-9]\d|(?:notre|le|our) cap\b|pour (?:fin|la fin)|goals?|we wanted|nous voulions|until|jusqu\S+|potential\w*|scenario|sc[ée]nario|pro forma)\b/i;
+const SF_BEFORE = /\b(?:until now|up to now|so far we ha|rappel|as a reminder|previously|formerly|used to|au m[êe]me [âa]ge|at the same (?:age|stage)|at the time|back then|[àa] l['’][ée]poque|initially|originally|pour m[ée]moire|when we (?:last |first )?(?:met|spoke|talked)|last time|the last time|auparavant|pr[ée]c[ée]demment)\b/i;
 const SF_NOWISH = /\b(?:today|now|currently|aujourd['’]?hui|actuellement|d[ée]sormais|as of|at present|it is|c['’]est|are at|sont [àa])\b/i;
 /* the company's own names: in the file name, the title or signature lines, or the name the document uses most */
 function sfNames(doc) {
@@ -78,6 +78,11 @@ function sfDoubt(c, fld, names) {
   const bf = s.slice(0, at), af = s.slice(at + raw.length), near = bf.slice(-40) + '|' + af.slice(0, 24), round = SF_ROUND.test(fld.id);
   if (!round && !/^pmf/.test(fld.id) && !SF_NOWISH.test(near) && SF_LATER.test(s.replace(/\bif you\b[^.]*|\bwould (?:renew|recommend|be (?:very )?disappointed)\b/gi, ' '))) return 'the sentence speaks of a plan or a condition';
   if (!/^(?:pre_money|months_since_round|total_raised|arr_12mo|.*_12mo)$/.test(fld.id) && SF_BEFORE.test(s) && !SF_NOWISH.test(near.replace(/(?:until|up to) now/i, ' '))) return 'the sentence speaks of an earlier time';
+  /* "went from -12 last autumn to 31 now": the first of the two is the older one */
+  if (!/_12mo$/.test(fld.id) && /\b(?:from|de|d['’])\s*$/i.test(bf) && /^[^.;]{0,34}\b(?:to|[àa])\s+[$€£]?-?\d/i.test(af)) return 'the earlier of two figures';
+  /* "Feb 2024  Seed, $3.5M at $11M pre", "the 2024 seed was done at 6M": a round already closed */
+  if (/^round_/.test(fld.id) && (/^\s*(?:[a-zà-ÿ]{3,9}\.? )?20\d\d\b/i.test(s) || /\b(?:seed|amor[çc]age|series [a-d]|s[ée]rie [a-d]|round|tour|lev[ée]e) (?:round )?(?:de|of|in|en|was|had been|s['’][ée]tait) (?:20\d\d|done|closed|fait)/i.test(s) || /pour m[ée]moire/i.test(s))) return 'a round already closed';
+  if (/^win_rate$/.test(fld.id) && /\b(?:when|if|against|versus|vs|face|quand|contre|lorsque)\b/i.test(s)) return 'a win rate under a condition';
   if (/\b(?:reference|customer) (?:call|check)|\bhead of [A-Za-z]+ at\b|\bat a [a-z ]+ (?:group|company|chain|firm) \(/i.test(bf)) return 'a customer or a reference, not the company';
   if (/growth/.test(fld.id) && /\b(?:tam|sam|market|march[ée])\b/i.test(bf)) return 'the growth of a market';
   if (/^(?:founder|round_|total_raised|debt|safe|notes|new_|liq|pool|cash)/.test(fld.id)) return '';
@@ -221,6 +226,8 @@ function sfFit(n, fld, ctx) {
   return { value:v, note, converted:note.length > 0 };
 }
 
+const SF_COUNT = /^(?:customers_now|stated_customers|customers_12mo|headcount_\w+)$/, SF_MOVED = /\b(?:lost|lose|losing|perdu|perdus|perdons|won|signed|added|adding|gagn[ée]s?|sign[ée]s?|hired|recrut[ée]s?|embauch[ée]s?) (?:about |another |over |environ |de )?$/i,
+  SF_MOVES = /^\s*(?:[a-zà-ÿ-]+ ){0,2}(?:left|joined|churned|cancell?ed|perdus?|perdues?|partis?|parties|gagn[ée]s?|d[ée]parts?|arriv[ée]e?s|nous ont rejoints?)\b/i;
 const SF_ROUND = /^(round_|pool_target|new_|safe_|notes_)/;   /* what the round will be: a plan by nature */
 /* ── candidates from one document ── */
 function sfCandidates(doc, cls, fields, opts) {
@@ -242,7 +249,7 @@ function sfCandidates(doc, cls, fields, opts) {
   let ph = null;   /* what the founder-phrasing rules read in the current block (smartfill-phrases.js) */
   const SF_TWIN = {}; fields.forEach(f => { if (f.d.claim) { SF_TWIN[f.id] = f.d.claim; SF_TWIN[f.d.claim] = f.id; } });
   /* a flow over the last twelve months cannot come from a quarter's or a month's recap */
-  const L12 = /_l12$/, SHORT = /\bq[1-4]\b|\bquarter(?:ly)?\b|\b(?:this|in the|last|the) month\b|\btrimestre\b|\bquartal\b/i, YEARLY = /\b(?:ltm|ttm|l12m?|trailing|12[- ]months?|twelve[- ]months?|(?:last|past|full|fiscal) year|annual|yoy|12 mois|ytd)\b/i;
+  const L12 = /_l12$/, SHORT = /\b[qt][1-4]\b|\bh[12]\b|\bquarter(?:ly)?\b|\b(?:this|in the|last|the) month\b|\btrimestre\b|\bsemestre\b|\bhalf[- ]year\b|\bsix (?:months|mois)\b|\bquartal\b/i, YEARLY = /\b(?:ltm|ttm|l12m?|trailing|12[- ]months?|twelve[- ]months?|(?:last|past|full|fiscal) year|annual|yoy|12 mois|ytd)\b/i;
   const add = (fld, value, c) => {
     if (!fld || fld.d.skip) return;
     if (L12.test(fld.id) && /^(kv|sentence|phrase|tile)$/.test(c.via) && !YEARLY.test(c.snippet || '') && (SHORT.test(c.snippet || '') || SHORT.test(title) || SHORT.test(curHead))) { reject(fld, 'a quarter or a month, not the last twelve months', c.snippet); return; }
@@ -250,8 +257,17 @@ function sfCandidates(doc, cls, fields, opts) {
     if (/^(?:arr_|stated_arr)/.test(fld.id) && c.via !== 'phrase' && !/12|year|annual|ltm/i.test(c.snippet || '')) { const s = String(c.snippet || ''), at = s.indexOf(String(c.raw || '\u0001')); if (at >= 0 && /^\s*(?:this month|for the month|a month|per month|\/ ?mo(?:nth)?\b|ce mois|par mois|mensuels?)/i.test(s.slice(at + String(c.raw).length))) { reject(fld, 'a monthly figure, not a year of it', c.snippet); return; } }
     const around = () => { const s = String(c.snippet || ''), at = s.indexOf(String(c.raw || '\u0001')); return at < 0 ? ['', ''] : [s.slice(0, at), s.slice(at + String(c.raw).length)]; };
     /* "Net burn was $540k in Q3": a quarter's or a year's burn is not a month's */
-    if (/^(?:net|gross)_burn$/.test(fld.id) && c.via !== 'table') { const [bf, af] = around(); if (!/^[^.;,\d]{0,24}(?:month|\bmo\b|mois|mensuel)/i.test(af) && (SF_SPAN.test(af) || (/(?:quarterly|\bq[1-4]\b(?: ?20\d\d)?|annual|trimestriel\w*)\s+(?:net |gross )?(?:cash )?burn|burn,? \(?(?:in |for )?(?:the )?(?:q[1-4]\b|quarter)/i.test(bf) && !/month|mensuel|mois|average|avg/i.test(bf)))) { reject(fld, 'a quarter or a year, not a month', c.snippet); return; } }
+    if (/^(?:net|gross)_burn$/.test(fld.id) && c.via !== 'table') { const [bf, af] = around(); if (!/^[^.;,\d]{0,24}(?:month|\bmo\b|mois|mensuel)/i.test(af) && (SF_SPAN.test(af) || /(?:over|for|in|during|sur|en) (?:the |les )?(?:last |past |derniers )?(?:three|six|twelve|trois|douze|3|6|12) (?:derniers )?(?:months|mois)[^.;]{0,16}$/i.test(bf) || (/(?:quarterly|\bq[1-4]\b(?: ?20\d\d)?|annual|trimestriel\w*)\s+(?:net |gross )?(?:cash )?burn|burn,? \(?(?:in |for )?(?:the )?(?:q[1-4]\b|quarter)/i.test(bf) && !/month|mensuel|mois|average|avg/i.test(bf)))) { reject(fld, 'a quarter or a year, not a month', c.snippet); return; } }
     if (typeof value === 'number' && c.via !== 'table' && !c.computed && /^(?:19|20)\d\d$/.test(String(c.raw || '').trim())) { reject(fld, 'a year, not a figure', c.snippet); return; }
+    if (typeof value === 'number' && !c.computed) {
+      const [bf, af] = around();
+      /* "lost 9 customers", "6 left", "2 engineers joined": people who came or went, not how many there are */
+      if (SF_COUNT.test(fld.id) && (SF_MOVED.test(bf) || SF_MOVES.test(af))) { reject(fld, 'customers or people who came or left, not how many there are', c.snippet); return; }
+      if (/^(?:customers_now|stated_customers)$/.test(fld.id) && /\b(?:cash in|receipts|collected|collections|encaiss\w*|received) (?:from|des|de) /i.test(bf)) { reject(fld, 'money from customers, not a number of customers', c.snippet); return; }
+      if (/^headcount/.test(fld.id) && /\b(?:options?|shares|bspce|granted|attribu\w+)\b/i.test(bf)) { reject(fld, 'shares or options, not people', c.snippet); return; }
+      if (fld.id === 'stated_runway' && /\b(?:over|in|during|for|sur) (?:the|last|past|first|next|les) $/i.test(bf)) { reject(fld, 'the length of a period, not the runway', c.snippet); return; }
+      if (fld.id === 'round_pre_money' && /\b(?:cap|plafond)\b[^.;]{0,24}$/i.test(bf)) { reject(fld, 'the cap of a SAFE or a note, not the price of a round', c.snippet); return; }
+    }
     if (fld.id === 'cash_on_hand' && c.via !== 'table' && /(?:consomm|br[ûu]l|burn|spent|used|d[ée]pens)[^.;,]{0,20}$/i.test(around()[0])) { reject(fld, 'money spent, not money in the bank', c.snippet); return; }
     if (fld.unit === '$' && typeof value === 'number' && value !== 0 && Math.abs(value) < (/^(?:arr|stated_arr|cash|round_|gmv|volume)/.test(fld.id) ? 10000 : 1000) && !/^(?:table|calc)$/.test(c.via) && !/^(?:stated_(?:cac|acv)|ar_over_90)$/.test(fld.id)) c = Object.assign({}, c, { tiny:true });
     if (existing && /^new_(?:liq_pref|participating)$/.test(fld.id)) { const old = byId.get(fld.id === 'new_liq_pref' ? 'liq_pref' : 'participating'); if (old) fld = old; }
@@ -316,9 +332,16 @@ function sfCandidates(doc, cls, fields, opts) {
     /* a timeline ("2027  $6M ARR, 250 customers"): a line that starts with a year tells that year; only "Today" is today */
     const YR = /^(?:19|20)\d\d$/, NOW = /^(?:today|now|aujourd.?hui|a ce jour)$/;
     if (w0 === 2 && rows.filter(r => YR.test(r[0] || '') && /[a-z]{2}/i.test(r[1] || '')).length >= 2) { rows.forEach((r, ri) => { if (NOW.test(sfFold(r[0] || ''))) rowPhrase(r[1], cellLoc(b, ri, 1)); }); return; }
+    /* "Feb 2024  Seed, $3.5M at $11M pre": the history of the rounds, never the one being raised */
+    if (w0 === 2 && rows.filter(r => /^(?:[a-zà-ÿ]{3,9}\.? )?(?:19|20)\d\d$/i.test(r[0] || '')).length === rows.length && rows.some(r => /\b(?:seed|amor[çc]age|series [a-d]|s[ée]rie [a-d]|friends|pre|post)\b/i.test(r[1] || ''))) return;
     if (sfRoundsTable(rows, header, hi2, byId, valueOf, (ri, k) => cellLoc(b, ri, k), scale, locale)) return;
     const dated = usable.filter(k => colInfo[k].t);
     let cur = today.length === 1 ? today[0] : dated.length ? dated.reduce((a, k) => colInfo[k].t > colInfo[a].t ? k : a, dated[0]) : usable.find(k => colInfo[k].actual) ?? usable[0];
+    /* one column per subsidiary: the group's column is the company, and without one no column is */
+    if (!dated.length && header) {
+      const whole = usable.find(k => /^(?:group|groupe|total|consolidated|consolide|combined)\b/.test(sfFold(colInfo[k].h))), parts = usable.filter(k => k !== whole && /\b(?:ltd|limited|inc|llc|gmbh|sas|sarl|bv|ab|as|aps|oy|srl|plc|sa|ag)\.?$/.test(sfFold(colInfo[k].h)));
+      if (whole != null && usable.length > 2) cur = whole; else if (parts.length > 1) return;
+    }
     const prior = dated.find(k => k !== cur && colInfo[cur] && Math.abs(colInfo[cur].t - colInfo[k].t - 1) < 0.1) ?? usable.find(k => colInfo[k].prior);
     const pctHeader = k => /%|percent|pct|share|rate|margin/i.test((header && header[k]) || '');
     /* periods down the rows (Q4 2024 ... Q3 2026), metrics across: each metric from the latest actual row, the year before for "12 months ago" */

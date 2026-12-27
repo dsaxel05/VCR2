@@ -189,7 +189,7 @@ const SFP_MORE = [
   ['^«y(\\d+)» (?:years )?in [a-z][a-z &-]{3,40} before (?:starting|founding|launching|creating)', v => ({ founder_domain_years:v(1) })],
   ['plus gros (?:porteur|fondateur|actionnaire)[^«]{0,16}' + SFP_P, (v, g, x) => /fondat/.test(x.t) ? { founder_max_equity:v(1) } : {}],
   [SFP_N + ' (?:granted|filed|pending|delivres?|deposes?)\\b', () => ({}), null, 'claim'],
-  [SFP_N + ' (?:patents|brevets)\\b', v => ({ patents:v(1) }), /competit|concurrent/],
+  [SFP_N + ' (?:patents|brevets)\\b(?!.*(?:filed|pending|depos|en cours))', v => ({ patents:v(1) }), /competit|concurrent/],
   /* cash */
   [SFP_M + ' (?:of|in) (?:client|customer|user)s? (?:funds|money|deposits|assets|cash)', () => ({}), null, 'claim'],
   ['gross(?: burn)?' + SFP_IS + SFP_M + '(?: (?:per|a) month)? net(?: burn)?' + SFP_IS + SFP_M, v => ({ gross_burn:v(1), net_burn:v(2) }), /margin|quarter|year/],
@@ -242,7 +242,7 @@ const SFP_MORE = [
   ['(?:hebergement|hosting)[^«]{0,14}' + SFP_M, (v, g, x) => x.year ? { cogs_hosting:v(1) } : {}],
   [SFP_M + ' (?:pour|for|on) (?:le |the )?(?:customer )?support', (v, g, x) => x.year ? { cogs_support:v(1) } : {}],
   /* marketplaces and payments */
-  ['(?:gmv|gross merchandise value|volume d affaires)[^«]{0,40}? ?' + SFP_M, (v, g, x) => x.ago ? { gmv_12mo:v(1) } : { gmv_now:v(1) }, /target|objectif/],
+  ['(?:gmv|gross merchandise value|volume d affaires)[^«]{0,40}? ?' + SFP_M, (v, g, x) => x.ago && !/«\$\d+».*«\$/.test(x.t) ? { gmv_12mo:v(1) } : { gmv_now:v(1) }, /target|objectif/],
   ['(?:commission(?: moyenne| nette)?|take rate)' + SFP_IS + SFP_P, v => ({ stated_take_rate:v(1) }), /target|objectif/],
   [SFP_P + ' (?:of|du|de) (?:our |the |total )?(?:gmv|volume)[^«]{0,24}(?:repeat|returning|recurr)', v => ({ repeat_gmv_pct:v(1) })],
   ['gmv from (?:repeat|returning)[^«]{0,14}' + SFP_P, v => ({ repeat_gmv_pct:v(1) })],
@@ -510,7 +510,8 @@ function sfpTemplate(text, locale) {
     const sep = /\s?(?:to|à)\s?/.exec(text.slice(n.start, n.end)); if (!sep) return [n];
     const cut = n.start + sep.index;
     return [Object.assign({}, n, { value:n.range[0], range:null, end:cut, raw:text.slice(n.start, cut).trim() }), Object.assign({}, n, { value:n.range[1], range:null, start:cut + sep[0].length, raw:text.slice(cut + sep[0].length, n.end).trim() })];
-  }), src = sfBlankDates(text); let out = '', at = 0;
+  }).map(n => !n.unit && n.scaled && n.value >= 1000 && /\b(?:arr|mrr|burn\w*|bank|cash|revenue)\b[^.;\d]{0,22}$/i.test(text.slice(0, n.start)) && !/^\s*(?:[a-z]+ )?(?:customers|users|people|accounts|clients)/i.test(text.slice(n.end)) ? Object.assign({}, n, { unit:'$' }) : n),   /* "arr is 870k, bank 1.9m": money without its sign */
+  src = sfBlankDates(text); let out = '', at = 0;
   nums.forEach((n, i) => {
     const t = n.unit === '$' ? '$' : n.unit === '%' ? '%' : n.unit === 'x' ? 'x' : n.unit === 'months' ? 'm' : n.unit === 'days' ? 'd' : n.unit === 'years' ? 'y' : 'n';
     const rs = n.start + (/^\s*/.exec(text.slice(n.start, n.end))[0].length);
@@ -518,7 +519,7 @@ function sfpTemplate(text, locale) {
     if (/[a-zà-ÿ]/i.test(text[n.end] || '')) out += ' ';
   });
   out += src.slice(at);
-  return { nums, t:out.replace(/[’‘]/g, "'").normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/'/g, ' ').replace(/[(),;]/g, ' ').replace(/\*\*|__/g, '')
+  return { nums, t:out.replace(/[’‘]/g, "'").normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/'/g, ' ').replace(/[(),;]/g, ' ').replace(/\*\*|__/g, '').replace(/\b(pre|post)[- ]?monnaie\b/g, '$1-money')
     .replace(/(?:il y a |voici )«m(\d+)»|«m(\d+)» (?:ago|earlier|before|plus tot|auparavant)/g, (m, a, b) => nums[+(a || b)].value === 12 ? 'a year ago' : m)
     .replace(new RegExp('\\b(?:last|this time last) ' + SFP_MONTHS + '\\b(?! «)', 'g'), 'a year ago').replace(new RegExp('\\b(?:in |for |at the end of |end of )?(?!may\\b)' + SFP_MONTHS + '\\b', 'g'), ' ').replace(/\s+/g, ' ').trim() };
 }
@@ -584,7 +585,7 @@ function sfpLine(text, locale, ctx) {
   /* a second reading, once the rules that need both figures have run: "went from 18 months to 10 months" is 10 months */
   const t2 = t.replace(/(?:(?:went|moved|improved|fell|dropped|grew|rose|climbed|came down|down|up|is down|is up|increased|decreased|shortened|cut) )?from «(\D)(\d+)» to «\1(\d+)»/g, (m, k, a, b) => `«${k}${b}»`);
   const first = (ctx.term ? SFP_TERMS : []).concat(SFP_RULES), t3 = /^(en|fr)$/.test(_sfLangNow || 'en') ? sfpPlain(t2, SFP_ISFR.test(t)) : t2, passes = [...new Set([t, t2, t3])].flatMap(s => first.map(r => [r, s]));
-  const x = { t, plain:t3, note:hasNote || (!hasSafe && !!ctx.note), safe:hasSafe || (!hasNote && !!ctx.safe), val:i => (nums[+i] || {}).value, near12:!!ctx.near12, since:!!ctx.since, cashy:!!ctx.cashy, staff:!!ctx.staff, term:!!ctx.term, arrBlock:!!ctx.arr, custBlock:!!ctx.cust, debt:/debt|loan|facility|\bpret|dette|credit|emprunt/.test(t), last:SFP_LAST.test(text), cust:/customers|clients|comptes|logos/.test(t), ltm:/\b(?:ltm|ttm)\b/.test(t), ago:/a year ago|l an dernier|last year/.test(t), quarter:/\bquarter\b|\bq[1-4]\b|trimestre|\bt[1-4]\b/i.test(text), sev1:/\bsev(?:erity)?[- ]?1\b|\bp1\b|critical|critiques?/i.test(text), arr:!!ctx.arr, five:/(?:five|5) (?:largest|biggest)/i.test(text), agoYear:!/«m\d+» (?:ago|earlier)/.test(t) || nums.some(n => n.unit === 'months' && n.value === 12) || /\b12 months? (?:ago|earlier)/i.test(text), h2h:/head[- ]to[- ]head|competitive|against/.test(t), year:nums.some(n => n.unit === 'months' && n.value === 12), yearSpan:s => { const m = /«m(\d+)»/.exec(s); return m ? nums[+m[1]].value === 12 : true; },
+  const x = { t, plain:t3, note:hasNote || (!hasSafe && !!ctx.note), safe:hasSafe || (!hasNote && !!ctx.safe), val:i => (nums[+i] || {}).value, near12:!!ctx.near12, since:!!ctx.since, cashy:!!ctx.cashy, staff:!!ctx.staff, term:!!ctx.term, arrBlock:!!ctx.arr, custBlock:!!ctx.cust, debt:/debt|loan|facility|\bpret|dette|credit|emprunt/.test(t), last:SFP_LAST.test(text), cust:/customers|clients|comptes|logos/.test(t), ltm:/\b(?:ltm|ttm)\b/.test(t), ago:/a year ago|l an dernier|last year/.test(t), quarter:/\bquarter\b|\bq[1-4]\b|trimestre|\bt[1-4]\b/i.test(text), sev1:/\bsev(?:erity)?[- ]?1\b|\bp1\b|critical|critiques?/i.test(text), arr:!!ctx.arr, five:/(?:five|5) (?:largest|biggest)/i.test(text), agoYear:!/«m\d+» (?:ago|earlier)/.test(t) || nums.some(n => n.unit === 'months' && n.value === 12) || /\b12 months? (?:ago|earlier)/i.test(text), h2h:/head[- ]to[- ]head|competitive|against|(?:two|both) of us/.test(t), year:nums.some(n => n.unit === 'months' && n.value === 12), yearSpan:s => { const m = /«m(\d+)»/.exec(s); return m ? nums[+m[1]].value === 12 : true; },
     topN:n => new RegExp(n === 5 ? 'top (?:five|5)\\b' : 'top (?:ten|10)\\b').test(t) || [...t.matchAll(/top «n(\d+)»/g)].some(m => nums[+m[1]].value === n) };
   for (const [r, t] of passes) {
     const m = r.re.exec(t); if (!m) continue;
@@ -607,7 +608,7 @@ function sfpLine(text, locale, ctx) {
   /* "ARR EUR 2.7M at the end of October, against EUR 1.5M a year earlier": the second figure is the first one's year ago */
   if (ctx.priorOf) out.slice().forEach(o => {
     const pr = ctx.priorOf(o.field), i = nums.indexOf(o.n); if (!pr || done.has(pr) || i < 0) return;
-    const m = new RegExp('«\\D' + i + '»[^«]{0,34}(?:contre|against|versus|vs|up from|down from|from|was|were|:|\\/)? ?«(\\D)(\\d+)» ?' + SFP_THEN).exec(t), n = m && nums[+m[2]];
+    const m = new RegExp('«\\D' + i + '»[^«]{0,34}(?:contre|against|versus|vs|up from|down from|from|was|were|:|\\/)? ?«(\\D)(\\d+)» ?' + SFP_THEN).exec(t) || new RegExp('«\\D' + i + '» ?(?:a year ago|(?:same (?:month|quarter)|this time) last year|l an dernier)[ :]+«(\\D)(\\d+)»').exec(t), n = m && nums[+m[2]];
     if (n && (n.unit || '') === (o.n.unit || '') && !claimed.has(n.raw)) { claimed.add(n.raw); done.add(pr); out.push({ field:pr, value:o.value === o.n.value ? n.value : n.value * (o.value / o.n.value), n, notes:['a year before the figure beside it'] }); }
   });
   const kinds = {}; nums.forEach(n => { kinds[n.unit || 'n'] = (kinds[n.unit || 'n'] || 0) + 1; });

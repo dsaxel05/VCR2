@@ -343,7 +343,8 @@ function sfTextBlocks(text, doc) {
     const qa = /^Q\s*[:.)]\s*(.{4,160})$/i.exec(l), an = qa && /^A\s*[:.)]\s*(\S.*)$/i.exec((lines[i + 1] || '').trim());
     if (qa && an) { flush(); doc.blocks.push({ type:'kv', text:`${sfClean(qa[1])}: ${sfClean(an[1])}`, rows:[[sfClean(qa[1]).replace(/\?$/, ''), sfClean(an[1])]], loc, hints:{ qa:true } }); i += 2; continue; }
     const a = aligned(raw);
-    if (a.length >= 2 && !/[:=]\s/.test(l.slice(0, 60)) && /\d/.test(l)) {   /* columns aligned with spaces or tabs: a text table */
+    const nx = a.length >= 2 && !/\d/.test(l) && /^\s{3,}/.test(raw) ? aligned(lines[i + 1] || '') : [], head = nx.length === a.length + 1 && nx.slice(1).every(c => /\d/.test(c));   /* "      UK Ltd   Nordic   Group" over the figures: the heading of the columns */
+    if (a.length >= 2 && !/[:=]\s/.test(l.slice(0, 60)) && (/\d/.test(l) || head)) {   /* columns aligned with spaces or tabs: a text table */
       let j = i, rows = [];
       while (j < lines.length && aligned(lines[j]).length >= 2 && Math.abs(aligned(lines[j]).length - a.length) <= 1) { rows.push(aligned(lines[j])); j++; }
       if (rows.length >= 2 && /^\s{3,}/.test(raw) && rows.slice(1).every(r => r.length === rows[0].length + 1)) rows[0].unshift('');   /* a header row starts above the figures, not above the labels */
