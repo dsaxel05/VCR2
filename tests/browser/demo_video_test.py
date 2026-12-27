@@ -122,12 +122,12 @@ async def main():
             check('it really plays: 1920 by 1080, time moves on', ok, await pg.evaluate("() => { const v = document.getElementById('demo-video'); return [v.paused, v.currentTime, v.videoWidth, v.error && v.error.code]; }"))
             check('the big play button hides while it plays', not await pg.evaluate("() => getComputedStyle(document.getElementById('demo-play')).display !== 'none'"))
             dur = await pg.evaluate("() => document.getElementById('demo-video').duration")
-            check('its length is 2 min 43 s, as the page says', abs(dur - 162.97) < 0.5, dur)
+            check('its length is 2 min 12 s, as the page says', abs(dur - 132.47) < 0.5, dur)
             await pg.evaluate("() => { const v = document.getElementById('demo-video'); v.pause(); v.textTracks[0].mode = 'hidden'; }")
             try: await pg.wait_for_function("() => document.getElementById('demo-video').textTracks[0].cues && document.getElementById('demo-video').textTracks[0].cues.length >= 25", timeout=10000); ok = True
             except Exception: ok = False
             check('the captions load (25 or more cues)', ok)
-            for t, word in [(2, 'startup deck'), (32, '98.8%'), (160, 'vcr2.app')]:
+            for t, word in [(2, 'pitch deck'), (8, '98.8%'), (129, 'vcr2.app')]:
                 await pg.evaluate("t => { const v = document.getElementById('demo-video'); v.currentTime = t; }", t)
                 try:
                     await pg.wait_for_function("w => { const c = document.getElementById('demo-video').textTracks[0].activeCues; return c && Array.from(c).some(x => x.text.includes(w)); }", arg=word, timeout=8000); ok = True

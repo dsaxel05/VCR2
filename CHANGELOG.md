@@ -1,5 +1,9 @@
 # Changelog
 
+## v7.0.1: 2026-12-27
+
+- **A new demo video.** "VCR2 in two minutes" (2 min 12 s) replaces the version 6 tour: filmed on version 7, with a camera that moves in on what is being said, a new voice, original music, new captions and a new poster. It opens on the gap itself (134% in the deck, 98.8% in the billing data) and shows Smart fill on a pasted e-mail, the report, the walkthrough, the memo and Deal flow. The voice is synthetic; every company shown is fictional.
+
 ## v7.0.0: 2026-12-26
 
 - **A new look, Ledger paper.** Pale accounting green, white cards, deep-green ink. Three colours carry a meaning everywhere: brass is what the company says, emerald is what its own numbers give, coral is the gap between the two.

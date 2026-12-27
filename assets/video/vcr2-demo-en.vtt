@@ -1,111 +1,139 @@
 WEBVTT
 
-00:00:00.700 --> 00:00:06.570
-Every startup deck tells a story. VCR2 checks
-whether the numbers behind it really reconcile.
+00:00:00.700 --> 00:00:05.814
+This pitch deck claims a net
+revenue retention of 134%.
 
-00:00:08.700 --> 00:00:14.790
-Founders send a deck, a model and an update, with
-every headline number computed by the company itself.
+00:00:05.914 --> 00:00:09.478
+The company's own billing data says 98.8%.
 
-00:00:16.500 --> 00:00:21.540
-VCR2 rebuilds those numbers from the company's
-own data, in minutes instead of days.
+00:00:09.728 --> 00:00:13.051
+VCR2 finds that gap before you invest.
 
-00:00:23.100 --> 00:00:24.430
-Take this sample company.
+00:00:13.717 --> 00:00:15.885
+It's free due diligence for investors.
 
-00:00:25.500 --> 00:00:28.960
-Its deck claims 134% net revenue retention.
+00:00:15.905 --> 00:00:19.437
+It runs in your browser, and
+nothing you enter leaves it.
 
-00:00:30.800 --> 00:00:34.470
-Rebuilt from its customer ledger, it's 98.8%.
+00:00:19.667 --> 00:00:22.316
+Start with whatever the
+founder sent: a deck,
 
-00:00:35.600 --> 00:00:39.240
-35 points in the company's favour,
-and a question for the founders.
+00:00:22.336 --> 00:00:25.731
+a spreadsheet, a screenshot.
+Or just paste the email.
 
-00:00:40.800 --> 00:00:44.590
-Built for investors, it's free, and
-nothing you enter leaves your browser.
+00:00:26.081 --> 00:00:29.155
+Smart fill reads it without
+artificial intelligence,
 
-00:00:46.300 --> 00:00:50.550
-It rebuilds revenue, tests the billing,
-and models the runway and the deal.
+00:00:29.175 --> 00:00:32.579
+and shows you the exact
+sentence behind every figure.
 
-00:00:51.900 --> 00:00:53.560
-Let's open the Series A example.
+00:00:32.829 --> 00:00:34.620
+It even catches the fine print:
 
-00:00:57.000 --> 00:01:01.090
-Its customer ledger and monthly financials
-come straight from Excel or CSV,
+00:00:34.640 --> 00:00:37.870
+this revenue counts contracts
+that aren't live yet.
 
-00:01:01.800 --> 00:01:04.130
-parsed locally, with no AI required.
+00:00:38.120 --> 00:00:41.018
+Nothing goes into the
+form until you say so.
 
-00:01:05.300 --> 00:01:09.650
-Then you work through ten short evidence
-sections, with live figures updating as you type.
+00:00:41.733 --> 00:00:44.120
+Next, about fifty essential questions.
 
-00:01:11.700 --> 00:01:15.010
-Every value is tagged with its
-source, so you know what's verified.
+00:00:44.140 --> 00:00:47.367
+Your key figures update
+beside you as you type.
 
-00:01:16.800 --> 00:01:22.480
-Before any score, VCR2 reconciles everything:
-here, nine material contradictions.
+00:00:48.367 --> 00:00:50.285
+Now let's open a full example:
 
-00:01:22.800 --> 00:01:27.870
-Revenue, retention and growth are all overstated,
-and ten of twelve gaps favour the company.
+00:00:50.305 --> 00:00:53.463
+Northwind Data, a fictional
+Series A startup.
 
-00:01:29.300 --> 00:01:31.870
-Every metric is recomputed from raw figures.
+00:00:53.663 --> 00:00:57.308
+Before any verdict, VCR2
+compares what the company says
 
-00:01:32.200 --> 00:01:34.600
-The score is withheld until the gaps are resolved.
+00:00:57.328 --> 00:00:59.643
+with what its own numbers give.
 
-00:01:35.800 --> 00:01:39.340
-No false confidence: every number
-on the report is explained.
+00:01:00.367 --> 00:01:04.431
+The report opens on the answer.
+Nine headline figures don't match,
 
-00:01:42.000 --> 00:01:49.230
-Forensic tests scan the billing data: a final-month spike,
-one-off customers counted as recurring, possible duplicates.
+00:01:04.451 --> 00:01:07.299
+and the price is too high for the returns.
 
-00:01:50.400 --> 00:01:52.580
-Each one shows its method and its limits.
+00:01:07.499 --> 00:01:11.065
+44 out of 100, and every
+point is explained.
 
-00:01:53.400 --> 00:01:59.090
-Four thousand simulated paths give the odds of reaching
-the next round before cash runs out: just two percent.
+00:01:12.067 --> 00:01:15.904
+Gold is what the company says.
+Green is what its numbers prove.
 
-00:02:02.000 --> 00:02:07.740
-The deal maths is done for you: post-money,
-dilution, and the exit it takes to return the fund.
+00:01:15.924 --> 00:01:18.440
+The red line between them is the gap.
 
-00:02:08.900 --> 00:02:10.980
-Down to the full liquidation waterfall.
+00:01:19.800 --> 00:01:23.292
+Forensic tests scan the billing
+data for sudden spikes,
 
-00:02:11.600 --> 00:02:16.330
-Every gap becomes a question for the founders,
-ranked by what would change the decision.
+00:01:23.312 --> 00:01:27.075
+duplicates, and one-off
+customers counted as recurring.
 
-00:02:17.700 --> 00:02:19.200
-Ready to send as an email.
+00:01:28.100 --> 00:01:31.071
+Thousands of simulated
+futures give the odds
 
-00:02:20.400 --> 00:02:22.850
-One click prints the investment committee memo.
+00:01:31.091 --> 00:01:32.839
+of reaching the next round
 
-00:02:23.500 --> 00:02:26.860
-Your library benchmarks each
-deal against your own portfolio,
+00:01:32.859 --> 00:01:35.828
+before the cash runs out. Here, just 2%.
 
-00:02:27.600 --> 00:02:31.310
-and the owner Studio tunes the engine, with no code.
+00:01:36.900 --> 00:01:38.397
+The deal math is done too,
 
-00:02:31.900 --> 00:02:37.290
-VCR2. Evidence first. Fully explained. Completely private.
+00:01:38.417 --> 00:01:41.118
+down to who gets what at every exit price.
 
-00:02:37.400 --> 00:02:40.060
+00:01:42.233 --> 00:01:45.169
+And every gap becomes a
+question for the founders,
+
+00:01:45.189 --> 00:01:46.977
+ready to send as an email.
+
+00:01:47.833 --> 00:01:50.844
+Presenting it? Walk through
+the report full screen,
+
+00:01:50.864 --> 00:01:52.243
+one idea at a time.
+
+00:01:53.950 --> 00:01:57.245
+Or print the investment
+committee memo in one click.
+
+00:01:58.367 --> 00:01:59.927
+And for your whole pipeline,
+
+00:01:59.947 --> 00:02:03.923
+Deal flow checks every deck that
+comes in against your own thesis.
+
+00:02:05.033 --> 00:02:07.745
+VCR2. Every number, checked.
+
+00:02:07.945 --> 00:02:10.721
 Try it free at vcr2.app.
