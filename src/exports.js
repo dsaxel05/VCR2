@@ -77,7 +77,7 @@ function memoHTML(R) {
       ['Ledger ARR', money(LED.arrNow)], ['Cohort NRR / GRR', `${fmtPct(LED.nrrCohort)} / ${fmtPct(LED.grrCohort)}`], ['Waterfall NRR', fmtPct(LED.nrrFlow)],
       ['Logo retention', fmtPct(LED.logoRet, 0)], ['Monthly growth (3m / 12m)', `${fmtPct(LED.cmgr3)} / ${fmtPct(LED.cmgr12)}`],
       ['Concentration (top 1 / 5 / 10)', `${fmtPct(LED.top1, 0)} / ${fmtPct(LED.top5, 0)} / ${fmtPct(LED.top10, 0)}`]], 'p-cols2')}
-    <div class="p-chart">${chartLine(LED.months.map(m => monthLabel(m)), LED.mrr, { label:'MRR', h:170 })}</div>
+    <div class="p-chart">${chartLine(LED.months.map(m => monthLabel(m)), LED.mrr, { label:'MRR', h:170, wide:true })}</div>
     ${fxFlags.length ? `<h3>Forensic flags</h3><ul>${fxFlags.map(f => `<li><b>${esc(f.title)}</b> (${esc(STATUS_LABEL[f.status])}): ${esc(f.stat)}.</li>`).join('')}</ul>` : ''}`,
     `${fxFlags.length ? plural(fxFlags.length, 'forensic test') + ' flagged' : 'No forensic test flagged'}; ${R.forensics.length - fxFlags.length} passed, noted or did not apply.`) : ''}
   ${sim || da ? sec(no('run'), 'Runway and odds', `${sim ? kv([['Reach the next-stage bar before cash-out', fmtProb(sim.pMilestone)], ['…with six months of runway left', fmtProb(sim.pFundable)], ['Cash-out before the bar', fmtProb(sim.pDeath)],

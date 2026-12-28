@@ -96,7 +96,7 @@ body { min-height: 100vh; -webkit-font-smoothing: antialiased; overflow-x: hidde
 
 
 
-.btn-primary:disabled { opacity: 0.3; cursor: not-allowed; }
+.btn-primary:disabled { background: transparent; border-color: var(--text-4); cursor: not-allowed; }
 
 .btn-lg { border-radius: var(--r2); }
 

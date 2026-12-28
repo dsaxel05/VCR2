@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j9VVMeX0YALA519L/sREQeoeBSBhomaA6EpWElnW6RU=' 'sha256-DxDCxzuK+R6z7/JhSvY8kY/LGj2U+fJdiYjzsPXRqFY='; script-src-elem 'sha256-j9VVMeX0YALA519L/sREQeoeBSBhomaA6EpWElnW6RU=' 'sha256-DxDCxzuK+R6z7/JhSvY8kY/LGj2U+fJdiYjzsPXRqFY='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://sheets.googleapis.com https://docs.googleapis.com https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai https://tgiezjiohisojywuudlh.supabase.co https://tporrotpmfkiochuuxjh.supabase.co https://intake.vcr2.app; worker-src 'self' blob:; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types vcr2" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j9VVMeX0YALA519L/sREQeoeBSBhomaA6EpWElnW6RU=' 'sha256-kxyK8RY7f2j/XCospu3e5Y5WoTUYFf0flMM1/iRrytg='; script-src-elem 'sha256-j9VVMeX0YALA519L/sREQeoeBSBhomaA6EpWElnW6RU=' 'sha256-kxyK8RY7f2j/XCospu3e5Y5WoTUYFf0flMM1/iRrytg='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://sheets.googleapis.com https://docs.googleapis.com https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai https://tgiezjiohisojywuudlh.supabase.co https://tporrotpmfkiochuuxjh.supabase.co https://intake.vcr2.app; worker-src 'self' blob:; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types vcr2" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>VCR2 Deal flow</title>
@@ -92,7 +92,7 @@ body{min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 .page{display:none}
 .page.active{display:block}
 .btn{cursor:pointer}
-.btn-primary:disabled{opacity:.3;cursor:not-allowed}
+.btn-primary:disabled{background:transparent;border-color:var(--text-4);cursor:not-allowed}
 .btn-lg{border-radius:var(--r2)}
 @keyframes pulse{0%,100%{opacity:1}
 50%{opacity:.25}
@@ -1973,11 +1973,13 @@ p,.pg-desc,.sec-desc,.field-hint,li{text-wrap:pretty}
 .tb-right{flex:none}
 .topbar .btn{white-space:nowrap;flex:none}
 body[data-page="result"] .tb-cov,.tb-right [data-click="exportMemo"],.tb-right [data-click="printMemo"],.tb-right .tb-print{display:none}
-.chart .ax,.chart .refl{font-size:19px}
+.chart .ax,.chart .refl{font-size:14.5px}
 .sf-guide .sf-cov{grid-template-columns:minmax(0,1fr)}
 }
 .chart{max-width:1040px}
-@media (min-width:1180px){.chart .ax,.chart .refl{font-size:10px}
+@media (min-width:1180px){.chart .ax,.chart .refl{font-size:11.5px}
+}
+@media (min-width:1360px){.chart .ax,.chart .refl{font-size:10px}
 }
 .fl-top{gap:10px 14px}
 .fl-top select{max-width:11rem}
@@ -3058,7 +3060,7 @@ ${sec(no('patterns'),'Patterns',patterns.length?`<ul class="p-pat">${patList(red
 ${has.risk?sec(no('risk'),'Risks by type',`<table class="p-tbl"><thead><tr><th>Type</th><th>Risk</th><th>Watch</th><th>Main signal</th></tr></thead><tbody>${R.risk.filter(c=>c.items.length).map(c=>`<tr><td><b>${esc(c.label)}</b></td><td>${c.red}</td><td>${c.amber}</td><td>${esc(c.items[0].title)}${c.items.length>1?` <span class="p-ev">and ${c.items.length-1} more</span>`:''}</td></tr>`).join('')}</tbody></table>`,'How the signals spread across the topics an investment committee discusses; each signal is detailed in sections 2 to '+(no('risk')-1)+'.'):''}
 ${LED?sec(no('led'),'Revenue quality: from the customer ledger',`
 ${kv([['Customers × months',`${S.ledger.customers.length} × ${LED.months.length} (${monthLabel(LED.months[0])} to ${monthLabel(LED.months[LED.e])})`],['Ledger ARR',money(LED.arrNow)],['Cohort NRR / GRR',`${fmtPct(LED.nrrCohort)} / ${fmtPct(LED.grrCohort)}`],['Waterfall NRR',fmtPct(LED.nrrFlow)],['Logo retention',fmtPct(LED.logoRet,0)],['Monthly growth (3m / 12m)',`${fmtPct(LED.cmgr3)} / ${fmtPct(LED.cmgr12)}`],['Concentration (top 1 / 5 / 10)',`${fmtPct(LED.top1,0)} / ${fmtPct(LED.top5,0)} / ${fmtPct(LED.top10,0)}`]],'p-cols2')}
-<div class="p-chart">${chartLine(LED.months.map(m=>monthLabel(m)),LED.mrr,{label:'MRR',h:170})}</div>
+<div class="p-chart">${chartLine(LED.months.map(m=>monthLabel(m)),LED.mrr,{label:'MRR',h:170,wide:true})}</div>
 ${fxFlags.length?`<h3>Forensic flags</h3><ul>${fxFlags.map(f=>`<li><b>${esc(f.title)}</b> (${esc(STATUS_LABEL[f.status])}): ${esc(f.stat)}.</li>`).join('')}</ul>`:''}`,`${fxFlags.length?plural(fxFlags.length,'forensic test')+' flagged':'No forensic test flagged'}; ${R.forensics.length-fxFlags.length} passed, noted or did not apply.`):''}
 ${sim||da?sec(no('run'),'Runway and odds',`${sim?kv([['Reach the next-stage bar before cash-out',fmtProb(sim.pMilestone)],['…with six months of runway left',fmtProb(sim.pFundable)],['Cash-out before the bar',fmtProb(sim.pDeath)],['Median runway',sim.runway.p50>sim.H?sim.H+'+ months':sim.runway.p50+' months'],['Extra capital to reach the bar (p50 / p80)',sim.need80===0?'none (reached on existing cash)':`${sim.need50==null?'not reached in horizon':money(sim.need50)} / ${sim.need80==null?'not reached in horizon':money(sim.need80)}`]]):''}
 <p class="p-note">${sim?`${sim.N.toLocaleString('en-US')} simulated paths. `:''}Growth ${fmtPct(proj.P.g)} per month (${esc(proj.P.gSrc)}), decaying ${proj.P.A.decay}% a month; expenses ${fmtPct(proj.P.eg)} per month (${esc(proj.P.egSrc)}).</p>`,da?(da.alive?`Default alive: revenue overtakes expenses in ${da.months} months at current growth and spend.`:`Default dead: cash runs out${da.deadAt?' in month '+da.deadAt:''} before revenue catches expenses${da.needed!=null?'; about '+money(da.needed)+' more is needed to reach breakeven at this pace':''}.`):''):''}

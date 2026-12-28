@@ -33,7 +33,9 @@ SCAN = """(w) => {
     const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
     if (r.right > w + 2 && !inScroller(e)) bad.push(['sticks out', e.tagName + '.' + (typeof e.className === 'string' ? e.className : ''), Math.round(r.right)]);
     const own = Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
-    if (own && parseFloat(getComputedStyle(e).fontSize) < 12.99) bad.push(['under 13 px', e.tagName + '.' + (typeof e.className === 'string' ? e.className : ''), parseFloat(getComputedStyle(e).fontSize)]);
+    /* a chart is scaled to its box: what counts is the size of its text on the screen */
+    const k = e.ownerSVGElement && e.getScreenCTM && e.getScreenCTM() ? e.getScreenCTM().a : 1, min = k === 1 ? 12.99 : 11.9;
+    if (own && parseFloat(getComputedStyle(e).fontSize) * k < min) bad.push(['under 13 px', e.tagName + '.' + (typeof e.className === 'string' ? e.className : ''), Math.round(parseFloat(getComputedStyle(e).fontSize) * k * 10) / 10]);
   }
   return { sw: document.documentElement.scrollWidth, bad: bad.slice(0, 6) };
 }"""

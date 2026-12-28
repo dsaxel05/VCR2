@@ -298,13 +298,14 @@ p, .pg-desc, .sec-desc, .field-hint, li { text-wrap: pretty; }
 @media (max-width: 600px) {
   .tb-menu { flex: none; } .tb-menu .tb-word { display: none; } .tb-right { flex: none; } .topbar .btn { white-space: nowrap; flex: none; }
   body[data-page="result"] .tb-cov, .tb-right [data-click="exportMemo"], .tb-right [data-click="printMemo"], .tb-right .tb-print { display: none; }
-  .chart .ax, .chart .refl { font-size: 19px; }
+  .chart .ax, .chart .refl { font-size: 14.5px; }
   .sf-guide .sf-cov { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* charts keep their text at reading size when they are wide */
 .chart { max-width: 1040px; }
-@media (min-width: 1180px) { .chart .ax, .chart .refl { font-size: 10px; } }
+@media (min-width: 1180px) { .chart .ax, .chart .refl { font-size: 11.5px; } }
+@media (min-width: 1360px) { .chart .ax, .chart .refl { font-size: 10px; } }   /* 13.7 px on the screen */
 
 /* Deal flow: one line of tabs on a laptop, and the first screen says what will happen to a deck */
 .fl-top { gap: 10px 14px; } .fl-top select { max-width: 11rem; }

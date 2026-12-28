@@ -17,17 +17,22 @@ function niceTicks(lo, hi, n = 4) {
 const trim1 = x => { const s = x.toFixed(1); return s.endsWith('.0') ? s.slice(0, -2) : s; };
 const axisMoney = v => { const a = Math.abs(v); return (v < 0 ? '−' : '') + (a >= 1e9 ? '$' + trim1(a / 1e9) + 'B' : a >= 1e6 ? '$' + trim1(a / 1e6) + 'M' : a >= 1e3 ? '$' + Math.round(a / 1e3) + 'k' : '$' + Math.round(a)); };
 
+/* On a phone a chart is drawn narrow, with fewer labels, instead of being shrunk until its text cannot be read. */
+const chartNarrow = () => typeof innerWidth === 'number' && innerWidth <= 600;
+const chartW = () => chartNarrow() ? 400 : 760;
 function svgFrame(W, H, inner, label) {
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
 }
 function yAxis(ticks, y, x0, x1, fmt) {
   return ticks.map(t => `<line class="grid${t === 0 ? ' base' : ''}" x1="${x0}" x2="${x1}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${x0 - 6}" y="${y(t) + 3.5}" text-anchor="end">${esc(fmt(t))}</text>`).join('');
 }
+/* the last label of a narrow chart ends at its edge, so it is never cut */
+const axText = (x, y, l, last) => `<text class="ax" x="${last && chartNarrow() ? 398 : x}" y="${y}" text-anchor="${last && chartNarrow() ? 'end' : 'middle'}">${esc(l)}</text>`;
 function xLabels(labels, x, yPos, every) {
   const last = labels.length - 1, show = new Set();
   for (let i = 0; i <= last; i += every) show.add(i);
   if (!show.has(last)) { const prev = last - (last % every); if (last - prev < Math.ceil(every * 0.75)) show.delete(prev); show.add(last); }
-  return labels.map((l, i) => show.has(i) ? `<text class="ax" x="${x(i)}" y="${yPos}" text-anchor="middle">${esc(l)}</text>` : '').join('');
+  return labels.map((l, i) => show.has(i) ? axText(x(i), yPos, l, i === last && last) : '').join('');
 }
 function legend(items) {
   return `<div class="legend">${items.map(i => `<span><i style="background:${i.c}${i.line ? ';height:2px;border-radius:1px' : ''}"></i>${esc(i.l)}</span>`).join('')}</div>`;
@@ -36,7 +41,7 @@ function legend(items) {
 /* MRR bridge: positive movements stacked above zero, losses below, net as a dot. */
 function chartBridge(bridge, mrrAt) {   /* mrrAt: month → MRR at month end, for the hover card */
   const rows = bridge.slice(-24);
-  const W = 760, H = 260, L = 58, R = 12, T = 12, B = 26;
+  const W = chartW(), H = 260, L = 58, R = 12, T = 12, B = 26;
   const pos = r => [r.nw, r.exp, r.react], neg = r => [r.con, r.churn];
   const maxP = Math.max(1, ...rows.map(r => sum(pos(r)))), maxN = Math.max(0, ...rows.map(r => sum(neg(r))));
   const ticks = niceTicks(-maxN, maxP, 5);
@@ -60,7 +65,7 @@ function chartBridge(bridge, mrrAt) {   /* mrrAt: month → MRR at month end, fo
       + (end != null ? `<br>MRR at month end ${money(end)} (ARR ${money(end * 12)})` : '');
     marks += `<rect class="hit" x="${L + band * i}" y="${T}" width="${band}" height="${H - T - B}" data-tip="${tipAttr(tip)}"/>`;
   });
-  const inner = yAxis(ticks, y, L, W - R, axisMoney) + marks + xLabels(rows.map(r => monthLabel(r.month)), x, H - 8, rows.length > 14 ? 3 : 2);
+  const inner = yAxis(ticks, y, L, W - R, axisMoney) + marks + xLabels(rows.map(r => monthLabel(r.month)), x, H - 8, (rows.length > 14 ? 3 : 2) * (W < 760 ? 2 : 1));
   return svgFrame(W, H, inner, 'Monthly MRR bridge') + legend([
     { c:'var(--c-new)', l:'New logos' }, { c:'var(--c-exp)', l:'Expansion' }, { c:'var(--c-react)', l:'Reactivation' },
     { c:'var(--c-con)', l:'Contraction' }, { c:'var(--c-churn)', l:'Churn' }, { c:'var(--t0)', l:'Net', line:true }]);
@@ -68,7 +73,7 @@ function chartBridge(bridge, mrrAt) {   /* mrrAt: month → MRR at month end, fo
 
 /* Single series line with an optional reference line. */
 function chartLine(labels, values, opts = {}) {
-  const W = 760, H = opts.h || 220, L = 58, R = 16, T = 14, B = 26;
+  const W = opts.wide ? 760 : chartW(), H = opts.h || 220, L = 58, R = 16, T = 14, B = 26;
   const vs = values.filter(v => v != null);
   if (vs.length < 2) return '';
   const lo0 = Math.min(0, ...vs, opts.ref != null ? opts.ref : Infinity), hi0 = Math.max(...vs, opts.ref != null ? opts.ref : -Infinity);
@@ -84,13 +89,13 @@ function chartLine(labels, values, opts = {}) {
   const ref = opts.ref != null ? `<line class="refline" x1="${L}" x2="${W - R}" y1="${y(opts.ref)}" y2="${y(opts.ref)}"/><text class="ax refl" x="${W - R}" y="${y(opts.ref) - 5}" text-anchor="end">${esc(opts.refLabel || '')}</text>` : '';
   const inner = yAxis(ticks, y, L, W - R, fmt) + ref + `<path d="${area}" class="area" style="fill:${opts.color || 'var(--c-new)'}"/><path d="${path}" class="ln" style="stroke:${opts.color || 'var(--c-new)'}"/>`
     + `<circle cx="${last[0]}" cy="${last[1]}" r="4" class="enddot" style="fill:${opts.color || 'var(--c-new)'}"/>`
-    + xLabels(labels, x, H - 8, Math.max(1, Math.ceil(labels.length / 8))) + hits;
+    + xLabels(labels, x, H - 8, Math.max(1, Math.ceil(labels.length / (W < 760 ? 4 : 8)))) + hits;
   return svgFrame(W, H, inner, opts.label || 'Line chart');
 }
 
 /* Fan chart: 10th–90th percentile band, median line, reference line. */
 function chartFan(fan, which, opts = {}) {
-  const W = 760, H = 240, L = 62, R = 16, T = 14, B = 28;
+  const W = chartW(), H = 240, L = 62, R = 16, T = 14, B = 28;
   const k10 = which + '10', k50 = which + '50', k90 = which + '90';
   const all = fan.flatMap(f => [f[k10], f[k90]]).concat(opts.ref != null ? [opts.ref] : []);
   const ticks = niceTicks(Math.min(0, ...all), Math.max(...all), 5), lo = ticks[0], hi = ticks[ticks.length - 1];
@@ -100,7 +105,7 @@ function chartFan(fan, which, opts = {}) {
   const med = 'M' + fan.map((f, t) => `${x(t).toFixed(1)},${y(f[k50]).toFixed(1)}`).join('L');
   const ref = opts.ref != null ? `<line class="refline" x1="${L}" x2="${W - R}" y1="${y(opts.ref)}" y2="${y(opts.ref)}"/><text class="ax refl" x="${W - R}" y="${y(opts.ref) - 5}" text-anchor="end">${esc(opts.refLabel || '')}</text>` : '';
   const hits = fan.map((f, t) => `<rect class="hit" x="${x(t) - (W - L - R) / fan.length / 2}" y="${T}" width="${(W - L - R) / fan.length}" height="${H - T - B}" data-tip="${tipAttr(`<b>Month ${t}</b><br>90th pct ${axisMoney(f[k90])}<br>Median ${axisMoney(f[k50])}<br>10th pct ${axisMoney(f[k10])}`)}"/>`).join('');
-  const xl = fan.map((_, t) => t % 6 === 0 ? `<text class="ax" x="${x(t)}" y="${H - 9}" text-anchor="middle">${t === 0 ? 'now' : '+' + t + 'm'}</text>` : '').join('');
+  const xl = fan.map((_, t) => t % (W < 760 && fan.length > 25 ? 12 : 6) === 0 ? axText(x(t), H - 9, t === 0 ? 'now' : '+' + t + 'm', t === fan.length - 1) : '').join('');
   const inner = yAxis(ticks, y, L, W - R, axisMoney) + `<polygon points="${top.concat(bot).join(' ')}" class="fanband" style="fill:${opts.color || 'var(--c-new)'}"/>` + ref
     + `<path d="${med}" class="ln" style="stroke:${opts.color || 'var(--c-new)'}"/>` + xl + hits;
   return svgFrame(W, H, inner, opts.label || 'Projection fan chart') + legend([{ c:opts.color || 'var(--c-new)', l:'Median path', line:true }, { c:'color-mix(in srgb, ' + (opts.color || 'var(--c-new)') + ' 25%, transparent)', l:'10th to 90th percentile' }]);
@@ -108,7 +113,7 @@ function chartFan(fan, which, opts = {}) {
 
 /* Vertical bars (histogram / generic). */
 function chartBars(items, opts = {}) {
-  const W = 760, H = opts.h || 200, L = 44, R = 12, T = 14, B = 34;
+  const W = chartW(), H = opts.h || 200, L = 44, R = 12, T = 14, B = 34;
   const max = Math.max(1, ...items.map(i => i.v));
   const ticks = niceTicks(0, max, 4), hi = ticks[ticks.length - 1];
   const y = v => T + (hi - v) / hi * (H - T - B);
@@ -119,14 +124,14 @@ function chartBars(items, opts = {}) {
     return `<path d="M${x(i) - bw / 2},${y(0)}V${y(it.v) + Math.min(4, h)}Q${x(i) - bw / 2},${y(it.v)} ${x(i) - bw / 2 + Math.min(4, h)},${y(it.v)}H${x(i) + bw / 2 - Math.min(4, h)}Q${x(i) + bw / 2},${y(it.v)} ${x(i) + bw / 2},${y(it.v) + Math.min(4, h)}V${y(0)}Z" fill="${it.c || 'var(--c-new)'}"/>`
       + (it.dot != null ? `<circle cx="${x(i)}" cy="${y(it.dot)}" r="4" class="expdot"/>` : '')
       + `<rect class="hit" x="${L + band * i}" y="${T}" width="${band}" height="${H - T - B}" data-tip="${tipAttr(it.tip || esc(it.l + ': ' + it.v))}"/>`
-      + `<text class="ax" x="${x(i)}" y="${H - 18}" text-anchor="middle">${esc(it.l)}</text>`;
+      + `${W < 760 && items.length > 5 && i % 2 ? '' : `<text class="ax" x="${x(i)}" y="${H - 18}" text-anchor="middle">${esc(it.l)}</text>`}`;
   }).join('');
   return svgFrame(W, H, yAxis(ticks, y, L, W - R, opts.fmt || (v => String(Math.round(v)))) + marks, opts.label || 'Bar chart');
 }
 
 /* Payoff curves vs exit value (log x). Up to three series — validated palette slots 1–3. */
 function chartPayoff(curve, series, opts = {}) {
-  const W = 760, H = 260, L = 62, R = 16, T = 14, B = 30;
+  const W = chartW(), H = 260, L = 62, R = 16, T = 14, B = 30;
   const xs = curve.map(c => c.x);
   const lx0 = Math.log10(xs[0]), lx1 = Math.log10(xs[xs.length - 1]);
   if (!(xs.length > 1 && isFinite(lx0) && isFinite(lx1) && lx1 > lx0 && lx1 - lx0 < 60)) return '';
@@ -135,10 +140,10 @@ function chartPayoff(curve, series, opts = {}) {
   const x = v => L + (Math.log10(v) - lx0) / (lx1 - lx0) * (W - L - R);
   const y = v => T + (hi - v) / (hi || 1) * (H - T - B);
   const lines = series.map(s => `<path d="M${curve.map(c => `${x(c.x).toFixed(1)},${y(c[s.k]).toFixed(1)}`).join('L')}" class="ln" style="stroke:${s.c}"/>`).join('');
-  const decades = []; for (let d = Math.ceil(lx0); d <= Math.floor(lx1) && d <= lx0 + 40; d++) [1, 2, 5].forEach(m => { const v = m * Math.pow(10, d); if (v >= xs[0] && v <= xs[xs.length - 1]) decades.push(v); });
+  const decades = []; for (let d = Math.ceil(lx0); d <= Math.floor(lx1) && d <= lx0 + 40; d++) (W < 760 ? [1] : [1, 2, 5]).forEach(m => { const v = m * Math.pow(10, d); if (v >= xs[0] && v <= xs[xs.length - 1]) decades.push(v); });
   const xl = decades.map(v => `<line class="grid" x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H - B}"/><text class="ax" x="${x(v)}" y="${H - 10}" text-anchor="middle">${esc(axisMoney(v))}</text>`).join('');
-  const marks = (opts.marks || []).map(m => { if (!(m.x >= xs[0] && m.x <= xs[xs.length - 1])) return ''; const px = x(m.x), right = px > W - R - 110;
-    return `<line class="refline" x1="${px}" x2="${px}" y1="${T}" y2="${H - B}"/><text class="ax refl" x="${right ? px - 4 : px + 4}" y="${T + 10}" text-anchor="${right ? 'end' : 'start'}">${esc(m.l)}</text>`; }).join('');
+  const marks = (opts.marks || []).map((m, k) => { if (!(m.x >= xs[0] && m.x <= xs[xs.length - 1])) return ''; const px = x(m.x), right = px > W - R - 110;
+    return `<line class="refline" x1="${px}" x2="${px}" y1="${T}" y2="${H - B}"/><text class="ax refl" x="${right ? px - 4 : px + 4}" y="${T + 10 + (W < 760 ? k * 17 : 0)}" text-anchor="${right ? 'end' : 'start'}">${esc(m.l)}</text>`; }).join('');
   const hits = curve.map((c, i) => { const x0 = i ? (x(curve[i - 1].x) + x(c.x)) / 2 : L, x1 = i < curve.length - 1 ? (x(c.x) + x(curve[i + 1].x)) / 2 : W - R;
     return `<rect class="hit" x="${x0}" y="${T}" width="${Math.max(1, x1 - x0)}" height="${H - T - B}" data-tip="${tipAttr(`<b>Exit ${money(c.x)}</b><br>` + series.map(s => `${esc(s.l)}: ${money(c[s.k])}`).join('<br>'))}"/>`; }).join('');
   return svgFrame(W, H, yAxis(ticks, y, L, W - R, axisMoney) + xl + marks + lines + hits, opts.label || 'Payoff by exit value')
