@@ -86,7 +86,7 @@ ok('undo twice does nothing', R.sfUndo() === 0);
 /* undo after a correction, and in another analysis */
 R.S = R.blankState(); R.sfApply(R.sfResolveAll(X(model, bank), 'saas').rows); R.S.vals.net_burn = '275000';
 const n2 = R.sfUndo();
-ok('undo: a value you corrected after the fill stays, the untouched ones go', n2 > 0 && R.S.vals.net_burn === '275000' && R.S.vals.cash_on_hand == null, [n2, R.S.vals]);
+ok('undo: a value you corrected after the fill stays, the untouched ones go', n2 > 0 && R.S.vals.net_burn === '275000' && R.S.prov.net_burn == null && R.S.vals.cash_on_hand == null, [n2, R.S.vals]);
 R.S = R.blankState(); R.sfApply(R.sfResolveAll(X(model, bank), 'saas').rows); R.S = R.blankState(); R.S.vals.cash_on_hand = '1';
 ok('undo: never touches another analysis opened since', R.sfUndo() === 0 && R.S.vals.cash_on_hand === '1', R.S.vals);
 

@@ -567,6 +567,13 @@ function sfpBridge(blocks, locale) {
   return out;
 }
 /* the values one line gives, or null; `ctx` = { title, near12, term, own } */
+/* which rules match a template: figures are slots there, so the many lines of one shape in a long export are looked up once */
+const _sfpHit = [new Map(), new Map()];
+function sfpHits(s, rules, term) {
+  const memo = _sfpHit[term ? 1 : 0]; let h = memo.get(s);
+  if (!h) { h = rules.filter(r => { r.re.lastIndex = 0; return r.re.test(s); }); if (memo.size > 4000) memo.clear(); memo.set(s, h); }
+  return h;
+}
 function sfpLine(text, locale, ctx) {
   if (!/\d/.test(text) || text.length > 400) return null;
   const { nums, t } = sfpTemplate(text, locale); if (!nums.length) return null;
@@ -584,7 +591,7 @@ function sfpLine(text, locale, ctx) {
   const hasNote = /\bnotes?\b|obligat/.test(t), hasSafe = /\bsafes?\b|bsa[- ]?air/.test(t);
   /* a second reading, once the rules that need both figures have run: "went from 18 months to 10 months" is 10 months */
   const t2 = t.replace(/(?:(?:went|moved|improved|fell|dropped|grew|rose|climbed|came down|down|up|is down|is up|increased|decreased|shortened|cut) )?from «(\D)(\d+)» to «\1(\d+)»/g, (m, k, a, b) => `«${k}${b}»`);
-  const first = (ctx.term ? SFP_TERMS : []).concat(SFP_RULES), t3 = /^(en|fr)$/.test(_sfLangNow || 'en') ? sfpPlain(t2, SFP_ISFR.test(t)) : t2, passes = [...new Set([t, t2, t3])].flatMap(s => first.map(r => [r, s]));
+  const first = (ctx.term ? SFP_TERMS : []).concat(SFP_RULES), t3 = /^(en|fr)$/.test(_sfLangNow || 'en') ? sfpPlain(t2, SFP_ISFR.test(t)) : t2, passes = [...new Set([t, t2, t3])].flatMap(s => sfpHits(s, first, !!ctx.term).map(r => [r, s]));
   const x = { t, plain:t3, note:hasNote || (!hasSafe && !!ctx.note), safe:hasSafe || (!hasNote && !!ctx.safe), val:i => (nums[+i] || {}).value, near12:!!ctx.near12, since:!!ctx.since, cashy:!!ctx.cashy, staff:!!ctx.staff, term:!!ctx.term, arrBlock:!!ctx.arr, custBlock:!!ctx.cust, debt:/debt|loan|facility|\bpret|dette|credit|emprunt/.test(t), last:SFP_LAST.test(text), cust:/customers|clients|comptes|logos/.test(t), ltm:/\b(?:ltm|ttm)\b/.test(t), ago:/a year ago|l an dernier|last year/.test(t), quarter:/\bquarter\b|\bq[1-4]\b|trimestre|\bt[1-4]\b/i.test(text), sev1:/\bsev(?:erity)?[- ]?1\b|\bp1\b|critical|critiques?/i.test(text), arr:!!ctx.arr, five:/(?:five|5) (?:largest|biggest)/i.test(text), agoYear:!/«m\d+» (?:ago|earlier)/.test(t) || nums.some(n => n.unit === 'months' && n.value === 12) || /\b12 months? (?:ago|earlier)/i.test(text), h2h:/head[- ]to[- ]head|competitive|against|(?:two|both) of us/.test(t), year:nums.some(n => n.unit === 'months' && n.value === 12), yearSpan:s => { const m = /«m(\d+)»/.exec(s); return m ? nums[+m[1]].value === 12 : true; },
     topN:n => new RegExp(n === 5 ? 'top (?:five|5)\\b' : 'top (?:ten|10)\\b').test(t) || [...t.matchAll(/top «n(\d+)»/g)].some(m => nums[+m[1]].value === n) };
   for (const [r, t] of passes) {

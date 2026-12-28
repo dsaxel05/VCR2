@@ -120,8 +120,9 @@ const sfNowOf = id => JSON.stringify([S.vals[id], S.bools[id], S.sel[id]]);
 function sfCanUndo() { return !!_sfUndo && _sfUndo.of === S; }
 function sfUndo() {
   if (!sfCanUndo()) return 0;
-  const u = _sfUndo, ids = Object.keys(u.set).filter(id => sfNowOf(id) === u.set[id]), n = ids.length;
-  for (const k of ['vals', 'bools', 'sel', 'prov', 'evid']) for (const id of ids) { const v = u.snap[k][id]; if (v === null || v === undefined) delete S[k][id]; else S[k][id] = v; }
+  const u = _sfUndo, all = Object.keys(u.set), ids = all.filter(id => sfNowOf(id) === u.set[id]), n = ids.length;
+  /* a value corrected since stays, but it is yours now: it no longer says it comes from a document */
+  for (const k of ['vals', 'bools', 'sel', 'prov', 'evid']) for (const id of /^(?:prov|evid)$/.test(k) ? all : ids) { const v = u.snap[k][id]; if (v === null || v === undefined) delete S[k][id]; else S[k][id] = v; }
   _sfUndo = null; saveDraft(); updateProgress();
   return n;
 }
