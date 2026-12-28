@@ -196,7 +196,7 @@ See [SECURITY.md](SECURITY.md).
 - Default thresholds are **editable calibrations, not market statistics**. Recalibrating on your own library makes them yours.
 - Forensic tests are **reasons to look, never proof**. Price lists, annual true-ups and seasonal businesses produce some of the same shapes, and each test says so.
 - The simulation is only as good as its inputs: growth, volatility and spend growth come from the company's own history when available, and every assumption is shown and editable.
-- Smart fill misses wording it has never met: on founder documents scored for the first time it found 78% of the values, none wrong; on its test corpus, 99.9%. A miss leaves the field empty; it does not guess. Scans and screenshots are read with OCR in English, and those values are never ticked for you.
+- Smart fill misses wording it has never met: on 100 documents written by someone who had never seen it, scored once, it found 65% of the values, and 4% of the figures it proposed were wrong. Read the line quoted beside each figure before you accept it. A miss leaves the field empty. Scans and screenshots are read with OCR in English, and those values are never ticked for you.
 - The deal model uses standard conventions (post-money SAFEs, pari passu preferred) and says when it is estimating a missing input.
 
 ## Requirements

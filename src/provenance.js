@@ -5,7 +5,7 @@
    good and excellent for a venture-backed company at a stage. Where a public survey measures the same thing,
    its figure is listed here as a reference point with its source, edition date and population, and the report
    shows what score that reference value earns with the bars in force. Only figures read on the primary source
-   on 2026-10-04 or 2026-12-26 are listed. A page that does not contain the figure any more is removed, not kept as "unconfirmed".
+   on 2026-10-04 or 2026-12-27 are listed; when the page gives no date, that is said instead of a guess. A page that does not contain the figure any more is removed, not kept as "unconfirmed".
    The owner can add his own source or reason to any bar in the Studio (Healthy ranges → Change).
    ═══════════════════════════════════════════════════════════════ */
 const SRC = {
@@ -15,7 +15,7 @@ const SRC = {
                   url:'https://2994607.fs1.hubspotusercontent-na1.net/hubfs/2994607/2025%20SaaS%20Benchmarks%20Report.pdf' },
   benchmarkit:  { src:'Benchmarkit, 2026 SaaS & AI-Native Metrics Benchmarks', asOf:'2026-06', pop:'342 B2B SaaS and AI-native companies, calendar 2025, funding mix not disclosed', status:'VERIFIED',
                   url:'https://www.benchmarkit.ai/_files/ugd/2a084b_f19d7f96a9e24aba9202e01224d0dbcc.pdf' },
-  saascap_gr:   { src:'SaaS Capital, 2026 private B2B SaaS growth benchmarks (Research Brief 34)', asOf:'2026-07', pop:'1,000+ private B2B SaaS companies, mixed funding, Q1 2026 survey on calendar 2025', status:'VERIFIED',
+  saascap_gr:   { src:'SaaS Capital, 2026 private B2B SaaS growth benchmarks', asOf:'2026, no month on the page', pop:'1,000+ private B2B SaaS companies, mixed funding, calendar 2025', status:'VERIFIED',
                   url:'https://www.saas-capital.com/research/private-saas-company-growth-rate-benchmarks/' },
   bessemer23:   { src:'Bessemer Venture Partners, State of the Cloud 2023', asOf:'2023-04', pop:'targets for a typical Series B or C enterprise software company (not medians)', status:'VERIFIED',
                   url:'https://www.bvp.com/atlas/state-of-the-cloud-2023' },
@@ -23,15 +23,15 @@ const SRC = {
                   url:'https://www.iconiq.com/growth/reports/state-of-ai-2026' },
   bessemer_ai:  { src:'Bessemer Venture Partners, State of AI 2025', asOf:'2025-08', pop:'20 AI startups from its portfolio and beyond (split not disclosed)', status:'VERIFIED',
                   url:'https://www.bvp.com/atlas/the-state-of-ai-2025' },
-  highalpha26:  { src:'High Alpha and Visible, 2026 Startup Benchmarks Report', asOf:'2026-11', pop:'300+ startups, mostly founders and mostly US; “AI-era” means founded after 2021', status:'VERIFIED',
+  highalpha26:  { src:'High Alpha and Visible, 2026 Startup Benchmarks Report', asOf:'2026, no month on the page', pop:'500+ survey respondents, mostly founders and mostly US; “AI-era” means founded after 2021', status:'VERIFIED',
                   url:'https://visible.vc/startup-benchmarks/' },
   highalpha_fte:{ src:'High Alpha, ARR per employee by ARR band (from its 2025 report)', asOf:'2026-03', pop:'800+ founders and operators', status:'VERIFIED',
                   url:'https://www.highalpha.com/blog/is-your-team-overstaffed-for-the-ai-era-b2b-saas-company-benchmarks' },
-  benchmarkit_w:{ src:'Benchmarkit, 2026 SaaS & AI-Native Metrics (web summary)', asOf:'2026-06', pop:'B2B SaaS and AI-native companies, calendar 2025', status:'VERIFIED',
+  benchmarkit_w:{ src:'Benchmarkit, 2026 SaaS & AI-Native Metrics (web summary)', asOf:'2026, no month on the page', pop:'B2B SaaS and AI-native companies, calendar 2025', status:'VERIFIED',
                   url:'https://www.benchmarkit.ai/2026-saas-ai-native-metrics' },
   sacks:        { src:'David Sacks, “The SaaS Metrics That Matter” (Craft Ventures)', asOf:'2021-10', pop:'one investor’s rule of thumb for fast-growing SaaS, not a statistic', status:'VERIFIED',
                   url:'https://sacks.substack.com/p/the-saas-metrics-that-matter' },
-  cooley:       { src:'Cooley, Q3 2026 Venture Financing Report', asOf:'2026-11', pop:'162 financings handled by Cooley (law-firm sample)', status:'VERIFIED',
+  cooley:       { src:'Cooley, Q3 2026 Venture Financing Report', asOf:'Q3 2026', pop:'162 financings handled by Cooley (law-firm sample)', status:'VERIFIED',
                   url:'https://www.cooleygo.com/data/' },
 };
 /* val = the number that scores through the bars (so the report can say what score it earns). */
@@ -52,7 +52,7 @@ const PROVENANCE = {
                        { s:'bessemer23', text:'good / better / best: 12 to 18 / 6 to 12 / 0 to 6 months', val:12 } ] },
   burn_multiple: { refs:[ { s:'sacks', text:'under 1× amazing, under 2× still quite good', val:2 } ] },
   rule40: { refs:[ { s:'benchmarkit_w', text:'median Rule of 40 25% (15% a year before), top quartile 43%', val:25 } ] },
-  arr_per_fte: { refs:[ { s:'highalpha_fte', text:'median / top quartile: $56k / $100k under $1M ARR, $136k / $200k at $1 to 5M, $167k / $221k at $5 to 20M', val:136364 }, { s:'benchmarkit_w', text:'median $175k, all sizes', val:175000 } ] },
+  arr_per_fte: { refs:[ { s:'highalpha_fte', text:'median / top quartile: $56k / $100k under $1M ARR, $136k / $200k at $1 to 5M, $167k / $221k at $5 to 20M', val:136364 }, { s:'benchmarkit_w', text:'median $175k', val:175000 } ] },
   runway: { refs:[ { s:'bessemer23', text:'good / better / best: 12 / 18 / 24+ months', val:18 } ] },
   liq_pref: { refs:[ { s:'cooley', text:'1× preference in 97.5% of deals; non-participating in 98.1%', val:1 } ] },
 };

@@ -8,7 +8,7 @@ Smart fill is an optional, offline, deterministic document reader. It opens the 
 
 **S2 Optional in three ways.** Nothing runs until the user clicks **Read my documents**. Ignoring Smart fill changes nothing. A Studio master switch (Site > Smart fill, on by default) hides it completely.
 
-**S3 Nothing reaches the form without the review screen.** A value the user typed is replaced only if the user ticks **overwrite** on that row. Fields derived from the ledger or the monthly financials are never replaced. **Undo last Smart fill** restores the form. **Forget documents** drops the document text from memory and stops the background thread that holds it.
+**S3 Nothing reaches the form without the review screen.** A value the user typed is replaced only if the user ticks **overwrite** on that row. Fields derived from the ledger or the monthly financials are never replaced. **Undo last Smart fill** puts the form back as it was; a value you changed since stays. **Cancel** stops the reading at once and keeps the files already read. **Forget documents** drops the document text from memory and stops the background thread that holds it.
 
 **S4 Privacy.** Files never leave the browser. Raw document text is never stored in drafts, `localStorage`, the library or the exported configuration. Only provenance is kept with a value: file name, location and a snippet of 160 characters or fewer (`S.prov`). The Studio publishes dictionary changes, never anybody's documents. Labels a visitor teaches stay in their own browser.
 
@@ -56,8 +56,9 @@ Reading and extraction run in a background thread (a Web Worker from a Blob URL,
 
 ## Known limits
 
-- OCR reads English only. It starts when you press "Read it with OCR", runs in the browser (vendor/ocr), and its values are capped at Medium and never ticked.
+- OCR reads English only. It starts when you press "Read it with OCR", runs in the browser (vendor/ocr), one page after the other with a Stop button, and its values are capped at Medium and never ticked, not even by "tick the likely ones". A picture lying on its side is not read: turn it upright.
 - Founders' own phrasing is read by `src/smartfill-phrases.js`: each line becomes a template with typed slots, read by a short list of rules. Four sets of documents were each scored once before being used to improve the rules: 67%, 70%, 71% and 78% of the values found, with 6, 1, 4 and 0 wrong (v6.4.0 on the same sets: 55%, 54%, 54%, 59%, with 10, 4, 5 and 4 wrong). They are now permanent tests (`node tests/smartfill-founders.test.mjs`).
+- **How often it is right on documents it has never seen.** The four sets above were written by the author of the rules. In December 2026 six more sets (500 documents in all, half of them with a trap) were written by someone who had never seen the reader, and each was scored once before being used. On the last one (100 documents) 65% of the values were found, with 14 wrong among 359 proposed (version 7.0: 42%, with 25 wrong among 255). Every set is a permanent test (`node tests/smartfill-unseen.test.mjs`) where no wrong value is accepted, but those documents are no longer unseen: expect a few wrong figures in a hundred on yours, and read the quoted line.
 - Wording the dictionary has never seen is often missed. On a held-out set written with new phrasings, recall was 93.9% against 99.9% on the development set, with no wrong value at High or Medium. A miss leaves the field empty; the owner can add the company's wording in the Studio, and a user can teach it from the review screen.
 - Amounts in another currency are suggested, never converted.
 - A PDF font without a usable character map is reported, not guessed.
