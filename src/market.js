@@ -30,7 +30,7 @@ const MARKET_BUILTIN = {
   items:{
     exit_multiple:{
       us:{ value:4.2, date:'2026-12-18', src:'Clouded Judgement (Jamin Ball, Altimeter): public software index', kind:'vc', url:'https://cloudedjudgement.substack.com/p/clouded-judgement-121826-price-per', note:'Median EV ÷ next-12-month revenue. By projected growth: above 22%: 13.2x, 15 to 22%: 5.6x, below 15%: 2.8x.' },
-      eu:{ value:2.1, date:'2026-11-19', src:'Multiples.vc European B2B SaaS Index (50 largest listed European B2B SaaS companies)', kind:'vc', url:'https://multiples.vc/sector-indexes/multiples-european-b2b-saas-index', feeds:false,
+      eu:{ value:2.6, date:'2026-12-28', src:'Multiples.vc European B2B SaaS Index (50 largest listed European B2B SaaS companies)', kind:'vc', url:'https://multiples.vc/sector-indexes/multiples-european-b2b-saas-index', feeds:false,
         note:'Median EV ÷ next-12-month revenue. Shown for reference only: this index is not yet on VCR2’s list of trusted VC sources, so the built-in exit multiple is used.' },
     },
     fx_usd:{ eu:{ value:1.0707, date:'2026-12-21', src:'European Central Bank reference rate', kind:'official', url:'https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A' } },
@@ -53,7 +53,7 @@ const MARKET_BUILTIN = {
     round_pre_seed:{
       us:{ value:18400000, date:'2026-03-31', src:'PitchBook-NVCA Venture Monitor, Q1 2026 (seed)', kind:'vc', url:'https://nvca.org/wp-content/uploads/2026/04/Q1-2026-PitchBook-NVCA-Venture-Monitor.pdf', note:'Seed rounds only. The Q3 2026 edition gives the later figure only inside a chart, so the last one printed in the text is used.' },
       eu:{ value:4800000, date:'2026-11-17', src:'PitchBook, Q3 2026 European VC Valuations Report', kind:'vc', url:'https://pitchbook.com/news/reports/q3-2026-european-vc-valuations-report',
-        note:'In euros. The only stage whose median valuation fell year on year.' },
+        note:'In euros, pre-seed and seed together. The only stage whose median valuation fell year on year.' },
     },
     round_pre_a:{
       us:{ value:58700000, date:'2026-11-10', src:'PitchBook, Q3 2026 US VC Valuations Report', kind:'vc', url:'https://pitchbook.com/news/reports/q3-2026-us-vc-valuations-report', note:'2.8 times the 2020 level; pushed up by AI rounds.' },

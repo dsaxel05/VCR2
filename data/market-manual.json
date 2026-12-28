@@ -11,8 +11,8 @@
     "note": "Median EV ÷ next-12-month revenue. By projected growth: above 22%: 13.2x, 15 to 22%: 5.6x, below 15%: 2.8x."
    },
    "eu": {
-    "value": 2.1,
-    "date": "2026-11-19",
+    "value": 2.6,
+    "date": "2026-12-28",
     "src": "Multiples.vc European B2B SaaS Index (50 largest listed European B2B SaaS companies)",
     "kind": "vc",
     "url": "https://multiples.vc/sector-indexes/multiples-european-b2b-saas-index",
@@ -49,7 +49,7 @@
     "src": "PitchBook, Q3 2026 European VC Valuations Report",
     "kind": "vc",
     "url": "https://pitchbook.com/news/reports/q3-2026-european-vc-valuations-report",
-    "note": "In euros. The only stage whose median valuation fell year on year."
+    "note": "In euros, pre-seed and seed together. The only stage whose median valuation fell year on year."
    }
   }
  }

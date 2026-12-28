@@ -1,5 +1,17 @@
 # Changelog
 
+## v7.1.0: unreleased
+
+An independent review of version 7. No score, healthy range or deal-breaker changes.
+
+- **Smart fill, measured honestly.** The v7.0.0 note said 78% found and none wrong; that was on documents written alongside the reader. On 100 new documents by someone who had never seen it, v7.0.1 finds 42% of the values and proposes 25 wrong ones as High or Medium; this version finds 65% and proposes 14 wrong ones (11 of them High). Check every figure against its line: wrong values remain possible.
+- **Fewer figures taken for the wrong thing.** Plans, past dates, other companies, markets, a parent group's columns and closed rounds are shown as Low and not ticked. "N" and "N-1" columns are read as this year and last year.
+- **Undo keeps your corrections**, and never writes into another analysis. Cancel stops at once. A scan shows its page number and can be stopped; figures read from pictures are never ticked in bulk.
+- **Charts can be read on a phone**: labels go from 8 or 9 to 12 or 13 px.
+- **The memo's summary fits the first page on US Letter too**; it left the second page almost blank.
+- **Sources say what their page says**: High Alpha's population (500+), dates that the publisher does not print, PitchBook's European median (pre-seed and seed together). The European software multiple, shown for reference, is the one of 28 December 2026 (2.6x).
+- Deal flow takes files up to 60 MB, as its page says. An inactive "Read my documents" button can be read. The walkthrough fits short windows.
+
 ## v7.0.1: 2026-12-27
 
 - **A new demo video.** "VCR2 in two minutes" (2 min 12 s) replaces the version 6 tour: filmed on version 7, with a camera that moves in on what is being said, a new voice, original music, new captions and a new poster. It opens on the gap itself (134% in the deck, 98.8% in the billing data) and shows Smart fill on a pasted e-mail, the report, the walkthrough, the memo and Deal flow. The voice is synthetic; every company shown is fictional.

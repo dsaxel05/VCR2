@@ -69,7 +69,7 @@ async def main():
         check('Benchmarks: the rules to check for a European startup, with official links', 'Rules to check: a European startup' in rules and 'GDPR' in rules
               and await pg.locator('#rp-bench .md-list a[href*="eur-lex.europa.eu"]').count() >= 1, rules[-600:])
         exits = await pg.inner_text('#rp-deal')
-        check('Returns: the exit routes for Europe, with the EU merger thresholds and the listing gap', 'Exit routes: Europe' in exits and '€5 billion' in exits and '2.1x next-year revenue' in exits, exits[-700:])
+        check('Returns: the exit routes for Europe, with the EU merger thresholds and the listing gap', 'Exit routes: Europe' in exits and '€5 billion' in exits and (await pg.evaluate("() => mdGet('exit_multiple', 'eu').value.toFixed(1) + 'x next-year revenue'")) in exits, exits[-700:])
         await pg.evaluate("() => { S.stage = 'seed'; goSetup(); }"); await pg.wait_for_timeout(200)
         st = await pg.inner_text('#stage-grid')
         check('Europe: the stage ranges on the set-up page are in euros', '€' in st and '$' not in st, st)

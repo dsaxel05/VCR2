@@ -17,7 +17,7 @@ ok('every figure that can feed a result has a source, a link and a date in each 
 ok('a figure with no trusted source says so', mdGet('round_pre_a', 'eu') == null && /No verified source/.test(mdNote('round_pre_a', 'eu')));
 S = blankState(); S.market = 'eu';
 ok('Europe: the European software index is shown but does not feed (not yet a trusted source), so the built-in multiple is used',
-  mdGet('exit_multiple').value === 2.1 && mdFeed('exit_multiple') == null && /not yet on VCR2’s list of trusted/.test(mdNote('exit_multiple')) && defaultExitMultiple() === 8);
+  mdGet('exit_multiple').value === MARKET_BUILTIN.items.exit_multiple.eu.value && mdFeed('exit_multiple') == null && /not yet on VCR2’s list of trusted/.test(mdNote('exit_multiple')) && defaultExitMultiple() === 8);
 ok('Europe: the PitchBook pre-seed and seed median is shown in euros, never fed', mdGet('round_pre_seed').value === 4800000 && mdGet('round_pre_seed').kind === 'vc' && !MD_ITEMS.find(x => x.id === 'round_pre_seed').feeds);
 
 /* stages, checklist, rules and exit routes follow the market */
@@ -34,7 +34,7 @@ S = blankState(); S.stage = 'b'; S.market = 'eu'; S.model = 'ai_app';
 ok('Europe, AI application: the AI Act item and rule appear', checklistItems(true).some(x => x.id === 'ai_act') && /AI Act/.test(marketRulesHTML()) && !/DORA/.test(marketRulesHTML()));
 S.model = 'saas';
 ok('Europe, SaaS: no AI Act item', !checklistItems(true).some(x => x.id === 'ai_act') && !/AI Act/.test(marketRulesHTML()));
-ok('Europe: rules and exit routes cite their sources', /eur-lex\.europa\.eu/.test(marketRulesHTML()) && /139\/2004/.test(marketExitsHTML()) && /2\.1x next-year revenue/.test(marketExitsHTML()));
+ok('Europe: rules and exit routes cite their sources', /eur-lex\.europa\.eu/.test(marketRulesHTML()) && /139\/2004/.test(marketExitsHTML()) && marketExitsHTML().includes(MARKET_BUILTIN.items.exit_multiple.eu.value.toFixed(1) + 'x next-year revenue'));
 S.market = 'us';
 ok('US: rules and exit routes cite their sources', /sec\.gov/.test(marketRulesHTML()) && /133\.9 million/.test(marketExitsHTML()) && /1202/.test(marketExitsHTML()) && !/GDPR \(/.test(marketRulesHTML()));
 
