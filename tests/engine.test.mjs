@@ -387,6 +387,8 @@ S = blankState();
 applyConfig(EMPTY_CONFIG());
 eq('all overrides cleared', [rubricVersion(), pp('runway_cliff', 'red'), tolOf('stated_arr', 2, 6).tol, MODELS.length], [RUBRIC.version, 9, 2, 4]);
 S = blankState();
+/* a title used inside a sentence keeps its acronyms: "deck arr" was printed in the memo */
+eq('a title inside a sentence keeps its capitals', ['Deck ARR does not match the financials', 'LTV:CAC', 'NRR as stated', 'Net revenue retention'].map(inSentence), ['deck ARR does not match the financials', 'LTV:CAC', 'NRR as stated', 'net revenue retention']);
 globalThis.__results = results;
 `;
 

@@ -26,13 +26,13 @@ function svgFrame(W, H, inner, label) {
 function yAxis(ticks, y, x0, x1, fmt) {
   return ticks.map(t => `<line class="grid${t === 0 ? ' base' : ''}" x1="${x0}" x2="${x1}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${x0 - 6}" y="${y(t) + 3.5}" text-anchor="end">${esc(fmt(t))}</text>`).join('');
 }
-/* the last label of a narrow chart ends at its edge, so it is never cut */
-const axText = (x, y, l, last) => `<text class="ax" x="${last && chartNarrow() ? 398 : x}" y="${y}" text-anchor="${last && chartNarrow() ? 'end' : 'middle'}">${esc(l)}</text>`;
-function xLabels(labels, x, yPos, every) {
+/* the last label ends at the edge of the chart (end), so it is never cut */
+const axText = (x, y, l, end) => `<text class="ax" x="${end || x}" y="${y}" text-anchor="${end ? 'end' : 'middle'}">${esc(l)}</text>`;
+function xLabels(labels, x, yPos, every, W) {
   const last = labels.length - 1, show = new Set();
   for (let i = 0; i <= last; i += every) show.add(i);
   if (!show.has(last)) { const prev = last - (last % every); if (last - prev < Math.ceil(every * 0.75)) show.delete(prev); show.add(last); }
-  return labels.map((l, i) => show.has(i) ? axText(x(i), yPos, l, i === last && last) : '').join('');
+  return labels.map((l, i) => show.has(i) ? axText(x(i), yPos, l, i === last && last > 0 && W - 2) : '').join('');
 }
 function legend(items) {
   return `<div class="legend">${items.map(i => `<span><i style="background:${i.c}${i.line ? ';height:2px;border-radius:1px' : ''}"></i>${esc(i.l)}</span>`).join('')}</div>`;
@@ -65,7 +65,7 @@ function chartBridge(bridge, mrrAt) {   /* mrrAt: month → MRR at month end, fo
       + (end != null ? `<br>MRR at month end ${money(end)} (ARR ${money(end * 12)})` : '');
     marks += `<rect class="hit" x="${L + band * i}" y="${T}" width="${band}" height="${H - T - B}" data-tip="${tipAttr(tip)}"/>`;
   });
-  const inner = yAxis(ticks, y, L, W - R, axisMoney) + marks + xLabels(rows.map(r => monthLabel(r.month)), x, H - 8, (rows.length > 14 ? 3 : 2) * (W < 760 ? 2 : 1));
+  const inner = yAxis(ticks, y, L, W - R, axisMoney) + marks + xLabels(rows.map(r => monthLabel(r.month)), x, H - 8, (rows.length > 14 ? 3 : 2) * (W < 760 ? 2 : 1), W);
   return svgFrame(W, H, inner, 'Monthly MRR bridge') + legend([
     { c:'var(--c-new)', l:'New logos' }, { c:'var(--c-exp)', l:'Expansion' }, { c:'var(--c-react)', l:'Reactivation' },
     { c:'var(--c-con)', l:'Contraction' }, { c:'var(--c-churn)', l:'Churn' }, { c:'var(--t0)', l:'Net', line:true }]);
@@ -89,7 +89,7 @@ function chartLine(labels, values, opts = {}) {
   const ref = opts.ref != null ? `<line class="refline" x1="${L}" x2="${W - R}" y1="${y(opts.ref)}" y2="${y(opts.ref)}"/><text class="ax refl" x="${W - R}" y="${y(opts.ref) - 5}" text-anchor="end">${esc(opts.refLabel || '')}</text>` : '';
   const inner = yAxis(ticks, y, L, W - R, fmt) + ref + `<path d="${area}" class="area" style="fill:${opts.color || 'var(--c-new)'}"/><path d="${path}" class="ln" style="stroke:${opts.color || 'var(--c-new)'}"/>`
     + `<circle cx="${last[0]}" cy="${last[1]}" r="4" class="enddot" style="fill:${opts.color || 'var(--c-new)'}"/>`
-    + xLabels(labels, x, H - 8, Math.max(1, Math.ceil(labels.length / (W < 760 ? 4 : 8)))) + hits;
+    + xLabels(labels, x, H - 8, Math.max(1, Math.ceil(labels.length / (W < 760 ? 4 : 8))), W) + hits;
   return svgFrame(W, H, inner, opts.label || 'Line chart');
 }
 
@@ -105,7 +105,7 @@ function chartFan(fan, which, opts = {}) {
   const med = 'M' + fan.map((f, t) => `${x(t).toFixed(1)},${y(f[k50]).toFixed(1)}`).join('L');
   const ref = opts.ref != null ? `<line class="refline" x1="${L}" x2="${W - R}" y1="${y(opts.ref)}" y2="${y(opts.ref)}"/><text class="ax refl" x="${W - R}" y="${y(opts.ref) - 5}" text-anchor="end">${esc(opts.refLabel || '')}</text>` : '';
   const hits = fan.map((f, t) => `<rect class="hit" x="${x(t) - (W - L - R) / fan.length / 2}" y="${T}" width="${(W - L - R) / fan.length}" height="${H - T - B}" data-tip="${tipAttr(`<b>Month ${t}</b><br>90th pct ${axisMoney(f[k90])}<br>Median ${axisMoney(f[k50])}<br>10th pct ${axisMoney(f[k10])}`)}"/>`).join('');
-  const xl = fan.map((_, t) => t % (W < 760 && fan.length > 25 ? 12 : 6) === 0 ? axText(x(t), H - 9, t === 0 ? 'now' : '+' + t + 'm', t === fan.length - 1) : '').join('');
+  const xl = fan.map((_, t) => t % (W < 760 && fan.length > 25 ? 12 : 6) === 0 ? axText(x(t), H - 9, t === 0 ? 'now' : '+' + t + 'm', t === fan.length - 1 && W - 2) : '').join('');
   const inner = yAxis(ticks, y, L, W - R, axisMoney) + `<polygon points="${top.concat(bot).join(' ')}" class="fanband" style="fill:${opts.color || 'var(--c-new)'}"/>` + ref
     + `<path d="${med}" class="ln" style="stroke:${opts.color || 'var(--c-new)'}"/>` + xl + hits;
   return svgFrame(W, H, inner, opts.label || 'Projection fan chart') + legend([{ c:opts.color || 'var(--c-new)', l:'Median path', line:true }, { c:'color-mix(in srgb, ' + (opts.color || 'var(--c-new)') + ' 25%, transparent)', l:'10th to 90th percentile' }]);

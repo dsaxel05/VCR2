@@ -1,4 +1,4 @@
-"""Smart fill in a background thread, in a real Chromium from file://: files are read in the thread (HTML on the page),
+"""Smart fill in a background thread, in a real Chromium from file://: files are read in the thread (HTML is read on the page, then analysed in the thread),
 the proposals are the same as when everything is read on the page, big files no longer block the page (target: no
 main-thread task over 100 ms), "Forget documents" stops the thread, no console error, zero network requests."""
 import os as _os, sys as _sys, base64, io, pathlib, zipfile
@@ -47,7 +47,7 @@ async def main():
         await pg.evaluate(start); await pg.evaluate(ADD, data); await read(pg)
         where = await pg.evaluate("() => SFS.files.map(f => [f.name, !!f.inWorker])")
         check('the thread started from a Blob URL (the policy allows worker-src blob:)', await pg.evaluate("() => !!_sfW && !_sfWBroken"))
-        check('every file but the HTML page was read in the thread', all(w == (not n.endswith('.html')) for n, w in where), where)
+        check('every file was analysed in the thread (the HTML page is only read on the page)', all(w for n, w in where), where)
         with_thread = await pg.evaluate(CANON)
         check('values were proposed', with_thread.count('"') > 200, len(with_thread))
         await pg.evaluate("() => sfForget()")

@@ -27,6 +27,7 @@ const clearPrint = () => { const p = $id('print-root'); if (p) p.textContent = '
 /* ── ESCAPING: every interpolation of user or model text goes through esc() ── */
 const ESC_MAP = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ESC_MAP[c]);
+const inSentence = t => String(t).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());   /* a title inside a sentence: "Deck ARR…" → "deck ARR…" */
 
 /* ── TRUSTED TYPES: the one audited way into the page's HTML parser and into a Worker ──
    The CSP asks the browser to refuse any other string on its way into the HTML parser, the XML parser or a worker.
@@ -1548,7 +1549,7 @@ function buildQuestions(D, checks, sc, ctx) {
 
   /* Missing required inputs */
   SECTIONS.forEach(sec => visibleFields(sec).forEach(f => {
-    if (f.req && !fieldIsFilled(f)) q.push({ p:2, fam:'missing_inputs', tag:'Missing input: ' + sec.label, text:`Obtain ${f.lbl.toLowerCase()}. Several derived metrics cannot be computed without it.` });
+    if (f.req && !fieldIsFilled(f)) q.push({ p:2, fam:'missing_inputs', tag:'Missing input: ' + sec.label, text:`Obtain ${inSentence(f.lbl)}. Several derived metrics cannot be computed without it.` });
   }));
 
   /* Suppressed metrics: say so out loud rather than scoring noise */
@@ -1561,7 +1562,7 @@ function buildQuestions(D, checks, sc, ctx) {
     .forEach(d => {
       const worst = d.metrics.filter(m => m.score != null).sort((a, b) => a.score - b.score)[0];
       q.push({ p:2, fam:'weak_dimensions', tag:'Weak dimension: ' + d.label, text:worst
-        ? `${d.label} scores ${d.score}. The binding constraint is ${worst.label.toLowerCase()} at ${worst.value} against a ${worst.bench} bar. Establish whether this is structural or a timing artefact.`
+        ? `${d.label} scores ${d.score}. The binding constraint is ${inSentence(worst.label)} at ${worst.value} against a ${worst.bench} bar. Establish whether this is structural or a timing artefact.`
         : `${d.label} scores ${d.score}. Work out which underlying metric is driving it.` });
     });
 
@@ -1573,7 +1574,7 @@ function buildQuestions(D, checks, sc, ctx) {
   const VERIFIABLE = ['growth_yoy','nrr','grr','gross_margin','runway','burn_multiple','cac_payback','ltv_cac','magic_number','top5_conc','logo_ret','arr_per_fte','rule40','quick_ratio','services_pct','hype_ratio'];
   sc.dimensions.flatMap(d => d.metrics.filter(m => VERIFIABLE.includes(m.key) && m.score != null && m.evidence != null && m.evidence < sx('questionUnverified')).map(m => ({ ...m, w:(m.weight || 1) * d.weight })))
     .sort((a, b) => b.w - a.w).slice(0, sx('questionMaxUnverified'))
-    .forEach(m => q.push({ p:3.5, fam:'unverified_inputs', tag:'Unverified input: ' + m.label, text:`Could you share the underlying data behind ${m.label.toLowerCase()} (${m.value})? We would like to tie it to a system export or statement rather than a summary.` }));
+    .forEach(m => q.push({ p:3.5, fam:'unverified_inputs', tag:'Unverified input: ' + m.label, text:`Could you share the underlying data behind ${inSentence(m.label)} (${m.value})? We would like to tie it to a system export or statement rather than a summary.` }));
 
   /* Confirmatory diligence that every deal should include. */
   const LED = S.ledger ? ledgerAnalytics(S.ledger) : null;
@@ -1611,7 +1612,7 @@ function buildDataRequests(D, checks, sc) {
   if (gv('deferred_revenue')) add('deferred_rollforward', 'Deferred revenue roll-forward with the contract terms that generated it.');
   if (gv('ar_over_90')) add('aged_ar', 'Aged receivables report by customer.');
   if (gs('soc2') !== 'Type II') add('soc2', 'Current SOC 2 report or the auditor engagement letter and target date.');
-  checks.filter(c => c.sev === 'major').forEach(c => add('workings', `Supporting workings for ${c.title.toLowerCase()}.`));
+  checks.filter(c => c.sev === 'major').forEach(c => add('workings', `Supporting workings for ${inSentence(c.title)}.`));
   (S.requests || []).forEach(x => { if (!r.includes(x)) r.push(x); });   /* documents the user added (Smart fill guide) */
   return cfgRequests(r, D);
 }

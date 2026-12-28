@@ -197,7 +197,7 @@ async function flImport() {
   const pick = id => [...(($id(id) || {}).files || [])];
   const raw = pick('fl-files').concat(pick('fl-folder')), sheetF = pick('fl-sheet')[0], source = ($id('fl-src') || {}).value || 'import';
   if (!raw.length && !sheetF) { toast('Choose decks, a folder or a spreadsheet first.', 'err'); return; }
-  const files = []; for (const f of raw.slice(0, 400)) { if (f.size > 25e6) { FS.log.push({ name:f.name, text:'skipped: larger than 25 MB' }); continue; } const rel = f.webkitRelativePath || ''; files.push({ name:f.name, dir:rel.split('/').length > 2 ? rel.split('/').slice(-2, -1)[0] : '', bytes:new Uint8Array(await f.arrayBuffer()), type:f.type }); }
+  const files = []; for (const f of raw.slice(0, 400)) { if (f.size > SF_LIMIT.file) { FS.log.push({ name:f.name, text:'skipped: larger than 60 MB' }); continue; } const rel = f.webkitRelativePath || ''; files.push({ name:f.name, dir:rel.split('/').length > 2 ? rel.split('/').slice(-2, -1)[0] : '', bytes:new Uint8Array(await f.arrayBuffer()), type:f.type }); }
   /* one company per subfolder, else one per file */
   const groups = new Map(); for (const f of files) { const k = f.dir || f.name; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
   let rows = [];

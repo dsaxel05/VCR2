@@ -159,6 +159,13 @@ async def main():
         await pg.evaluate("setHTML(document.getElementById('print-root'), memoHTML(S.result))")
         await pg.emulate_media(media='print')
         await pg.pdf(path=_paths.SHOTS + 't_memo.pdf', format='A4', print_background=True)
+        # both paper sizes (margins off): the summary fits the first page, so no page is left almost blank
+        old = pg.viewport_size
+        for size, w, h in (('A4', 794 - 106, 1123 - 106), ('Letter', 816 - 106, 1056 - 106)):
+            await pg.set_viewport_size({'width': w, 'height': h})
+            tall = await pg.evaluate("() => document.getElementById('pm-1').getBoundingClientRect().bottom - document.getElementById('print-root').getBoundingClientRect().top")
+            print('memo summary on', size, round(tall), 'of', h); assert tall <= h, f'the memo summary spills over the first {size} page'
+        await pg.set_viewport_size(old)
         await pg.screenshot(path=_paths.SHOTS + 't_memo_print.png', full_page=True)
         await pg.emulate_media(media='screen')
 

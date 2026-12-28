@@ -5,7 +5,7 @@
    engine), from a Blob URL as the policy allows (worker-src blob:). It gets the field catalogue and the owner's
    settings as plain data, so its results are the same as the page's. Document text stays in the thread: the page
    receives only the file summary, the proposals and the unmatched numbers. "Forget documents" stops the thread,
-   which drops everything it read. HTML needs the page's own parser and is read on the page; if the thread cannot
+   which drops everything it read. HTML needs the page's own parser: it is read on the page and analysed in the thread; if the thread cannot
    start or fails, every file is read on the page, with the same results.
    ═══════════════════════════════════════════════════════════════ */
 let _sfW = null, _sfWBroken = false, _sfWSeq = 0, _sfWId = 0, _sfWCtx = null;
@@ -48,7 +48,8 @@ function sfWorkerMain() {
         _sfNeedsPage = false;
         const res = await sfReadFile(m.u8, m.name);
         if (_sfNeedsPage) { docs.delete(m.id); out = { page:true }; } else { docs.set(m.id, res); out = answer(res, m); }
-      } else if (m.op === 'extract') { const res = docs.get(m.id); out = res ? answer(res, m) : { page:true }; }
+      } else if (m.op === 'doc') { docs.set(m.id, m.res); out = answer(m.res, m); }   /* read on the page (HTML), analysed here */
+      else if (m.op === 'extract') { const res = docs.get(m.id); out = res ? answer(res, m) : { page:true }; }
     } catch (x) { out = { err:String((x && x.message) || x).slice(0, 160) }; }
     self.postMessage(Object.assign({ seq:m.seq }, out));
   };
@@ -102,7 +103,9 @@ function sfWorkerCtxData() {
 async function sfReadInWorker(f, u8) {
   if (!sfWorker()) return false;
   f.wid = f.wid || ++_sfWId;
-  const r = await sfWorkerAsk({ op:'read', id:f.wid, u8, name:f.name.split('/').pop(), model:S.model, as:f.as || null, ccy:sfHome() });
+  const name = f.name.split('/').pop(), how = { id:f.wid, model:S.model, as:f.as || null, ccy:sfHome() };
+  let r = await sfWorkerAsk({ op:'read', u8, name, ...how });
+  if (r.page) r = await sfWorkerAsk({ op:'doc', res:await sfReadFile(u8, name), ...how });   /* HTML: only the reading needs the page */
   if (r.err === 'timeout') {
     f.inWorker = false; f.extract = null; f.children = null; f.unmapped = [];
     f.res = { file:f.name.split('/').pop(), size:u8.length, ok:false, code:'timeout', why:SF_WHY.timeout };

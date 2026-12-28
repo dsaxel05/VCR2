@@ -2,7 +2,7 @@
    REPORT, IN PICTURES — the gap chart, the picture on each card of the overview, and the walkthrough (the report told in a few
    full screens). Every figure comes from the run (R): nothing is computed here that the sections do not already show.
    ═══════════════════════════════════════════════════════════════ */
-const GAP_NAME = { stated_arr:'ARR', led_arr:'ARR against the ledger', stated_customers:'Customers' };
+const GAP_NAME = { stated_arr:'ARR', ledger_arr_now:'ARR against the ledger', stated_customers:'Customers' };
 const _gapNum = c => c && c.sev !== 'ok' && typeof c.rawStated === 'number' && typeof c.rawComputed === 'number' && isFinite(c.rawStated) && isFinite(c.rawComputed);
 /* The discrepancies that have two figures, the serious ones first, then the widest. */
 function gapRows(checks) {
