@@ -47,8 +47,6 @@ function sfClassify(doc) {
   return { type:top.score > 0 ? top.id : 'unknown', role:top.score > 0 ? top.role : 'unknown', conf, ranked:ranked.slice(0, 4) };
 }
 const sfDocText = (doc, sep) => doc.blocks.map(b => b.text || (b.rows || []).slice(0, 200).map(r => r.join(sep || ' ')).join('\n')).join('\n');
-/* the currency the form is in: euros when the analysis is set to Europe */
-const sfHome = opts => (opts && opts.ccy) || (typeof mktId === 'function' && mktId() === 'eu' ? 'EUR' : 'USD');
 /* the words after a figure that make it a quarter's or a year's */
 const SF_SPAN = /^\s*(?:net|gross)?\s*(?:(?:in|for|during|over|across|on|sur|au|pour)\s+(?:the\s+|le\s+|l['’])?(?:(?:last|past|full|first|second|third|fourth|dernier|whole)\s+)?(?:q[1-4]\b|t[1-4]\b|quarter|trimestre|h[12]\b|half|fy|year|ann[ée]e|(?:3|three|6|six|12|twelve) months)|(?:a|per|each) (?:quarter|year)|\/ ?(?:q|qtr|yr|year)\b|par (?:trimestre|an)\b)/i;
 /* a unit written beside a figure or in a header: "USD m", "($k)", "k€", "in €000" */
@@ -787,7 +785,6 @@ function sfScore(c, fld, dict) {
   s = Math.min(s, cap);
   return { score:Math.round(s * 1000) / 1000, tier:s >= th.high ? 'High' : s >= th.medium ? 'Medium' : s >= th.low ? 'Low' : null, why };
 }
-const sfOwn = () => (typeof CFG !== 'undefined' && CFG && CFG.settings && CFG.settings.smartfill) || {};
 
 /* ── the fields Smart fill can fill: read from the form at run time (S10) ── */
 function sfFields(model) {

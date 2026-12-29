@@ -14,6 +14,7 @@ import path from 'path';
 import vm from 'vm';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import { smartfillEngine } from '../_harness.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -109,9 +110,13 @@ console.log('Source guards');
   }
   /* 5. The hashes in the CSP are the SHA-256 of the inline script blocks of this build */
   const { d } = parse(INDEX);
-  const want = indexScripts.map(b => "'sha256-" + crypto.createHash('sha256').update(b, 'utf8').digest('base64') + "'").sort();
-  ok('index.html: script-src-elem hashes equal the SHA-256 of every inline script block', JSON.stringify([...(d['script-src-elem'] || [])].sort()) === JSON.stringify(want), [d['script-src-elem'], want]);
-  ok('index.html: script-src hashes equal the SHA-256 of every inline script block', JSON.stringify([...(d['script-src'] || [])].sort()) === JSON.stringify(want), [d['script-src'], want]);
+  /* …and of Smart fill's engine, the one script kept in a file of its own (assets/smartfill-engine.css, run by sfLoad) */
+  const engine = smartfillEngine();
+  ok('Smart fill\'s engine file is one CSS string and nothing else', /^@charset "utf-8";\r?\n#sf-code\{--code:"(?:[^"\\]|\\[^])*"\}\r?\n$/.test(read('assets/smartfill-engine.css')) && engine.length > 100000, engine.length);
+  ok('exactly one place turns text into a script: sfLoad', Object.entries(SRC).filter(([, t]) => /createScript\(/.test(t)).map(([f]) => f).join() === 'src/smartfill-worker.js');
+  const want = [...indexScripts, engine].map(b => "'sha256-" + crypto.createHash('sha256').update(b, 'utf8').digest('base64') + "'").sort();
+  ok('index.html: script-src-elem hashes equal the SHA-256 of every inline script block and of the engine file', JSON.stringify([...(d['script-src-elem'] || [])].sort()) === JSON.stringify(want), [d['script-src-elem'], want]);
+  ok('index.html: script-src hashes equal the SHA-256 of every inline script block and of the engine file', JSON.stringify([...(d['script-src'] || [])].sort()) === JSON.stringify(want), [d['script-src'], want]);
 }
 
 /* 4b. Deal flow's own page keeps the same strict policy; only the Google Workspace APIs and the intake service are added */

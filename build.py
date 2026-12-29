@@ -9,13 +9,17 @@ src = root/'src' if (root/'src'/'shell.html').exists() else root
 shell = (src/'shell.html').read_text(encoding='utf-8')
 css_files = ['style-tokens.css', 'style.css', 'style-v4.css', 'style-studio.css', 'style-identity.css', 'style-ledger.css']
 js_files = ['core.js', 'provenance.js', 'util.js', 'ledger.js', 'series.js', 'deal.js', 'market.js', 'sim.js', 'sim-async.js', 'patterns.js', 'checklist.js',
-            'library.js', 'config.js', 'account.js', 'account-sync.js', 'account-vault.js', 'account-ui.js', 'account-lib.js', 'owner.js', 'owner-settings.js', 'owner-diff.js', 'theme.js', 'icons.js', 'charts.js', 'report-visual.js', 'report.js', 'fixlinks.js', 'exports.js', 'sfw-begin', 'xlsx.js', 'smartfill-io.js', 'smartfill-pdf.js', 'smartfill-readers.js', 'smartfill-lang.js', 'smartfill-dict.js', 'smartfill-phrases.js', 'smartfill-engine.js', 'smartfill-resolve.js', 'sfw-end', 'smartfill-worker.js', 'ws-ocr.js', 'smartfill-ui.js', 'intel.js', 'intel-ui.js', 'studio.js', 'studio2.js', 'studio-details.js', 'studio-safety.js', 'studio-smartfill.js', 'studio-accounts.js', 'demo.js', 'motion.js', 'actions.js', 'boot.js']
+            'library.js', 'config.js', 'account.js', 'account-sync.js', 'account-vault.js', 'account-ui.js', 'account-lib.js', 'owner.js', 'owner-settings.js', 'owner-diff.js', 'theme.js', 'icons.js', 'charts.js', 'report-visual.js', 'report.js', 'fixlinks.js', 'exports.js', 'sfw-begin', 'xlsx.js', 'smartfill-io.js', 'sfw-end', 'smartfill-worker.js', 'ws-ocr.js', 'smartfill-ui.js', 'intel.js', 'intel-ui.js', 'studio.js', 'studio2.js', 'studio-details.js', 'studio-safety.js', 'studio-smartfill.js', 'studio-accounts.js', 'demo.js', 'motion.js', 'actions.js', 'boot.js']
+# Smart fill's readers and engine are not in index.html: the page loads them from assets/smartfill-engine.css when the source material page opens
+# (Axel's decision of 2026-12-29, to keep the page light). flow.html still carries them.
+sf_files = ['smartfill-pdf.js', 'smartfill-readers.js', 'smartfill-lang.js', 'smartfill-dict.js', 'smartfill-phrases.js', 'smartfill-engine.js', 'smartfill-resolve.js']
 css = '\n'.join((src/f).read_text(encoding='utf-8') for f in css_files if (src/f).exists())
-# the Smart fill reader and engine also run in a background thread, built at run time from the text between these two markers
+sf_code = '\n'.join((src/f).read_text(encoding='utf-8') for f in sf_files)
+# the Smart fill reader and engine also run in a background thread, built at run time from the text between these two markers (and the engine file)
 SFW = {'sfw-begin': "void 'SFW{';", 'sfw-end': "void '}SFW';"}
 js = '\n'.join(SFW[f] if f in SFW else (src/f).read_text(encoding='utf-8') for f in js_files if f in SFW or (src/f).exists())
 if not (len(sys.argv) > 1 and sys.argv[1] == '--readable'):
-    css = strip_css(css); js = strip_js(js, html=True, tight=True)
+    css = strip_css(css); js = strip_js(js, html=True, tight=True); sf_code = strip_js(sf_code, html=True, tight=True)
     # The copyright notice is a comment, so stripping would drop it from the shipped page: put it back.
     js = '/* © 2026 Axel De Sousa. All rights reserved. Proprietary licence (see LICENSE) · github.com/dsaxel05/VCR2 */\n' + js
 assert '</script' not in js.lower().replace('<\\/script', ''), 'raw </script> inside JS'
@@ -80,8 +84,15 @@ import hashlib, base64
 blocks = re.findall(r'<script>(.*?)</script>', out, flags=re.S)
 assert blocks and '@@SCRIPT_HASHES@@' in out, 'the shell needs its inline scripts and the @@SCRIPT_HASHES@@ slot in the policy'
 assert not re.search(r'<script\s+[^>]', out), 'a <script> with attributes would not be covered by the hashes'
+# The engine file is text inside a CSS string: a stylesheet is the one kind of file that a page opened straight from disk may read, and the policy
+# already allows the page's own. Its code runs only as an inline script whose SHA-256 is in the list below, so any other text is refused.
+sf_code = '/* © 2026 Axel De Sousa. All rights reserved. Proprietary licence (see LICENSE) · github.com/dsaxel05/VCR2 */\n' + sf_code.strip('\n') + '\n'
+assert not re.search(r'[\r\0\f]', sf_code), 'the engine file needs plain text'
+out = out.replace("'@@SF_ENGINE@@'", json.dumps(hashlib.sha256(sf_code.encode('utf-8')).hexdigest()[:12]))
+blocks = re.findall(r'<script>(.*?)</script>', out, flags=re.S) + [sf_code]
 hashes = ' '.join("'sha256-" + base64.b64encode(hashlib.sha256(b.encode('utf-8')).digest()).decode('ascii') + "'" for b in blocks)
 out = out.replace('@@SCRIPT_HASHES@@', hashes)   # fills script-src and script-src-elem
+(root/'assets'/'smartfill-engine.css').write_text('@charset "utf-8";\n#sf-code{--code:"' + sf_code.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\a ') + '"}\n', encoding='utf-8', newline='\n')
 if test_out:
     test_out.write_text(out, encoding='utf-8', newline='\n'); print('built TEST page', test_out); sys.exit(0)
 (root/'index.html').write_text(out, encoding='utf-8', newline='\n')  # LF everywhere: CI compares builds byte for byte
@@ -103,7 +114,7 @@ if (src/'flow-shell.html').exists():
         fshell = re.sub(r'<!--.*?-->', '', fshell, flags=re.S); fshell = re.sub(r'(?m)^[ \t]+', '', fshell)
     assert '</script' not in fjs.lower().replace('<\\/script', ''), 'raw </script> inside flow JS'
     fout = fshell.replace('/*@@CSS@@*/', fcss).replace('/*@@JS@@*/', fjs).replace('@@SITE_URL@@', site)
-    fout = fout.replace("'@@ACCOUNT_REGIONS@@'", json.dumps(json.dumps(regions))).replace("'@@WS_SITE@@'", json.dumps(json.dumps(WS_SITE)))
+    fout = fout.replace("'@@ACCOUNT_REGIONS@@'", json.dumps(json.dumps(regions))).replace("'@@WS_SITE@@'", json.dumps(json.dumps(WS_SITE))).replace("'@@SF_ENGINE@@'", "''")
     hosts = ' '.join(r['url'] for r in regions)
     if WS_SITE.get('intake'): hosts += ' ' + WS_SITE['intake']
     fout = fout.replace('@@FLOW_HOSTS@@', hosts.strip())

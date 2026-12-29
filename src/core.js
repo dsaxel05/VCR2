@@ -34,6 +34,7 @@ const inSentence = t => String(t).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase(
    Callers escape their own text with esc(); the policy itself only marks the string as app-made. */
 const TT = globalThis.trustedTypes && trustedTypes.createPolicy('vcr2', {
   createHTML: s => s,
+  createScript: s => s,   /* Smart fill's engine only (sfLoad): the policy runs it only if its SHA-256 is the one listed in this page */
   createScriptURL: u => { if (!/^blob:/.test(u) && u !== new URL('vendor/ocr/vcr2-ocr.js', location.href).href) throw new TypeError('Only a blob or the OCR thread may start a worker'); return u; }
 });
 const htmlOf = s => TT ? TT.createHTML(s) : s;

@@ -11,7 +11,14 @@ export const root = existsSync(join(here, 'index.html')) ? here : join(here, '..
 
 export function appSource() {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  return html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
+  const js = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
+  return js.replace("void '}SFW'", () => smartfillEngine() + "\n;void '}SFW'");   /* as in flow.html, and as the page is once Smart fill has loaded */
+}
+
+/* Smart fill's readers and engine, as the page reads them from assets/smartfill-engine.css */
+export function smartfillEngine() {
+  const css = readFileSync(join(root, 'assets', 'smartfill-engine.css'), 'utf8');
+  return css.slice(css.indexOf('--code:"') + 8, css.lastIndexOf('"}')).replace(/\\(?:([0-9a-f]{1,6})\s?|([^]))/gi, (m, h, c) => h ? String.fromCodePoint(parseInt(h, 16)) : c);
 }
 
 export function installStubs() {

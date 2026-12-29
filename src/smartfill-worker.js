@@ -10,6 +10,30 @@
    ═══════════════════════════════════════════════════════════════ */
 let _sfW = null, _sfWBroken = false, _sfWSeq = 0, _sfWId = 0, _sfWCtx = null;
 const _sfWJobs = new Map();
+/* ── the engine file: the readers, the dictionary and the engine are loaded when the source material page opens, from this same
+   site or the same folder on disk (assets/smartfill-engine.css, written by build.py). It holds the code as text; the browser
+   runs it only if it is exactly the text this page was built with. Deal flow (flow.html) carries the engine itself. ── */
+const SF_ENGINE = '@@SF_ENGINE@@';
+let _sfCode = '', _sfLoading = null;
+const sfReady = () => typeof sfExtract === 'function';
+function sfLoad() {
+  if (sfReady()) return Promise.resolve(true);
+  return _sfLoading = _sfLoading || new Promise(done => {
+    const l = document.createElement('link'), at = document.createElement('i');
+    const end = () => {
+      try {
+        const t = getComputedStyle(at).getPropertyValue('--code').trim();
+        const code = t.slice(1, -1).replace(/\\(?:([0-9a-f]{1,6})\s?|([^]))/gi, (m, hex, c) => hex ? String.fromCodePoint(parseInt(hex, 16)) : c);
+        if (code.length > 1000) { const s = document.createElement('script'); s.textContent = TT ? TT.createScript(code) : code; document.head.append(s); s.remove(); if (sfReady()) _sfCode = code; }
+      } catch (e) {}
+      l.remove(); at.remove(); if (!sfReady()) _sfLoading = null;   /* the next try starts afresh */
+      done(sfReady());
+    };
+    at.id = 'sf-code'; at.hidden = true; document.body.append(at);
+    l.rel = 'stylesheet'; l.onload = end; l.onerror = end; l.href = 'assets/smartfill-engine.css' + (/^http/.test(location.protocol) ? '?v=' + SF_ENGINE : '');
+    document.head.append(l);
+  });
+}
 const SF_W_WAIT = 60000;   /* a thread that has not answered in a minute is stopped; the file is reported as too slow */
 
 /* the worker's code: the two parsers the readers share with the rest of the app (util.js), the marked part of the
@@ -18,7 +42,7 @@ function sfWorkerSource(text) {
   const a = "'SFW" + "{'", b = "'}SFW" + "'", i = String(text || '').indexOf(a), j = i < 0 ? -1 : text.indexOf(b, i);
   if (i < 0 || j < 0) return null;
   return [parseCSV, parseJSONLimited].map(f => f.toString()).join('\n') + '\n'
-    + text.slice(text.indexOf(';', i) + 1, text.lastIndexOf('void', j)) + '\n;(' + sfWorkerMain.toString() + ')();';
+    + text.slice(text.indexOf(';', i) + 1, text.lastIndexOf('void', j)) + '\n' + _sfCode + '\n;(' + sfWorkerMain.toString() + ')();';
 }
 /* runs inside the thread only */
 function sfWorkerMain() {
@@ -55,6 +79,7 @@ function sfWorkerMain() {
   };
 }
 function sfWorker() {
+  if (!sfReady()) return null;
   if (_sfW || _sfWBroken) return _sfW;
   try {
     if (typeof Worker !== 'function' || typeof document === 'undefined' || !document.scripts) { _sfWBroken = true; return null; }

@@ -10,6 +10,7 @@ const sfDraft = () => { const s = ST.draft.settings; return s.smartfill = s.smar
 const sfSaveDraft = () => { _sfDict = null; saveStudioDraft(); };
 let _sfStFilter = '', _sfStSample = 'ARR: $4.2M\nNet burn: $310k per month\nTarget: $9M ARR by end of 2027', _sfStLabel = 'Net dollar retention';
 function paneStSmartfill() {
+  if (!sfReady()) { sfLoad().then(ok => { if (ok) renderStudioPane(); else setHTML($id('sf-st-wait'), SF_NO_ENGINE); }); return '<p id="sf-st-wait" class="pg-desc">Loading the dictionary…</p>'; }
   const d = sfDraft(), th = Object.assign({ high:0.82, medium:0.62, low:0.45 }, d.thresholds || {}), dict = sfDict();
   const q = _sfStFilter.trim().toLowerCase(), list = ALL_FIELDS().filter(f => dict.has(f.id) && !dict.get(f.id).skip && (!q || (f.id + ' ' + f.lbl).toLowerCase().includes(q))).slice(0, 60);
   const sw = (k, label, def) => `<label class="api-check"><input type="checkbox" ${(d[k] != null ? d[k] : def) ? 'checked' : ''} data-change="sfStSwitch" data-a="${k}"> ${esc(label)}</label>`;

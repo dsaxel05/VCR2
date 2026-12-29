@@ -24,7 +24,7 @@ Smart fill is an optional, offline, deterministic document reader. It opens the 
 
 **S10 The field catalogue is read at run time** from `SECTIONS` plus custom inputs, renamed labels (a renamed label becomes a synonym), hidden fields (skipped) and business-model gating (fields of other models skipped). Nothing is hard-coded.
 
-**S11 One self-contained `index.html`.** The sources are in `src/smartfill-*.js`, listed in `build.py`. No external library: the zip reader uses `DecompressionStream`, and XML, PDF and the Office formats have in-house readers.
+**S11 Loaded when used.** The readers, the dictionary and the engine are built into `assets/smartfill-engine.css`, which the page loads from its own site (or folder) when the source material page opens. A stylesheet is the one kind of file a page opened from disk may read: the code is text inside a CSS string, and the browser runs it only if its SHA-256 is the one written in the page's security policy. Deal flow (`flow.html`) carries the same code inside the page. The sources are in `src/smartfill-*.js`, listed in `build.py`. No external library: the zip reader uses `DecompressionStream`, and XML, PDF and the Office formats have in-house readers.
 
 **S12 Deterministic.** The same files give the same output in any drop order. No `Math.random` or `Date.now` in decisions, and ties are broken by stable keys. The background thread runs the same code and gives byte-identical proposals (tested on every fixture).
 
@@ -45,7 +45,7 @@ Smart fill is an optional, offline, deterministic document reader. It opens the 
 
 ## Where it runs
 
-Reading and extraction run in a background thread (a Web Worker from a Blob URL, as the page's security policy allows), so a large file does not freeze the page. The thread is built at run time from the page's own code: `build.py` places two markers around the reader and the engine, and `src/smartfill-worker.js` starts the thread from that part of the page. The thread gets the field catalogue and the owner's settings as plain data. It returns only the file summary, the proposals and the unmatched numbers, never the document text. HTML needs the page's own parser, so it is read on the page, then analysed in the thread. If the thread cannot start or fails, every file is read on the page, with the same results. Tests: `tests/smartfill-worker.test.mjs` (a real thread, every fixture compared with the page) and `tests/browser/smartfill_worker_test.py`.
+Reading and extraction run in a background thread (a Web Worker from a Blob URL, as the page's security policy allows), so a large file does not freeze the page. The thread is built at run time from code already checked by the page: the part between two markers that `build.py` places, plus the engine file (`src/smartfill-worker.js`). The thread gets the field catalogue and the owner's settings as plain data. It returns only the file summary, the proposals and the unmatched numbers, never the document text. HTML needs the page's own parser, so it is read on the page, then analysed in the thread. If the thread cannot start or fails, every file is read on the page, with the same results. Tests: `tests/smartfill-worker.test.mjs` (a real thread, every fixture compared with the page) and `tests/browser/smartfill_worker_test.py`.
 
 ## Tests
 

@@ -48,12 +48,14 @@ function renderSfIntake() {
         ${SFS.reading ? '' : `<details class="paste sf-paste"><summary>Or paste an e-mail, an update or a slide’s text</summary><textarea class="intake-ta" id="sf-paste" placeholder="We closed November at $3.1M ARR, up from $1.2M a year ago, with 64 customers and 16 months of runway."></textarea>
           <button type="button" class="btn btn-ghost btn-sm" data-click="sfPaste">Read this text</button></details>`}
         <ul class="sf-files" id="sf-files" aria-live="polite">${SFS.files.map(sfChipHTML).join('')}</ul>
-        <details class="more-options sf-guide" id="sf-guide"${SF_GUIDE_OPEN.v ? ' open' : ''}><summary><span>What can I drop, and what is still missing?</span></summary>${sfGuideHTML()}</details>
+        <details class="more-options sf-guide" id="sf-guide"${SF_GUIDE_OPEN.v ? ' open' : ''}><summary><span>What can I drop, and what is still missing?</span></summary><div id="sf-guide-body">${sfReady() ? sfGuideHTML() : ''}</div></details>
     </div>`);
+  if (!sfReady() && $id('page-intake').classList.contains('active')) sfLoad().then(ok => { const g = $id('sf-guide-body'); if (g) setHTML(g, ok ? sfGuideHTML() : `<p>${SF_NO_ENGINE}</p>`); });
   const gd = $id('sf-guide'); if (gd && gd.addEventListener) gd.addEventListener('toggle', () => { SF_GUIDE_OPEN.v = gd.open; });
   sfWireDrop();
 }
 const SF_GUIDE_OPEN = { v:false };
+const SF_NO_ENGINE = 'Smart fill could not load. Check your connection and reload the page. On a copy saved on your computer, keep the assets folder next to it.';
 const SF_TYPE_NAME = id => (sfGuide().find(g => g.id === id) || { name:id === 'unknown' ? 'Not recognised' : id }).name;
 function sfChipHTML(f, i) {
   const r = f.res, st = f.status || 'waiting', tiers = f.extract ? f.extract.proposals.reduce((a, p) => (a[p.tier] = (a[p.tier] || 0) + 1, a), {}) : {};
@@ -171,6 +173,8 @@ function sfPaste() {
 }
 async function sfRead() {
   if (SFS.reading || !SFS.files.length) return;
+  if (!await sfLoad()) { toast(SF_NO_ENGINE, 'err'); return; }
+  if (SFS.reading) return;
   SFS.reading = true; SFS.cancel = false; renderSfIntake();
   await sfWorkerContext();
   for (const [i, f] of SFS.files.entries()) {

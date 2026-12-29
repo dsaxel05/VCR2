@@ -28,8 +28,10 @@ async def main():
     check('it comes first in the head, before any link, style or script', bool(first), head[:300])
     d = {x.strip().split(' ')[0]: x.strip().split(' ')[1:] for x in csp.split(';') if x.strip()}
     blocks = re.findall(r'<script>(.*?)</script>', html, flags=re.S)
-    want = sorted("'sha256-" + base64.b64encode(hashlib.sha256(b.encode('utf-8')).digest()).decode() + "'" for b in blocks)
-    check('script blocks: only the SHA-256 of this build\'s own inline scripts', sorted(d.get('script-src-elem', [])) == want and len(want) >= 2, [d.get('script-src-elem'), want])
+    engine = (ROOT / 'assets' / 'smartfill-engine.css').read_text(encoding='utf-8')   # Smart fill's engine: text in a CSS string, run by the page only if its hash is listed
+    engine = re.sub(r'\\(?:([0-9a-f]{1,6})\s?|(.))', lambda m: chr(int(m.group(1), 16)) if m.group(1) else m.group(2), engine[engine.index('--code:"') + 8:engine.rindex('"}')], flags=re.S | re.I)
+    want = sorted("'sha256-" + base64.b64encode(hashlib.sha256(b.encode('utf-8')).digest()).decode() + "'" for b in blocks + [engine])
+    check('script blocks: only the SHA-256 of this build\'s own inline scripts and of its Smart fill engine file', sorted(d.get('script-src-elem', [])) == want and len(want) >= 2, [d.get('script-src-elem'), want])
     check('no script block carries attributes (a src= script would be outside the list)', not re.search(r'<script\s+[^>]', html))
     check("no 'unsafe-inline', 'unsafe-eval' or wildcard for script blocks", not any(x in ' '.join(d.get('script-src-elem', [])) for x in ["'unsafe-inline'", "'unsafe-eval'", '*', 'http:', 'https:', 'data:']))
     check("nothing may run text as code ('unsafe-eval' nowhere)", "'unsafe-eval'" not in csp and "'wasm-unsafe-eval'" not in csp)

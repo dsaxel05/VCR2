@@ -23,7 +23,7 @@ async def main():
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('request', lambda r: hosts.add(r.url.split('/')[2].split(':')[0]) if r.url.startswith('http') else None)
-        await pg.goto(BASE); await pg.wait_for_selector('#api-key', state='attached')
+        await pg.goto(BASE); await pg.wait_for_selector('#api-key', state='attached'); await pg.evaluate('() => sfLoad()')   # the readers load on demand
         title = await pg.title()
         rd = lambda f: pg.evaluate(READ, [base64.b64encode((FX / f).read_bytes()).decode(), f])
         h = await rd('deck-html.html')
