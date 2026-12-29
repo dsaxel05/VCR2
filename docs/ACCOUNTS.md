@@ -1,6 +1,6 @@
 # Accounts and the personal library (v5.2.0, optional)
 
-Signing in is never required and never blocks a feature. A guest keeps using VCR2 exactly as before: nothing leaves the browser.
+Signing in is never required and never blocks a feature. A guest keeps using VCR2 exactly as before: nothing leaves the browser unless they turn on AI assist.
 A visitor who chooses to sign in gets a private library: every analysis saved automatically, reopenable on any device, plus their comparables and preferences.
 For signed-in users only, the promise "your data never leaves your browser" changes: the structured analysis is stored in their account (rule A3). This is said on the sign-in dialog, on the Terms and privacy page, in the README and in [PRIVACY.md](PRIVACY.md).
 

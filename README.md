@@ -26,7 +26,7 @@
   <a href="https://github.com/dsaxel05/VCR2/actions/workflows/tests.yml"><img alt="Engine tests" src="https://github.com/dsaxel05/VCR2/actions/workflows/tests.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licence: proprietary" src="https://img.shields.io/badge/licence-proprietary-7a5a1f?style=flat-square"></a>
   <img alt="Dependencies: 0" src="https://img.shields.io/badge/dependencies-0-0e3b34?style=flat-square">
-  <img alt="As a guest, your data never leaves your browser" src="https://img.shields.io/badge/guest%20data-never%20leaves%20your%20browser-0e3b34?style=flat-square">
+  <img alt="Your data stays in your browser unless you turn on AI assist or an account" src="https://img.shields.io/badge/your%20data-stays%20in%20your%20browser%20unless%20you%20turn%20on%20AI%20or%20an%20account-0e3b34?style=flat-square">
 </p>
 
 <p align="center">
