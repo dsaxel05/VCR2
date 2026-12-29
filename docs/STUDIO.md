@@ -170,7 +170,6 @@ Every entry is validated when the site loads. A malformed or partly broken file 
 
 - **Accent**: brass (built in), garnet or emerald; it colours the lines and small accents.
 - **Frame**: a soft frame around the example card, the report header and dialogs, or a flatter one with a lighter shadow.
-- **Divider**: a line with a diamond, or a plain line. Version 7's look no longer draws this line.
 - **Default theme for visitors**: light (built in), dark, or follow the visitor's device. Visitors can still switch for themselves with the moon button.
 - **Text size**: Normal (built in: body 16 px, labels and table text 14 px), Large or Extra large. Visitors can change it for themselves with the **Aa** button; their choice wins in their own browser.
 - **Page scale**: 75% (built in: compact, with the type floors above), 90% or 100%. The two larger scales zoom the whole page (text, spacing, controls) by 1.2 and 1.33.

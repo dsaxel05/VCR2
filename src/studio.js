@@ -620,7 +620,7 @@ function paneStTexts() {
 }
 /* ── Look & feel: identity, default theme and brand colours, with a contrast guard ── */
 function paneStLook() {
-  const L = ST.draft.look || {}, acc = L.accent || 'brass', frame = L.frame || 'on', div = L.divider || 'diamond';
+  const L = ST.draft.look || {}, acc = L.accent || 'brass', frame = L.frame || 'on';
   const ACC_SW = { brass:['#0E3B34', '#B8934A', '#8E1F2F'], garnet:['#0E3B34', '#8E1F2F', '#8E1F2F'], emerald:['#0E3B34', '#1F7A5C', '#8E1F2F'] };
   const accCard = ([id, name]) => `<label class="look-card${acc === id ? ' sel' : ''}"><input type="radio" name="st-accent" value="${id}" ${acc === id ? 'checked' : ''} data-change="setLook" data-a="accent">
       <span class="look-sw" aria-hidden="true">${ACC_SW[id].map(c => `<i style="background:${c}"></i>`).join('')}</span>
@@ -641,8 +641,6 @@ function paneStLook() {
     <div class="look-grid" role="radiogroup" aria-label="Accent">${ACCENTS.map(accCard).join('')}</div>
     <div class="block-title" style="margin-top:16px">Frame</div>
     ${pill('frame', frame, [['on', 'Soft frame around the example card, the report header and dialogs'], ['off', 'Flatter, with a lighter shadow']])}
-    <div class="block-title" style="margin-top:16px">Divider</div>
-    ${pill('divider', div, [['diamond', 'Line with a diamond'], ['plain', 'Plain line']])}
     <div class="block-title" style="margin-top:16px">Default theme for visitors</div>
     <div class="look-themes" role="radiogroup" aria-label="Default theme">${[['light','Light (default)'],['dark','Dark'],['auto','Follow the visitor’s device']].map(([id, l]) => `<label class="look-pill${th === id ? ' sel' : ''}"><input type="radio" name="st-theme" value="${id}" ${th === id ? 'checked' : ''} data-change="setLook" data-a="theme"> ${esc(l)}</label>`).join('')}</div>
     <div class="block-title" style="margin-top:16px">Text size</div>
@@ -673,7 +671,7 @@ function paneStLook() {
     <div class="block-title" style="margin-top:16px">Your colours <span class="field-group-hint">optional; leave empty to keep the identity’s own</span></div>
     ${colour('brand', 'Ink and button colour, light theme', 'Text and the primary button. Text on it must stay readable.', '#0E3B34')}
     ${colour('brandDark', 'Ink and button colour, night theme', 'The same role in the night theme.', '#F3ECDD')}
-    ${colour('highlight', 'Line colour', 'Hairlines, frames and dividers. It is also used for small accents, so text on it must stay readable.', '#B8934A')}
+    ${colour('highlight', 'Line colour', 'Hairlines and frames. It is also used for small accents, so text on it must stay readable.', '#B8934A')}
     <p class="field-hint" style="margin-top:9px">Colours are checked against the WCAG 2.2 AA standard (4.5:1 for text). A colour that would make text hard to read is kept in your draft but not applied, and this page says why.</p>`;
 }
 /* Same rule as theme.js applies on the live site. */
@@ -702,7 +700,7 @@ function setLookView(id, on) {
 }
 function setLook(k, v) {
   ST.draft.look = ST.draft.look || {};
-  const dflt = { theme:'light', accent:'brass', frame:'on', divider:'diamond', text:'normal', page:'75', sidebar:'open', corners:'round', sizeTitle:'normal', sizeFigure:'normal', sizeQuestion:'normal' };
+  const dflt = { theme:'light', accent:'brass', frame:'on', text:'normal', page:'75', sidebar:'open', corners:'round', sizeTitle:'normal', sizeFigure:'normal', sizeQuestion:'normal' };
   if (v && v !== dflt[k]) ST.draft.look[k] = v; else delete ST.draft.look[k];
   saveStudioDraft(); renderStudioPane();
 }

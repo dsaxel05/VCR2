@@ -10,6 +10,7 @@ An independent review of version 7. No score, healthy range or deal-breaker chan
 - **Nothing read from a sentence is ticked for you any more.** Only sure figures from a table or an export are. The others wait for you, each beside its line, and one button ticks the sure ones.
 - **"What the company counts as ARR" is for information.** It is a definition, not a discrepancy: it no longer adds a minor or material point and never widens the range. Findings and the memo say it in one neutral line, and the question to the company stays.
 - **The privacy line says when something does leave**: "Nothing you enter leaves this browser unless you turn on AI assist or an account".
+- The Studio loses its "Divider" switch: the look of version 7 no longer draws that line. A saved configuration that has it still loads.
 - **Undo keeps your corrections**, and never writes into another analysis. Cancel stops at once. A scan shows its page number and can be stopped; figures read from pictures are never ticked in bulk.
 - **Charts can be read on a phone**: labels go from 8 or 9 to 12 or 13 px.
 - **The memo's summary fits the first page on US Letter too**; it left the second page almost blank.

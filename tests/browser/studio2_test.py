@@ -42,16 +42,16 @@ async def main():
         for t in ['look', 'anytext', 'constants', 'details', 'dimensions', 'stages', 'differs', 'advanced']:
             check(f'start page has a card for {t}', t in tabs, tabs)
 
-        # Look & feel: accent, frame, divider, ink colour and the way back; the page follows the draft
+        # Look & feel: accent, frame, ink colour and the way back; the page follows the draft
         await pg.evaluate("() => studioTab('look')"); await pg.wait_for_timeout(100)
         await pg.click('label.look-card:has(input[value="garnet"])'); await pg.wait_for_timeout(100)
         await pg.click('label.look-pill:has(input[name="st-frame"][value="off"])'); await pg.wait_for_timeout(100)
-        await pg.click('label.look-pill:has(input[name="st-divider"][value="plain"])'); await pg.wait_for_timeout(100)
+        check('Look: no switch for the line that the look no longer draws', await pg.locator('input[name="st-divider"]').count() == 0)
         d = await pg.evaluate("() => ST.draft.look")
-        check('Look: accent, frame and divider land in the draft', d.get('accent') == 'garnet' and d.get('frame') == 'off' and d.get('divider') == 'plain', d)
+        check('Look: accent and frame land in the draft', d.get('accent') == 'garnet' and d.get('frame') == 'off', d)
         await pg.evaluate("() => { applyConfig(normalizeConfig(ST.draft)); }"); await pg.wait_for_timeout(100)
-        a = await pg.evaluate("() => [document.documentElement.dataset.accent, document.documentElement.dataset.frame, document.documentElement.dataset.divider, document.documentElement.dataset.direction]")
-        check('Look: the page follows (garnet accent, no frame, plain divider, one identity)', a == ['garnet', 'off', 'plain', 'privatebank'], a)
+        a = await pg.evaluate("() => [document.documentElement.dataset.accent, document.documentElement.dataset.frame, document.documentElement.dataset.direction]")
+        check('Look: the page follows (garnet accent, no frame, one identity)', a == ['garnet', 'off', 'privatebank'], a)
         await pg.fill('input[aria-label="Ink and button colour, light theme as a hex code"]', '#112233'); await pg.keyboard.press('Tab'); await pg.wait_for_timeout(100)
         d = await pg.evaluate("() => ST.draft.look")
         check('Look: an ink colour lands in the draft', d.get('brand') == '#112233', d)
@@ -60,7 +60,6 @@ async def main():
         check('Look: the way back clears it', 'brand' not in d, d)
         await pg.click('label.look-card:has(input[value="brass"])'); await pg.wait_for_timeout(100)
         await pg.click('label.look-pill:has(input[name="st-frame"][value="on"])'); await pg.wait_for_timeout(100)
-        await pg.click('label.look-pill:has(input[name="st-divider"][value="diamond"])'); await pg.wait_for_timeout(100)
         d = await pg.evaluate("() => ST.draft.look")
         check('Look: the built-in choices are not stored as changes', not d, d)
         await pg.evaluate("() => { applyConfig(EMPTY_CONFIG()); }")
