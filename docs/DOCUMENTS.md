@@ -58,7 +58,7 @@ A number read from a deck, memo or founder update fills the **"as stated"** fiel
 
 ## After reading
 
-- **High** values are ticked, **Medium** values are shown unticked, **Low** values are listed as suggestions. Each row shows the file, the exact place (sheet and cell, page, slide or line), the quoted text and why it scored as it did.
+- **High** values are ticked when they come from a table, and left for you to tick when they are read from text; **Medium** values are shown unticked, **Low** values are listed as suggestions. Each row shows the file, the exact place (sheet and cell, page, slide or line), the quoted text and why it scored as it did.
 - A value you typed is never replaced unless you tick **overwrite** on that row. Figures from the ledger or the monthly financials are never replaced.
 - When two good sources disagree, nothing is filled and both are shown side by side as a **Conflict**: that disagreement is a diligence finding.
 - **Undo last Smart fill** puts the form back. **Forget documents** drops the documents from memory; the values you accepted stay, with their source line.

@@ -3,7 +3,7 @@
 import { appSource, installStubs } from './_harness.mjs';
 
 installStubs();
-(0, eval)(appSource() + '\n;globalThis.__r = { sfReadFile, sfExtract, sfResolveAll, sfApply, sfUndo, sfWhyEmpty, restorePayload, draftPayload, blankState, get S() { return S; }, set S(v) { S = v; } };');
+(0, eval)(appSource() + '\n;globalThis.__r = { sfReadFile, sfExtract, sfResolveAll, sfAuto, sfApply, sfUndo, sfWhyEmpty, restorePayload, draftPayload, blankState, get S() { return S; }, set S(v) { S = v; } };');
 const R = globalThis.__r, results = [], ok = (name, cond, got) => results.push({ name, ok:!!cond, got });
 const sheet = (file, sheetName, rows) => ({ ok:true, file, doc:{ file, kind:'xlsx', notes:[], blocks:[{ type:'table', rows, loc:sheetName, hints:{ sheet:sheetName } }] } });
 const lines = (file, text, kind) => ({ ok:true, file, doc:{ file, kind:kind || 'md', notes:[], blocks:text.split('\n').map((l, i) => { const m = /^(.+?): (.+)$/.exec(l); return m ? { type:'kv', text:l, rows:[[m[1], m[2]]], loc:`line ${i + 1}`, hints:{} } : { type:'para', text:l, loc:`line ${i + 1}`, hints:{} }; }) } });
@@ -25,6 +25,12 @@ res = R.sfResolveAll(X(upd), 'saas');
 ok('alone, cash from an investor update is Medium', row(res, 'cash_on_hand').tier === 'Medium', row(res, 'cash_on_hand').tier);
 res = R.sfResolveAll(X(upd, lines('cfo-reply.md', 'Dear investors\nCash as of 2026-09-30: $4,200,000')), 'saas');
 ok('two documents that agree raise it to High, and say so', row(res, 'cash_on_hand').tier === 'High' && /documents agree/.test(row(res, 'cash_on_hand').why.join(' ')), row(res, 'cash_on_hand'));
+/* ── what is ticked for the reader: only a sure figure read from a table (decision of 2026-12-29); one read from a sentence is for them to tick ── */
+ok('a sure figure from a table is ticked', R.sfAuto(row(R.sfResolveAll(X(model), 'saas'), 'cash_on_hand')) === true);
+ok('two sentences that agree are sure, and still not ticked', R.sfAuto(row(res, 'cash_on_hand')) === false);
+ok('a sentence that a table of another document confirms is ticked', R.sfAuto(row(R.sfResolveAll(X(upd, sheet('model.xlsx', 'P&L', [['Metric', 'LTM 2026-09-30 (actual)'], ['Cash and equivalents (closing)', '4,200,000']])), 'saas'), 'cash_on_hand')) === true);
+{ const said = R.sfResolveAll(X(lines('update.txt', 'We closed November at $3.1M ARR, up from $1.2M a year ago, with 64 customers.')), 'saas').rows;
+  ok('a pasted sentence gives sure figures, none of them ticked', said.filter(r => r.tier === 'High').length >= 2 && said.every(r => R.sfAuto(r) === false), said.map(r => [r.field, r.tier, R.sfAuto(r)])); }
 const old = sheet('model-2024.xlsx', 'P&L', [['Metric', 'FY2024 (actual)'], ['Gross margin', '61%']]), cur = lines('update.md', 'Hi all\nStatement period: 2026-09\nNPS: 41');
 res = R.sfResolveAll(X(old, cur), 'saas');
 ok('a figure from a much older document, that nothing newer gives, is listed but never ticked for you (Medium, "older document")', row(res, 'gross_margin') && row(res, 'gross_margin').tier === 'Medium' && /older document/.test(row(res, 'gross_margin').why.join(' ')), row(res, 'gross_margin'));

@@ -12,7 +12,7 @@ Smart fill is an optional, offline, deterministic document reader. It opens the 
 
 **S4 Privacy.** Files never leave the browser. Raw document text is never stored in drafts, `localStorage`, the library or the exported configuration. Only provenance is kept with a value: file name, location and a snippet of 160 characters or fewer (`S.prov`). The Studio publishes dictionary changes, never anybody's documents. Labels a visitor teaches stay in their own browser.
 
-**S5 A wrong fill is worse than an empty field.** Three tiers: High (ticked), Medium (shown, unticked), Low (listed under Suggestions, never ticked). Thresholds 0.82, 0.62 and 0.45, editable in the Studio.
+**S5 A wrong fill is worse than an empty field.** Three tiers: High (ticked when read from a table or an export; never when read from a sentence, a labelled line or a slide, unless a table of another document agrees), Medium (shown, unticked), Low (listed under Suggestions, never ticked). Thresholds 0.82, 0.62 and 0.45, editable in the Studio.
 
 **S6 Claims versus evidence.** A number read from a deck, memo, pitch, founder update or any narrative document goes to the matching `stated_*` field. It goes to the evidence field (`arr_now`, `gross_margin`...) only if the user ticks **also use as evidence** (off by default, tagged "Deck or memo"). Numbers from a system export, financial model, bank record or audited statement fill the evidence fields. See [METHODOLOGY.md § 1](METHODOLOGY.md#1-evidence-model).
 

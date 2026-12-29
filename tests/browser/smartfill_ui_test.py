@@ -53,10 +53,13 @@ async def run(b, vp, theme, label):
     await pg.click('#sf-read'); await pg.wait_for_selector('#page-sfreview.active', timeout=30000); await pg.wait_for_timeout(300)
     info = await pg.evaluate("""() => ({ rows:SFS.resolved.rows.length, high:SFS.resolved.rows.filter(r => r.tier === 'High').length,
       ticked:document.querySelectorAll('#sfreview-content input[data-change=sfTickRow]:checked').length,
-      medTicked:SFS.resolved.rows.filter(r => r.tier !== 'High' && r.ticked).length,
+      autoHigh:SFS.resolved.rows.filter(r => r.tier === 'High' && !r.prose && !(r.inconsistent || []).length).length, said:SFS.resolved.rows.filter(r => r.tier === 'High' && r.prose).length,
+      saidTicked:SFS.resolved.rows.filter(r => r.prose && r.ticked).length, medTicked:SFS.resolved.rows.filter(r => r.tier !== 'High' && r.ticked).length,
       unlabelled:[...document.querySelectorAll('#sfreview-content input, #sfreview-content select')].filter(e => !e.labels.length && !e.getAttribute('aria-label')).length,
       sideways:document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 })""")
-    check(f'{label}: the review lists the proposals; High rows ticked, Medium and Low never', info['rows'] >= 30 and info['ticked'] > 10 and info['medTicked'] == 0, info)
+    check(f'{label}: the review lists the proposals; sure rows from tables ticked, rows read from text, Medium and Low never', info['rows'] >= 30 and info['ticked'] == info['autoHigh'] >= 8 and info['said'] >= 2 and info['saidTicked'] == 0 and info['medTicked'] == 0, info)
+    await pg.click('button[data-click=sfTickSaid]')
+    check(f'{label}: one button ticks the sure ones read from text', await pg.evaluate("() => SFS.resolved.rows.filter(r => r.tier === 'High' && r.prose && !(r.inconsistent || []).length).every(r => r.ticked) && !document.querySelector('button[data-click=sfTickSaid]') && !SFS.resolved.rows.some(r => r.tier !== 'High' && r.ticked)"))
     check(f'{label}: every control on the review page has a label', info['unlabelled'] == 0, info)
     check(f'{label}: no sideways scroll', not info['sideways'], info)
     await pg.select_option('select[data-change=sfView][data-a=tier]', 'High')

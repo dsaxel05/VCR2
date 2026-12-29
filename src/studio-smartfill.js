@@ -21,7 +21,7 @@ function paneStSmartfill() {
       ${sw('excludeRestricted', 'Exclude restricted cash from the cash balance (bank documents)', true)}
       ${sw('allowComputed', 'Allow computed values (cap-table percentages, headcount sums, receivables over 90 days)', true)}
     </div>
-    <div class="st-card"><h3>Confidence tiers</h3><p class="field-hint">A proposal at or above “High” is ticked for the visitor; “Medium” is shown unticked; “Low” is listed as a suggestion. Built-in: 0.82, 0.62, 0.45.</p>
+    <div class="st-card"><h3>Confidence tiers</h3><p class="field-hint">A proposal at or above “High” is sure, and ticked for the visitor when it comes from a table (never when it is read from text); “Medium” is shown unticked; “Low” is listed as a suggestion. Built-in: 0.82, 0.62, 0.45.</p>
       <div class="sf-th">${['high', 'medium', 'low'].map(k => `<label>${k[0].toUpperCase() + k.slice(1)} <input class="form-inp" inputmode="decimal" value="${th[k]}" data-change="sfStThreshold" data-a="${k}" aria-label="${k} threshold"></label>`).join('')}
       <button class="btn btn-ghost btn-sm" data-click="sfStReset" data-a="thresholds">Reset</button></div>
       <label class="field-hint" for="sf-st-sample">What-if: paste a sample and see what each line would give</label>

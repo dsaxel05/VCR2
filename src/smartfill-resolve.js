@@ -23,13 +23,18 @@ function sfDocDate(doc) {
 const sfMonths = (a, b) => a && b ? (+a.slice(0, 4) - +b.slice(0, 4)) * 12 + (+a.slice(5, 7) - +b.slice(5, 7)) : 0;
 const sfSame = (a, b, f) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= (f.unit === '%' ? 1 : Math.max(Math.abs(a), Math.abs(b)) * 0.02) : String(a).toLowerCase() === String(b).toLowerCase();
 
+/* read from a cell (a table, a workbook, a JSON export) or from words (a sentence, a labelled line, a slide's tile)? */
+const sfCell = (p, kind) => /^(?:table|calc)$/.test(p.via) || p.via === 'kv' && /^(?:json|xls[xm]|ods|csv|tsv)$/.test(kind || '');
+/* what is ticked for the reader: a sure and consistent figure read from a cell. A figure read from words is theirs to tick, however sure (Axel, 2026-12-29) */
+const sfAuto = r => r.tier === 'High' && !(r.inconsistent || []).length && !r.prose;
+
 /* extracts: one sfExtract result per document. Returns the proposal set the review screen shows. */
 function sfResolveAll(extracts, model) {
   const fields = sfFields(model || 'saas'), byId = new Map(fields.map(f => [f.id, f]));
   const newest = extracts.map(e => e.date || '').sort().pop() || '';
   const all = [];
   for (const e of extracts) for (const p of e.proposals) {
-    all.push(Object.assign({}, p, { file:e.file, docType:e.cls.type, role:e.cls.role, date:e.date || '' }));
+    all.push(Object.assign({}, p, { file:e.file, docType:e.cls.type, role:e.cls.role, date:e.date || '', prose:!sfCell(p, e.kind) }));
   }
   const groups = new Map(); for (const c of all) { if (!groups.has(c.field)) groups.set(c.field, []); groups.get(c.field).push(c); }
   /* an old figure: only a suggestion (Low) when a newer document gives the same field; when nothing newer states it, it stays in
@@ -52,7 +57,7 @@ function sfResolveAll(extracts, model) {
     if (rivals.length) { conflicts.push({ field:id, label:f.lbl, sources:[top, ...rivals] }); continue; }   /* two confident sources of the same standing disagree: fill neither */
     const agree = cs.slice(1).filter(c => sfSame(c.value, top.value, f) && c.file !== top.file);
     const differ = cs.slice(1).filter(c => !sfSame(c.value, top.value, f) && c.tier !== 'Low');
-    const row = Object.assign({}, top, { label:f.lbl, unit:f.unit, t:f.t, agree:agree.map(c => c.file), alts:cs.slice(1).map(c => ({ value:c.value, file:c.file, loc:c.loc, tier:c.tier, role:c.role })) });
+    const row = Object.assign({}, top, { label:f.lbl, unit:f.unit, t:f.t, agree:agree.map(c => c.file), prose:top.prose && !agree.some(c => !c.prose && c.tier !== 'Low'), alts:cs.slice(1).map(c => ({ value:c.value, file:c.file, loc:c.loc, tier:c.tier, role:c.role })) });
     if (agree.length && row.tier === 'Medium' && !row.foreign && !row.computed && !row.ocr) { row.tier = 'High'; row.why = (row.why || []).concat([`${agree.length + 1} documents agree`]); }
     if (differ.length) row.why = (row.why || []).concat([`${differ.length} other value${differ.length > 1 ? 's' : ''} in ${[...new Set(differ.map(c => c.file))].length} document${differ.length > 1 ? 's' : ''}: a ${SF_ROLE_RANK[top.role] > SF_ROLE_RANK[differ[0].role] ? 'more reliable' : 'stronger'} source was kept`]);
     rows.push(row);

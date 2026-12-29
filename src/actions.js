@@ -17,7 +17,7 @@ const CALLS = {
   setCatWeight, resetCat, setDefault, setProb, filterTrigRows, setTextReplacement, deleteTextReplacement, startTextEdit, addTextReplacement,
   setConst, setConstArray, resetAllConsts, resetConst, setStageName, setAiModel, setMeta, setMetaModels, filterDetailRows,
   resetEverything, advCheck, advApply, advReset, libSetFlag, libFlagShown, eraseAsk, eraseAll,
-  sfOcr, sfOcrStop, sfPaste, sfTickLikely, sfRead, sfCancel, sfReview, sfUndoClick, sfForget, sfRemove, sfReadAs, sfTag, sfView, sfTickRow, sfOverwrite, sfAlso, sfEdit, sfAlt, sfRate, sfPickConflict, sfMove, sfAssign, sfAccept, sfCancelReview,
+  sfOcr, sfOcrStop, sfPaste, sfTickSaid, sfTickLikely, sfRead, sfCancel, sfReview, sfUndoClick, sfForget, sfRemove, sfReadAs, sfTag, sfView, sfTickRow, sfOverwrite, sfAlso, sfEdit, sfAlt, sfRate, sfPickConflict, sfMove, sfAssign, sfAccept, sfCancelReview,
   acctMineOpen, acctMineHistory, acctMineDup, acctMineRename, acctMineTags, acctMineArchive, acctMineDelete, acctMineUndo, acctMineExport, acctMineCompare,
   acctMineSearch, acctMineStage, acctMineSort, acctMineArch, acctMineTick, acctVerTick, acctVerRestore, acctSaveVersionGo, acctPrefsSave,
   stAcctOn, stAcctMove, stAcctNotice, stAcctLim, stAcctCopy, stAcctUsage, stAcctReset,

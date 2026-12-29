@@ -279,6 +279,8 @@ async function sfOcr(i) {
 
 /* ── the review page ── */
 const SF_VIEW = { tier:'', file:'', sort:'section' };
+const sfSaid = () => SFS.resolved.rows.filter(r => r.tier === 'High' && r.prose && !r.ticked && !(r.inconsistent || []).length);
+function sfTickSaid() { sfSaid().forEach(r => { r.ticked = true; }); renderSfReview(); }
 function sfTickLikely() { SFS.resolved.rows.forEach(r => { if (r.tier === 'Medium' && !r.ocr && !(r.inconsistent || []).length) r.ticked = true;   /* a figure read from a picture is ticked by hand, one by one */ }); renderSfReview(); }
 function sfReview() { if (!SFS.resolved) return; renderSfReview(); showPage('sfreview'); }
 function renderSfReview() {
@@ -291,23 +293,23 @@ function renderSfReview() {
   const groups = SF_VIEW.sort === 'confidence' ? [['By confidence', rows.filter(r => r.tier !== 'Low')]] : SECTIONS.map(s => [s.label || s.title || s.id, rows.filter(r => r.tier !== 'Low' && secOf(r.field) === s).sort((a, b) => fieldAt(a.field) - fieldAt(b.field))]).filter(g => g[1].length);
   const low = rows.filter(r => r.tier === 'Low'), foreign = [...new Set(R.rows.filter(r => r.foreign).map(r => r.ccy))];
   setHTML(el, `<div class="pg-eyebrow">Smart fill</div><h2 class="pg-title">Review before anything is written</h2>
-    <p class="pg-desc">${R.rows.length} value${R.rows.length === 1 ? '' : 's'} proposed from ${SFS.extracts.length} document${SFS.extracts.length === 1 ? '' : 's'}, each with the line it was read from. Figures from a deck or an update go to “as stated”, so VCR2 can compare the claim with the evidence.</p>
-    <div class="sf-sum" role="group" aria-label="Proposals by confidence">${[['High', 'hi', 'sure, ticked for you'], ['Medium', 'md', 'likely, for you to check'], ['Low', '', 'only suggestions']].map(([t, c, l]) => { const k = R.rows.filter(r => r.tier === t).length; return `<button type="button" class="${c}" aria-pressed="${SF_VIEW.tier === t}" data-click="sfView" data-a="tier" data-b="${SF_VIEW.tier === t ? '' : t}"><b>${k}</b>${l}</button>`; }).join('')}<div class="cf"><b>${R.conflicts.length}</b>conflict${R.conflicts.length === 1 ? '' : 's'} between documents</div></div>
+    <p class="pg-desc">${R.rows.length} value${R.rows.length === 1 ? '' : 's'} proposed from ${SFS.extracts.length} document${SFS.extracts.length === 1 ? '' : 's'}, each with the line it was read from. Figures from a deck or an update go to “as stated”, so VCR2 can compare the claim with the evidence. <b>Sure figures from tables are ticked for you. Figures read from text are not: compare each with its line, then tick it.</b></p>
+    <div class="sf-sum" role="group" aria-label="Proposals by confidence">${[['High', 'hi', 'sure'], ['Medium', 'md', 'likely, for you to check'], ['Low', '', 'only suggestions']].map(([t, c, l]) => { const k = R.rows.filter(r => r.tier === t).length; return `<button type="button" class="${c}" aria-pressed="${SF_VIEW.tier === t}" data-click="sfView" data-a="tier" data-b="${SF_VIEW.tier === t ? '' : t}"><b>${k}</b>${l}</button>`; }).join('')}<div class="cf"><b>${R.conflicts.length}</b>conflict${R.conflicts.length === 1 ? '' : 's'} between documents</div></div>
     <div class="sf-filters"${R.rows.length < 9 ? ' hidden' : ''} role="group" aria-label="Filter the proposals">
       <label>Confidence <select class="mini-sel" data-change="sfView" data-a="tier"><option value="">All</option>${['High', 'Medium', 'Low'].map(t => `<option${SF_VIEW.tier === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>File <select class="mini-sel" data-change="sfView" data-a="file"><option value="">All files</option>${files.map(f => `<option${SF_VIEW.file === f ? ' selected' : ''} value="${esc(f)}">${esc(f)}</option>`).join('')}</select></label>
       <label>Sort <select class="mini-sel" data-change="sfView" data-a="sort"><option value="section"${SF_VIEW.sort === 'section' ? ' selected' : ''}>By form section</option><option value="confidence"${SF_VIEW.sort === 'confidence' ? ' selected' : ''}>By confidence</option></select></label>
       ${foreign.map(c => `<label>1 ${esc(c)} = <input class="form-inp sf-rate" inputmode="decimal" aria-label="Exchange rate, ${sfHome() === 'EUR' ? 'euros' : 'US dollars'} for one ${esc(c)}" value="${esc(SFS.rate[c] || '')}" data-change="sfRate" data-a="${esc(c)}"> ${sfHome()} <span class="field-hint">(optional: converts ${esc(c)} rows)</span></label>`).join('')}
     </div>
-    <div class="sf-buttons sf-stick"><button class="btn btn-primary" data-click="sfAccept" data-a="ticked">Fill the form with <span id="sf-tick-n">${sfTicked()}</span> ticked</button><button class="btn btn-ghost" data-click="sfAccept" data-a="high">Only the sure ones</button>${R.rows.some(r => r.tier === 'Medium' && !r.ticked) ? '<button class="btn btn-ghost" data-click="sfTickLikely">Tick the likely ones too</button>' : ''}<button class="btn btn-ghost" data-click="sfCancelReview">Cancel</button></div>
+    <div class="sf-buttons sf-stick"><button class="btn btn-primary" data-click="sfAccept" data-a="ticked">Fill the form with <span id="sf-tick-n">${sfTicked()}</span> ticked</button>${R.rows.some(sfAuto) ? '<button class="btn btn-ghost" data-click="sfAccept" data-a="high">Only the sure ones from tables</button>' : ''}${sfSaid().length ? `<button class="btn btn-ghost" data-click="sfTickSaid">Tick the ${sfSaid().length} sure one${sfSaid().length === 1 ? '' : 's'} read from text</button>` : ''}${R.rows.some(r => r.tier === 'Medium' && !r.ticked) ? '<button class="btn btn-ghost" data-click="sfTickLikely">Tick the likely ones too</button>' : ''}<button class="btn btn-ghost" data-click="sfCancelReview">Cancel</button></div>
     ${groups.map(([t, rs]) => `<h3 class="sf-group">${esc(t)}</h3>${rs.map(sfRowHTML).join('')}`).join('')}
     ${R.conflicts.length ? `<h3 class="sf-group">Conflicts (${R.conflicts.length}): two sources disagree, nothing is filled</h3>${R.conflicts.map(c => `<div class="sf-row sf-conflict"><b>${esc(c.label)}</b><ul>${c.sources.map((s, k) => `<li><label><input type="radio" name="sfc-${esc(c.field)}" data-change="sfPickConflict" data-a="${esc(c.field)}" data-b="#${k}"> ${esc(sfShow(s.value, c.field))} <span class="field-hint">${esc(s.file)} › ${esc(s.loc)}: “${esc(s.snippet)}”</span></label></li>`).join('')}</ul><div class="field-hint">A disagreement between documents is diligence information in itself: ask which is right.</div></div>`).join('')}` : ''}
     ${low.length ? `<h3 class="sf-group">Suggestions (${low.length}): never ticked</h3>${low.map(sfRowHTML).join('')}` : ''}
     ${SFS.unmapped.length ? `<h3 class="sf-group">Numbers with no field (${SFS.unmapped.length})</h3>${SFS.unmapped.map((u, k) => `<div class="sf-row"><span>${esc(u.label)}: <b>${esc(u.raw)}</b> <span class="field-hint">${esc(u.file)} › ${esc(u.loc)}</span></span> <label class="field-hint">Assign to field <select class="mini-sel" data-change="sfAssign" data-a="#${k}"><option value="">…</option>${sfFields(S.model).filter(f => f.t === 'num' && !f.d.skip).map(f => `<option value="${esc(f.id)}">${esc(f.lbl)}</option>`).join('')}</select></label></div>`).join('')}` : ''}
     `);
 }
-/* ticked rows, counting the default (High and consistent) for the rows not drawn yet */
-const sfTicked = () => SFS.resolved ? SFS.resolved.rows.filter(r => r.ticked == null ? r.tier === 'High' && !(r.inconsistent || []).length : r.ticked).length : 0;
+/* ticked rows, counting the default (sfAuto) for the rows not drawn yet */
+const sfTicked = () => SFS.resolved ? SFS.resolved.rows.filter(r => r.ticked == null ? sfAuto(r) : r.ticked).length : 0;
 /* the line the value was read from, with the figure marked in it */
 function sfQuote(r) {
   const s = String(r.snippet || ''), raw = String(r.raw || '').trim(), k = raw ? s.indexOf(raw) : -1; if (!s) return '';
@@ -316,7 +318,7 @@ function sfQuote(r) {
 const sfShow = (v, id) => { const f = ALL_FIELDS().find(x => x.id === id) || {}; if (typeof v === 'boolean') return v ? 'Yes' : 'No'; if (typeof v !== 'number') return String(v); return f.unit === '$' ? money(v) : f.unit === '%' ? v + '%' : f.unit === 'x' ? v + 'x' : f.unit ? `${v} ${f.unit}` : nf.format(v); };
 function sfRowHTML(r) {
   const i = SFS.resolved.rows.indexOf(r), id = `sfr-${i}`, f = ALL_FIELDS().find(x => x.id === r.field) || {};
-  if (r.ticked == null) r.ticked = r.tier === 'High' && !(r.inconsistent || []).length;
+  if (r.ticked == null) r.ticked = sfAuto(r);
   const existing = f.t === 'bool' ? r.field in S.bools : f.t === 'select' ? !!S.sel[r.field] : S.vals[r.field] != null && S.vals[r.field] !== '';
   const mine = existing && !(S.prov[r.field] && S.prov[r.field].src === 'smartfill');
   const valueInput = f.t === 'bool' ? `<select class="mini-sel" data-change="sfEdit" data-a="#${i}" aria-label="Value for ${esc(r.label)}"><option value="true"${r.value ? ' selected' : ''}>Yes</option><option value="false"${!r.value ? ' selected' : ''}>No</option></select>`
@@ -390,7 +392,7 @@ function sfAssign(k, id) {
   SFS.unmapped.splice(k, 1); renderSfReview();
 }
 function sfAccept(which) {
-  const rows = SFS.resolved.rows.filter(r => which === 'high' ? r.tier === 'High' : r.ticked);
+  const rows = SFS.resolved.rows.filter(r => which === 'high' ? sfAuto(r) : r.ticked);
   const also = rows.filter(r => r.also && r.evidenceField).map(r => Object.assign({}, r, { field:r.evidenceField, evid:'deck', ticked:true }));
   const out = sfApply(rows.concat(also));
   rows.forEach(r => { if (S.prov[r.field] && S.prov[r.field].src === 'smartfill') S.prov[r.field].v = String(r.value).slice(0, 40); });

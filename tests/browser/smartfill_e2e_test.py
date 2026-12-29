@@ -43,6 +43,7 @@ async def run(b, vp, theme, label):
     check(f'{label}: the zip expanded into its 3 documents', isinstance(zipc, list) and len(zipc) == 3, zipc and len(zipc))
     long = await pg.evaluate("() => window.__long")
     check(f'{label}: longest main-thread block while reading: ' + (f'{round(long)} ms' if long else 'no task over 50 ms (the long-task floor)') + ' (target 100 ms)', long <= 100, long)
+    await pg.click('button[data-click=sfTickSaid]')   # the reader accepts the sure figures read from text too, so that every reader's values are compared with the gold
     if label == 'desktop':   # keyboard: the first proposal's box can be unticked with Space, Accept ticked with Enter
         await pg.focus('#sfreview-content input[data-change=sfTickRow]')
         state = "() => sfRowAt(document.activeElement.dataset.a.slice(1)).ticked"
