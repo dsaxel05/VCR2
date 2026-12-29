@@ -301,7 +301,7 @@ function renderSfReview() {
       <label>Sort <select class="mini-sel" data-change="sfView" data-a="sort"><option value="section"${SF_VIEW.sort === 'section' ? ' selected' : ''}>By form section</option><option value="confidence"${SF_VIEW.sort === 'confidence' ? ' selected' : ''}>By confidence</option></select></label>
       ${foreign.map(c => `<label>1 ${esc(c)} = <input class="form-inp sf-rate" inputmode="decimal" aria-label="Exchange rate, ${sfHome() === 'EUR' ? 'euros' : 'US dollars'} for one ${esc(c)}" value="${esc(SFS.rate[c] || '')}" data-change="sfRate" data-a="${esc(c)}"> ${sfHome()} <span class="field-hint">(optional: converts ${esc(c)} rows)</span></label>`).join('')}
     </div>
-    <div class="sf-buttons sf-stick"><button class="btn btn-primary" data-click="sfAccept" data-a="ticked">Fill the form with <span id="sf-tick-n">${sfTicked()}</span> ticked</button>${R.rows.some(sfAuto) ? '<button class="btn btn-ghost" data-click="sfAccept" data-a="high">Only the sure ones from tables</button>' : ''}${sfSaid().length ? `<button class="btn btn-ghost" data-click="sfTickSaid">Tick the ${sfSaid().length} sure one${sfSaid().length === 1 ? '' : 's'} read from text</button>` : ''}${R.rows.some(r => r.tier === 'Medium' && !r.ticked) ? '<button class="btn btn-ghost" data-click="sfTickLikely">Tick the likely ones too</button>' : ''}<button class="btn btn-ghost" data-click="sfCancelReview">Cancel</button></div>
+    <div class="sf-buttons sf-stick"><button class="btn btn-primary" id="sf-go" data-click="sfAccept" data-a="ticked"${sfTicked() ? '' : ' disabled'}>Fill the form with <span id="sf-tick-n">${sfTicked()}</span> ticked</button>${R.rows.some(sfAuto) ? '<button class="btn btn-ghost" data-click="sfAccept" data-a="high">Only the sure ones from tables</button>' : ''}${sfSaid().length ? `<button class="btn btn-ghost" data-click="sfTickSaid">Tick the ${sfSaid().length} sure one${sfSaid().length === 1 ? '' : 's'} read from text</button>` : ''}${R.rows.some(r => r.tier === 'Medium' && !r.ticked) ? '<button class="btn btn-ghost" data-click="sfTickLikely">Tick the likely ones too</button>' : ''}<button class="btn btn-ghost" data-click="sfCancelReview">Cancel</button></div>
     ${groups.map(([t, rs]) => `<h3 class="sf-group">${esc(t)}</h3>${rs.map(sfRowHTML).join('')}`).join('')}
     ${R.conflicts.length ? `<h3 class="sf-group">Conflicts (${R.conflicts.length}): two sources disagree, nothing is filled</h3>${R.conflicts.map(c => `<div class="sf-row sf-conflict"><b>${esc(c.label)}</b><ul>${c.sources.map((s, k) => `<li><label><input type="radio" name="sfc-${esc(c.field)}" data-change="sfPickConflict" data-a="${esc(c.field)}" data-b="#${k}"> ${esc(sfShow(s.value, c.field))} <span class="field-hint">${esc(s.file)} › ${esc(s.loc)}: “${esc(s.snippet)}”</span></label></li>`).join('')}</ul><div class="field-hint">A disagreement between documents is diligence information in itself: ask which is right.</div></div>`).join('')}` : ''}
     ${low.length ? `<h3 class="sf-group">Suggestions (${low.length}): never ticked</h3>${low.map(sfRowHTML).join('')}` : ''}
@@ -345,8 +345,9 @@ function sfRowHTML(r) {
 }
 function sfView(k, v) { SF_VIEW[k] = v; renderSfReview(); }
 const sfRowAt = i => SFS.resolved && SFS.resolved.rows[i];
-function sfTickRow(i, on) { const r = sfRowAt(i); if (r) r.ticked = on; const c = $id('sf-tick-n'); if (c) c.textContent = String(sfTicked()); }
-function sfOverwrite(i, on) { const r = sfRowAt(i); if (r) { r.overwrite = on; if (on) r.ticked = true; } }
+function sfTickRow(i, on) { const r = sfRowAt(i); if (r) r.ticked = on; sfTickCount(); }
+function sfTickCount() { const c = $id('sf-tick-n'), b = $id('sf-go'), n = sfTicked(); if (c) c.textContent = String(n); if (b) b.disabled = !n; }
+function sfOverwrite(i, on) { const r = sfRowAt(i); if (r) { r.overwrite = on; if (on) { r.ticked = true; const c = $id('sfr-' + i); if (c) c.checked = true; sfTickCount(); } } }
 function sfAlso(i, on) { const r = sfRowAt(i); if (r) r.also = on; }
 function sfEdit(i, v) {
   const r = sfRowAt(i); if (!r) return; const f = ALL_FIELDS().find(x => x.id === r.field) || {};

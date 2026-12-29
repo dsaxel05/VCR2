@@ -90,7 +90,7 @@ a { color: var(--brand-text); }
 .trust-list { list-style: none; display: grid; padding: 0; }
 /* The promises: round chips, each with an emerald check. */
 .trust-list li { display: inline-flex; align-items: center; gap: 9px; justify-self: start; color: var(--text); background: var(--glass); border: 1px solid var(--line-2); border-radius: var(--radius-pill); padding: 5px 14px 5px 6px; }
-.trust-ico { width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: var(--surface); display: inline-flex; align-items: center; justify-content: center; }
+.trust-ico { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: var(--surface); display: inline-flex; align-items: center; justify-content: center; }
 .trust-ico .ico { width: 13px; height: 13px; }
 
 .specimen { margin: 0; }

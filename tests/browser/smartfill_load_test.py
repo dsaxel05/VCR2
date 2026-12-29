@@ -28,6 +28,9 @@ async def works(b, name, url):
     await pg.evaluate(PASTE, TEXT); await pg.wait_for_selector('#page-sfreview.active', timeout=30000)
     got = await pg.evaluate('() => SFS.resolved.rows.map(r => [r.field, r.value])')
     check(f'{name}: it loads on the source material page and reads a pasted e-mail', ['stated_arr', 3100000] in got and ['arr_12mo', 1200000] in got, got)
+    go = "() => [document.getElementById('sf-go').disabled, document.getElementById('sf-tick-n').textContent]"
+    a = await pg.evaluate(go); await pg.click('#sfreview-content input[data-change=sfTickRow] >> nth=0'); z = await pg.evaluate(go)
+    check(f'{name}: nothing from a sentence is ticked, and the fill button wakes up with the first tick', a == [True, '0'] and z == [False, '1'], [a, z])
     check(f'{name}: the background thread works, no error, nothing left in the page', await pg.evaluate("() => !!_sfW && !document.getElementById('sf-code')") and not errs, errs[:3])
     await pg.close()
 
