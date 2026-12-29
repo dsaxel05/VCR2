@@ -53,8 +53,8 @@ function figuresPic(R, n, plain) {
   if (oks === R.checks.length) return `<div class="allok">${okMark}<p>${oks} check${oks === 1 ? '' : 's'} run, and the figures agree each time: what the company says is what its own numbers give.</p></div>`;
   return '';
 }
-/* Material points that are not a figure against the company's own numbers: a definition, and invoices paid late. */
-const NOT_A_MISMATCH = new Set(['arr_basis', 'ar', 'services', 'deferred']);
+/* Points to explain that are not a figure against the company's own numbers: invoices paid late, one-off revenue. */
+const NOT_A_MISMATCH = new Set(['ar', 'services', 'deferred']);
 /* The report in one sentence, under the company's name. */
 function verdictLine(R) {
   const real = R.checks.filter(c => !NOT_A_MISMATCH.has(c.id)), maj = real.filter(c => c.sev === 'major').length, min = R.checks.filter(c => c.sev !== 'ok').length, X = R.deal, Rt = X && X.returns;

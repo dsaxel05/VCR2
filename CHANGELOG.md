@@ -8,6 +8,7 @@ An independent review of version 7. No score, healthy range or deal-breaker chan
 - **Smart fill, measured honestly.** The v7.0.0 note said 78% found and none wrong; that was on documents written alongside the reader. On 100 new documents by someone who had never seen it, v7.0.1 finds 42% of the values and proposes 25 wrong ones as High or Medium; this version finds 65% and proposes 14 wrong ones (11 of them High). Check every figure against its line: wrong values remain possible.
 - **Fewer figures taken for the wrong thing.** Plans, past dates, other companies, markets, a parent group's columns and closed rounds are shown as Low and not ticked. "N" and "N-1" columns are read as this year and last year.
 - **Nothing read from a sentence is ticked for you any more.** Only sure figures from a table or an export are. The others wait for you, each beside its line, and one button ticks the sure ones.
+- **"What the company counts as ARR" is for information.** It is a definition, not a discrepancy: it no longer adds a minor or material point and never widens the range. Findings and the memo say it in one neutral line, and the question to the company stays.
 - **Undo keeps your corrections**, and never writes into another analysis. Cancel stops at once. A scan shows its page number and can be stopped; figures read from pictures are never ticked in bulk.
 - **Charts can be read on a phone**: labels go from 8 or 9 to 12 or 13 px.
 - **The memo's summary fits the first page on US Letter too**; it left the second page almost blank.

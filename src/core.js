@@ -884,6 +884,21 @@ function tolOf(id, tol, hard) {
   const h = hard == null ? null : o && o.hard != null && isFinite(+o.hard) ? +o.hard : hard;
   return { tol:t, hard:h == null ? null : Math.max(h, t) };
 }
+/* What the company counts as ARR: for information. It is a definition, not a figure against the company's own numbers, so it is not a
+   check: it changes no count, no score and no range (Axel, 2026-12-29). Only live, recurring contracts are ARR (a16z, “16 Startup
+   Metrics”). The owner can hide it or reword it in the Studio, like a check. */
+function arrDefinition() {
+  const basis = gs('arr_basis'); if (!basis || cfgHidden('checks', 'arr_basis')) return null;
+  const live = /^Live/.test(basis), k = /^Signed/.test(basis) ? 0 : /^Last month/.test(basis) ? 1 : 2;
+  const own = ((CFG.meta && CFG.meta.checks) || {}).arr_basis || {}, name = CFG.labels.checks && CFG.labels.checks.arr_basis;
+  return { title:typeof name === 'string' && name.trim() ? name.trim() : 'How the company counts ARR', basis,
+    text:live ? 'This is the usual definition: the figure can be compared with other companies’ ARR.' : own.text || ['Customers who have signed but are not live yet, and not paying yet, are included. Compare growth, the entry multiple and the burn multiple with other companies on live ARR.',
+      'One month multiplied by twelve moves with usage, and customers have not committed to it. Compare it with other companies on committed revenue.',
+      'Pilots and one-off fees do not recur. Compare growth, retention and the multiple with other companies once they are taken out.'][k],
+    ask:live ? null : own.ask || ['How much of the ARR is live and invoiced today, and when does the rest go live, customer by customer?',
+      'What is the ARR on committed minimums only, and what did monthly usage revenue look like over the last twelve months?',
+      'What is the ARR without pilots, one-off fees and implementation work, and how many pilots became paid contracts in the last year?'][k] };
+}
 function runChecks(D) {
   const out = [];
   const add = (o) => out.push(o);
@@ -1042,23 +1057,6 @@ function runChecks(D) {
       stated:pctv(gv('services_pct')), computed:`< ${tolOf('services', 15, null).tol}% preferred`, delta:'ARR quality',
       text:'A meaningful share of revenue is non-recurring, which inflates every multiple calculated on the ARR figure.',
       ask:'Can subscription and services be shown as two separate revenue lines for the last eight quarters?' });
-
-  /* 20 — what is counted as ARR. Only live, recurring contracts are ARR (definition: a16z, “16 Startup Metrics”). */
-  const basis = gs('arr_basis');
-  if (basis) {
-    if (/^Live/.test(basis)) add({ id:'arr_basis', sev:'ok', title:'ARR definition', stated:'live subscriptions only', computed:'the usual definition', delta:'comparable' });
-    else {
-      const k = /^Signed/.test(basis) ? 0 : /^Last month/.test(basis) ? 1 : 2;
-      add({ id:'arr_basis', sev: k === 2 ? 'major' : 'minor', title:'The “ARR” is not ARR',
-        stated:['contracted ARR', 'last month × 12', 'pilots or one-off fees included'][k], computed:'live subscriptions only', delta:'definition',
-        text:['Contracted ARR counts customers who are signed but not live and not paying yet. Growth, the entry multiple and the burn multiple all look better than they are.',
-          'A monthly run-rate moves with usage: one strong month, multiplied by twelve, is not revenue that customers have committed to.',
-          'Pilots and one-off fees do not recur. Every ratio built on this figure (growth, retention, multiple) is overstated until they are taken out.'][k],
-        ask:['How much of the ARR is live and invoiced today, and when does the rest go live, customer by customer?',
-          'What is the ARR on committed minimums only, and what did monthly usage revenue look like over the last twelve months?',
-          'What is the ARR without pilots, one-off fees and implementation work, and how many pilots became paid contracts in the last year?'][k] });
-    }
-  }
 
   /* 21 — customer count */
   if (has(gv('stated_customers'), gv('customers_now'))) {
@@ -1547,6 +1545,9 @@ function buildQuestions(D, checks, sc, ctx) {
   (ctx.forensics || []).filter(f => (f.status === 'fail' || f.status === 'warn') && f.ask).forEach(f => q.push({ p:1.6, fam:'forensics', tag:'Forensic signal: ' + f.title, text:f.ask }));
   checks.filter(c => c.sev === 'minor').forEach(c => c.ask && q.push({ p:2, fam:'inconsistencies', ref:{ k:'checks', id:c.id }, tag:'Inconsistency: ' + c.title, text:c.ask }));
   (ctx.patterns || []).filter(p => p.sev === 'amber' && p.ask).forEach(p => q.push({ p:2.2, fam:'watch_patterns', ref:{ k:'patterns', id:p.id }, tag:'Watch pattern: ' + p.title, text:p.ask }));
+
+  const def = arrDefinition();
+  if (def && def.ask) q.push({ p:3, fam:'definitions', ref:{ k:'checks', id:'arr_basis' }, tag:'Definition: ARR', text:def.ask });
 
   /* Missing required inputs */
   SECTIONS.forEach(sec => visibleFields(sec).forEach(f => {

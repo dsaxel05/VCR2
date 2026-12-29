@@ -398,6 +398,7 @@ function paneFindings(R) {
       `<span class="ok"><b>${R.checks.length - majors.length - minors.length}</b> of ${R.checks.length} checks match</span>`,
       opt && opt.n >= 3 ? `<span class="${opt.significant ? 'red' : ''}"><b>${opt.k} of the ${opt.n}</b> with a direction flatter the company${opt.significant ? ` (chance under honest error ${fmtProb(opt.p)})` : ''}</span>` : ''].join(' ')}</div>
     <p class="field-hint">Material: can hold up a deal until explained. Minor: worth a question.</p>` : ''}
+    ${(d => d ? `<div class="optbox arr-def" style="margin:0 0 14px"><b>${esc(d.title)}: ${esc(inSentence(d.basis))}.</b> ${esc(d.text)} <span class="field-hint">For information: not a discrepancy, and not scored.</span></div>` : '')(arrDefinition())}
     ${checkGroups(majors, minors, 'f-')}
     ${!majors.length && !minors.length && !R.checks.length ? `<div class="suppressed">No stated figure could be compared yet: enter what the company states (the “What the company states” section) or load the customer ledger, and VCR2 checks each against the arithmetic.</div>` : ''}
     ${!majors.length && !minors.length && R.checks.length ? `<div class="suppressed">Every stated figure matches what the underlying figures${R.LED ? ' and the customer ledger' : ''} produce. That says something good about how this company keeps its books.</div>` : ''}

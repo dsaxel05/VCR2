@@ -92,7 +92,7 @@ out = out.replace("'@@SF_ENGINE@@'", json.dumps(hashlib.sha256(sf_code.encode('u
 blocks = re.findall(r'<script>(.*?)</script>', out, flags=re.S) + [sf_code]
 hashes = ' '.join("'sha256-" + base64.b64encode(hashlib.sha256(b.encode('utf-8')).digest()).decode('ascii') + "'" for b in blocks)
 out = out.replace('@@SCRIPT_HASHES@@', hashes)   # fills script-src and script-src-elem
-(root/'assets'/'smartfill-engine.css').write_text('@charset "utf-8";\n#sf-code{--code:"' + sf_code.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\a ') + '"}\n', encoding='utf-8', newline='\n')
+(root/'assets').mkdir(exist_ok=True); (root/'assets'/'smartfill-engine.css').write_text('@charset "utf-8";\n#sf-code{--code:"' + sf_code.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\a ') + '"}\n', encoding='utf-8', newline='\n')
 if test_out:
     test_out.write_text(out, encoding='utf-8', newline='\n'); print('built TEST page', test_out); sys.exit(0)
 (root/'index.html').write_text(out, encoding='utf-8', newline='\n')  # LF everywhere: CI compares builds byte for byte

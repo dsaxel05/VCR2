@@ -917,7 +917,7 @@ const BUILTIN = {
     ['strong_pmf','Strong product-market fit'],['nice_to_have','Discretionary product'],['moat_unproven','Moat not evidenced'],['new_team','New founding team'],
     ['no_tech_founder','No technical founder'],['finance_hygiene','Finance and tax hygiene'],['why_now','No “why now”']],
   questions:[['gates','Gates'],['contradictions','Material contradictions'],['risk_patterns','Risk patterns'],['forensics','Forensic signals'],['inconsistencies','Minor inconsistencies'],
-    ['watch_patterns','Watch patterns'],['missing_inputs','Missing required inputs'],['not_measurable','Not yet measurable'],['weak_dimensions','Weak dimensions'],['thin_evidence','Thin evidence'],
+    ['watch_patterns','Watch patterns'],['definitions','Definitions (what counts as ARR)'],['missing_inputs','Missing required inputs'],['not_measurable','Not yet measurable'],['weak_dimensions','Weak dimensions'],['thin_evidence','Thin evidence'],
     ['unverified_inputs','Unverified inputs'],['confirm_calls','Confirmatory: customer calls'],['confirm_funds','Confirmatory: use of funds']],
   requests:[['ledger_request','Customer ledger'],['ledger_tieout','Ledger tie-out to invoices'],['series_request','Monthly management accounts'],['cohort_table','Cohort table'],
     ['top20','Top 20 customers'],['ip_agreements','IP assignment agreements'],['cap_table','Cap table'],['sm_split','S&M split'],['qoe','Reviewed statements / QoE'],

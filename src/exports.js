@@ -22,7 +22,7 @@ function memoHTML(R) {
   const { D, F, sc, checks, proj, deal, LED, patterns, questions, requests, memo } = R;
   const stageName = STAGES.find(s => s.id === S.stage).n, modelName = modelLabel(S.model);
   const bad = checks.filter(c => c.sev === 'major').concat(checks.filter(c => c.sev === 'minor'));
-  const sim = proj.sim, da = proj.da, plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  const def = arrDefinition(), sim = proj.sim, da = proj.da, plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
   const kv = (rows, cls) => `<table class="p-kv${cls ? ' ' + cls : ''}">${rows.filter(r => r[1] != null && r[1] !== 'n/a').map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`;
   /* every section opens with one plain sentence: what to take from it */
   const sec = (n, t, body, lead) => body ? `<section id="pm-${n}"><h2><span>${n}</span>${esc(t)}</h2>${lead ? `<p class="p-lead">${esc(lead)}</p>` : ''}${body}</section>` : '';
@@ -66,8 +66,8 @@ function memoHTML(R) {
       ['Odds of the next-stage bar', sim ? `${fmtProb(sim.pMilestone)} (${money(sim.milestone)} ARR)` : null],
       ['Entry multiple', deal && deal.entryMult != null ? fmtX(deal.entryMult) + ' ARR' : null],
     ], 'p-cols2')}`)}
-  ${sec(no('checks'), 'Stated versus computed', bad.length ? `<table class="p-tbl"><thead><tr><th>Check</th><th>Stated</th><th>Computed</th><th>Gap</th></tr></thead><tbody>${bad.map(c => `<tr class="${c.sev}"><td>${c.sev === 'major' ? '<b>Material.</b> ' : 'Minor. '}${esc(c.title)}</td><td>${esc(c.stated)}</td><td>${esc(c.computed)}</td><td>${esc(c.delta)}</td></tr>`).join('')}</tbody></table>`
-      : '<p>Every stated figure matches the figure computed from the underlying inputs.</p>',
+  ${sec(no('checks'), 'Stated versus computed', (bad.length ? `<table class="p-tbl"><thead><tr><th>Check</th><th>Stated</th><th>Computed</th><th>Gap</th></tr></thead><tbody>${bad.map(c => `<tr class="${c.sev}"><td>${c.sev === 'major' ? '<b>Material.</b> ' : 'Minor. '}${esc(c.title)}</td><td>${esc(c.stated)}</td><td>${esc(c.computed)}</td><td>${esc(c.delta)}</td></tr>`).join('')}</tbody></table>`
+      : '<p>Every stated figure matches the figure computed from the underlying inputs.</p>') + (def ? `<p class="p-note">${esc(def.title)}: ${esc(inSentence(def.basis))}. ${esc(def.text)}</p>` : ''),
     bad.length ? `${plural(bad.filter(c => c.sev === 'major').length, 'material gap')} and ${plural(bad.filter(c => c.sev === 'minor').length, 'minor one')}${R.opt && R.opt.n >= 3 ? `; ${R.opt.k} of the ${R.opt.n} with a direction flatter the company${R.opt.p != null ? ` (chance under honest error ${fmtProb(R.opt.p)})` : ''}` : ''}. Ask how each material figure was calculated before relying on it.` : '')}
   ${sec(no('patterns'), 'Patterns', patterns.length ? `<ul class="p-pat">${patList(reds, 'Risks')}${patList(ambers, 'To watch')}${patList(greens, 'Strengths')}</ul><p class="p-note">Why each pattern fired, with the question to ask: appendix B.</p>` : '<p>No compound pattern fired.</p>',
     patterns.length ? `${plural(reds.length, 'risk')}, ${ambers.length} to watch and ${plural(greens.length, 'strength')}, each built from several figures at once.` : '')}
@@ -191,6 +191,7 @@ function downloadReport() {
     bad.forEach(c => md += `| ${c.title} | ${c.stated} | ${c.computed} | ${c.delta} |\n`);
     md += `\n`;
   }
+  const def = arrDefinition(); if (def) md += `${def.title}: ${inSentence(def.basis)}. ${def.text}\n\n`;
   if (LED) {
     md += `## Customer ledger\n\n- ${S.ledger.customers.length} customers × ${LED.months.length} months\n- Ledger ARR ${money(LED.arrNow)}; cohort NRR ${fmtPct(LED.nrrCohort)}; waterfall NRR ${fmtPct(LED.nrrFlow)}; GRR ${fmtPct(LED.grrCohort)}\n- Concentration top 1/5/10: ${fmtPct(LED.top1, 0)} / ${fmtPct(LED.top5, 0)} / ${fmtPct(LED.top10, 0)}\n\n`;
     md += `### Forensics\n\n`; R.forensics.forEach(f => md += `- **${f.title}** (${STATUS_LABEL[f.status]}): ${f.stat}\n`); md += '\n';

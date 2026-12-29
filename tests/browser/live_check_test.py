@@ -15,6 +15,7 @@ def copy_site(dst):
         if (ROOT / f).exists(): shutil.copyfile(ROOT / f, dst / f)
     for d in ['assets/logo/svg', 'assets/logo/png', 'assets/fonts', 'assets/video']:
         shutil.copytree(ROOT / d, dst / d)
+    shutil.copyfile(ROOT / 'assets' / 'smartfill-engine.css', dst / 'assets' / 'smartfill-engine.css')
     shutil.copyfile(ROOT / 'assets' / 'social-preview.png', dst / 'assets' / 'social-preview.png')
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

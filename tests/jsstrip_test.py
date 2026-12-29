@@ -89,6 +89,8 @@ print(('PASS ' if ok else 'FAIL ') + 'tight: the default is unchanged'); bad += 
 root = pathlib.Path(__file__).resolve().parent.parent
 names = [n.strip().strip("'\"") for n in
          ' '.join(l for l in (root / 'build.py').read_text(encoding='utf-8').split('\n') if l.lstrip().startswith(("js_files", "'"))).split('[', 1)[1].split(']')[0].split(',')]
+names += __import__('re').findall(r"'([\w-]+\.js)'", (root / 'build.py').read_text(encoding='utf-8').split('sf_files = [', 1)[1].split(']')[0])   # Smart fill's engine, built into a file of its own
+assert 'smartfill-engine.js' in names
 src = '\n'.join((root / 'src' / f).read_text(encoding='utf-8') for f in names if f.endswith('.js'))
 out = strip_js(src, html=True, tight=True)
 with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as fh:

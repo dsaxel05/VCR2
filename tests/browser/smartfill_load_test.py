@@ -21,7 +21,7 @@ async def works(b, name, url):
     pg = await b.new_page(); errs, asked = [], []
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'Failed to load' not in m.text else None)
     pg.on('request', lambda r: asked.append(r.url) if 'smartfill-engine' in r.url else None)
-    await pg.goto(url); await pg.wait_for_timeout(300)
+    await pg.goto(url, wait_until='domcontentloaded'); await pg.wait_for_timeout(300)
     check(f'{name}: the home page does not load the engine', not asked and not await pg.evaluate('() => sfReady()'), asked)
     await pg.evaluate("() => { showPage('intake'); renderIntakeStatus(); }")
     await pg.wait_for_function('() => sfReady() && document.querySelector("#sf-guide-body .sf-cov")', timeout=20000)
@@ -37,7 +37,7 @@ async def refused(b, name, url, how):
         if how == 'missing': await r.abort()
         else: await r.fulfill(status=200, content_type='text/css', body=(ROOT / 'assets' / 'smartfill-engine.css').read_text(encoding='utf-8').replace('All rights reserved', 'All rights reversed', 1))
     await pg.route('**/smartfill-engine.css*', route)
-    await pg.goto(url); await pg.evaluate("() => { showPage('intake'); renderIntakeStatus(); }"); await pg.wait_for_function("() => /could not load/.test(document.getElementById('sf-guide-body').textContent)", timeout=20000)
+    await pg.goto(url, wait_until='domcontentloaded'); await pg.evaluate("() => { showPage('intake'); renderIntakeStatus(); }"); await pg.wait_for_function("() => /could not load/.test(document.getElementById('sf-guide-body').textContent)", timeout=20000)
     await pg.evaluate(PASTE, TEXT); await pg.wait_for_timeout(200)
     check(f'{name}: engine file {how}: nothing runs, the page says so and stays usable', await pg.evaluate("() => !sfReady() && !SFS.reading && document.getElementById('page-intake').classList.contains('active')"))
     if how == 'missing':
